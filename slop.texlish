@@ -3422,13 +3422,17 @@ after packing the words.
 
 For $2\leq n\leq9$, we use one or two radix-three digits of width one.
 The equality tests exclude diagonal pairs, which saves $24D$ masks
-for a word alphabet of size $D$. With a smaller prime table for two
-digits, the base-2 logarithm of the volume is at most $2197.95$ for
-one digit and $2312.1$ for two digits. For $10\leq n\leq729$, we use
-three to six digits of the same width. We certify the positive block
-counts for smaller prime tables and count the cyclic order directly.
-For $730\leq n<65536$, two or three width-four digits of radix $108$
-give bounds of $2^{3711}$ and $2^{4432}$.
+for a word alphabet of size $D$. At four tiles, six words decode to the
+first tile, saving another $720$ equality masks. With smaller primes and
+tighter strip radii for two digits, the base-2 logarithm of the volume
+is at most $2197.95$ for one digit, $2309.785$ at four tiles, and $2311$
+at five to nine tiles.
+For $10\leq n\leq729$, we use three to six digits of the same width.
+We certify the positive block counts for smaller prime tables and
+count the cyclic order directly. For $730\leq n<65536$, two or three
+width-four digits of radix $108$ give bounds of $2^{3677}$ and
+$2^{4432}$. The two-digit estimate bounds the cyclic order by products
+of individual ranked marker and fallback primes.
 
 For $65536\leq n<2^{64}$, we use up to $41$ width-one ternary digits.
 The rail length dominates the horizontal slot count, so the shell
@@ -3437,7 +3441,8 @@ volume is linear in that count.
 For $2^{64}\leq n<2^{2^{48}}$, we certify the volume on each interval
 of fixed $b=\lfloor\lg\lfloor\lg n\rfloor\rfloor$. The width $m$ and
 radix $D$ are fixed on that interval. An upper bound on the digit count
-$k$ bounds the prime sizes. Keeping the $X^2\lg X$ stacking bound gives
+$k$ bounds the prime sizes. At $b=8$, direct prime counting gives a
+fallback-prime cap of $5152$. Keeping the $X^2\lg X$ stacking bound gives
 an affine upper bound in $k$ for the logarithm of the volume. We use
 $\lg(n+2)\geq\max\{2^b,(k-1)\lfloor\lg D\rfloor\}$, so it suffices to
 check the two integer values of $k$ around the change of slope and
@@ -3488,7 +3493,7 @@ unit cubes for these inputs.
 Below this cutoff we use the one-axis layout estimated above. The
 uniform bound for $n\geq2$ is
 $$
-  B(n)=(n+2)^{4.986901(\lg\lg(n+2)+\lg\lg\lg(n+2))+172}\cdot 2^{1844}.
+  B(n)=(n+2)^{4.986901(\lg\lg(n+2)+\lg\lg\lg(n+2))+168}\cdot 2^{1852}.
 $$
 Lean verifies the bound and computability of the reduction in
 \leanfile{Compiler/AxisSlotExplicitBound.lean}. The Lean abstract uses

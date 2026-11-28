@@ -40,10 +40,10 @@ private theorem rankedPrime_spec {I : Type*} {count : ℕ} (threshold : ℕ)
 
 private def baseOrder : ℕ := sharedOrder (fourValueRows 0)
 
-private def twoDigitLows : List ℕ := [5647, 4229, 6029, 9497]
+private def twoDigitLows : List ℕ := [6869, 6397, 5647, 4229]
 
 private def twoDigitMarkers : List ℕ :=
-  [677, 823, 857, 887, 1051, 1093, 929, 1087, 1153, 691, 941, 1063]
+  [701, 761, 919, 743, 971, 1021, 677, 823, 857, 887, 1051, 1093]
 
 private def shortDigitPrimes : List (ℕ × List ℕ) :=
   [(5557, [691, 751, 787]),
@@ -111,7 +111,7 @@ def rankedMarkerAt (k m i j : ℕ) : ℕ :=
 
 /-- The slot moduli are specified by their numerical ranks. -/
 def rankedFallbackAt (k m i : ℕ) : ℕ :=
-  if k = 2 ∧ m = 1 then [227,653,257,641].getD i 0 else slotFallbackAt m i
+  if k = 2 ∧ m = 1 then [257,757,227,653].getD i 0 else slotFallbackAt m i
 
 @[fun_prop] theorem rankedFallbackAt_primrec :
     Primrec (fun z : ℕ × ℕ × ℕ => rankedFallbackAt z.1 z.2.1 z.2.2) := by
@@ -312,11 +312,12 @@ private theorem exists_ranked_small :
       rankedSlotPrime 1 1 (.inl (i,none)) ≤ slotBasePrimeCap^2) i
 
 private def twoDigitBlockCounts (i : WangSlot 2 1) (j : Option (Fin 3)) : ℕ × ℕ :=
-  let rows := ![![(22,1),(4,7),(14,3),(6,5)], ![(10,3),(3,4),(14,1),(9,2)], ![(6,7),(9,4),(15,2),(10,3)], ![(17,8),(2,13),(4,9),(8,7)]]
+  let rows := ![![(12,5),(24,1),(6,7),(16,3)], ![(19,2),(22,1),(6,5),(9,4)],
+    ![(22,1),(4,7),(14,3),(6,5)], ![(10,3),(3,4),(14,1),(9,2)]]
   rows (slotRank 2 1 i) (j.elim 0 Fin.succ)
 
 private def twoDigitPrimes : List ℕ :=
-  [5647, 677, 823, 857, 4229, 887, 1051, 1093, 6029, 929, 1087, 1153, 9497, 691, 941, 1063, 227, 653, 257, 641]
+  [6869, 701, 761, 919, 6397, 743, 971, 1021, 5647, 677, 823, 857, 4229, 887, 1051, 1093, 257, 757, 227, 653]
 
 private def twoDigitPrimeIndex : SlotPrime 2 1 → ℕ
   | .inl (i,j) => 4*(slotRank 2 1 i).val+j.elim 0 (fun x => x.val+1)

@@ -53,21 +53,32 @@ theorem slotDeck_strip (hwm : w ≤ m) {Q : ℕ}
   exact strip_mono (le_max_right ..) (s.mask_strip hQ g d S v hv)
 
 theorem slotDeck_strip_refined (hwm : w ≤ m)
-    (hD : ∀ i, s.slotOffsetFactor i ≤ slotOffsetFactorCap k m)
+    (hD : ∀ i, s.slotOffsetFactor i ≤ slotSlopeFactorCap k m i.1)
     (F : Finset (SharedCoordinates.Ambient s.layout)) (hF : F ∈ s.slotDeck c hwm)
     (v : SharedCoordinates.Ambient s.layout) (hv : v ∈ F) :
     TestSupportAt 35 (fun j => (slotAssemblyRadii k m w).getD j 0) v.1 := by
-  apply s.slotDeck_strip_of c hwm _ _ F hF v hv
-  · intro j hj
-    rw [slotAssemblyRadii_getD hj]
-    exact le_max_left ..
-  · intro g d S hS v hv
-    have := shiftCount_neZero (selected_nonempty hwm hS)
-    have hcard := Finset.card_le_card (Finset.subset_univ S)
+  apply s.slotDeck_strip_of c hwm (fun _ hj => slotAssemblyRadii_arithmetic_le hj) _ F hF v hv
+  intro g d S hS v hv
+  have := shiftCount_neZero (selected_nonempty hwm hS)
+  by_cases h : k = 2 ∧ m = 1 ∧ w = 1
+  · obtain ⟨rfl,rfl,rfl⟩ := h
+    have hs : S.card = 1 := by simpa using hS
+    obtain ⟨hd,hline⟩ := s.mask_on_slope g d S v hv
+    have hcap : s.offsetOrder g d S ≤ twoDigitOffsetCap g := by
+      rw [s.offsetOrder_factors]
+      have hp := Finset.prod_le_prod (s := Finset.univ)
+        (g := fun _ : SelectedSlot S => slotSlopeFactorCap 2 1 g)
+        (fun i _ => hD (g,d,i))
+      rw [Finset.prod_const,Finset.card_univ,Fintype.card_coe,hs,pow_one] at hp
+      simpa [slotSlopeFactorCap] using hp
+    refine Or.inr ⟨if g then 0 else 2,by cases g <;> decide,hd.trans (hcap.trans ?_),?_⟩
+    · cases g <;> decide
+    · cases g <;> exact hline
+  · have hcard := Finset.card_le_card (Finset.subset_univ S)
     rw [Finset.card_univ, Fintype.card_fin] at hcard
-    apply strip_mono_at _ (s.mask_strip_factors hD g d S v hv)
+    apply strip_mono_at _ (s.mask_strip_factors (fun i => (hD i).trans (slotSlopeFactorCap_le k m i.1)) g d S v hv)
     intro j hj
-    rw [slotAssemblyRadii_getD hj]
+    rw [slotAssemblyRadii_getD h hj]
     exact (Nat.pow_le_pow_right (slotOffsetFactorCap_pos k m) (le_min hcard hS.le)).trans (le_max_right ..)
 
 private def fixedPicker : FourValuePicker 0 where

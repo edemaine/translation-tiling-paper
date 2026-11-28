@@ -27,7 +27,7 @@ def slotRadius (Q m : ℕ) := max (fourValueRadius 0) (Q^(11*m))
 /-- One horizontal CRT factor for each selected slot. -/
 def slotOffsetFactorCap (k m : ℕ) : ℕ :=
   if k = 1 ∧ m = 1 then 473028263936385713 else
-  if k = 2 ∧ m = 1 then 1156407772718448787 else
+  if k = 2 ∧ m = 1 then 916725135413524889 else
     lowCap k m * markerCap k m^3 * fallbackCap m^2
 
 theorem slotOffsetFactorCap_le (k m : ℕ) :
@@ -40,7 +40,7 @@ theorem slotOffsetFactorCap_le (k m : ℕ) :
   split
   · exact (by decide : 473028263936385713 ≤ slotBasePrimeCap*slotBasePrimeCap^3*slotBasePrimeCap^2).trans hprod
   split
-  · exact (by decide : 1156407772718448787 ≤ slotBasePrimeCap*slotBasePrimeCap^3*slotBasePrimeCap^2).trans hprod
+  · exact (by decide : 916725135413524889 ≤ slotBasePrimeCap*slotBasePrimeCap^3*slotBasePrimeCap^2).trans hprod
   · exact le_rfl
 
 theorem slotOffsetFactorCap_pos (k m : ℕ) : 0 < slotOffsetFactorCap k m := by
@@ -58,17 +58,47 @@ theorem slotOffsetFactorCap_pos (k m : ℕ) : 0 < slotOffsetFactorCap k m := by
 def slotAssemblyRadius (k m w : ℕ) :=
   max (fourValueRadius 0) ((slotOffsetFactorCap k m)^(min m (m+1-w)))
 
-/-- The fixed arithmetic tests use their own strip widths. -/
-def slotAssemblyRadii (k m w : ℕ) : List ℕ :=
-  let A := (slotOffsetFactorCap k m)^(min m (m+1-w))
-  arithmeticStripRadii.map (fun x => max x A)
+/-- Slot offset bounds for the two slopes of the two-digit layout. -/
+def twoDigitOffsetCap (g : Bool) : ℕ :=
+  if g then 638738687304189859 else 916725135413524889
 
-theorem slotAssemblyRadii_getD {k m w j : ℕ} (hj : j < 17) :
+def slotSlopeFactorCap (k m : ℕ) (g : Bool) : ℕ :=
+  if k = 2 ∧ m = 1 then twoDigitOffsetCap g else slotOffsetFactorCap k m
+
+theorem slotSlopeFactorCap_le (k m : ℕ) (g : Bool) :
+    slotSlopeFactorCap k m g ≤ slotOffsetFactorCap k m := by
+  by_cases h : k = 2 ∧ m = 1
+  · obtain ⟨rfl,rfl⟩ := h
+    cases g <;> decide
+  · simp only [slotSlopeFactorCap,ite_eq_right h,le_rfl]
+
+def twoDigitStripRadii : List ℕ :=
+  arithmeticStripRadii.set 0 (twoDigitOffsetCap true)
+
+/-- Arithmetic strips use their own widths. In the two-digit layout,
+the activation displacements increase only the radius of the horizontal strip. -/
+def slotAssemblyRadii (k m w : ℕ) : List ℕ :=
+  if k = 2 ∧ m = 1 ∧ w = 1 then twoDigitStripRadii
+  else
+    let A := (slotOffsetFactorCap k m)^(min m (m+1-w))
+    arithmeticStripRadii.map (fun x => max x A)
+
+theorem slotAssemblyRadii_getD {k m w j : ℕ} (hsmall : ¬(k = 2 ∧ m = 1 ∧ w = 1))
+    (hj : j < 17) :
     (slotAssemblyRadii k m w).getD j 0 =
       max (arithmeticStripRadii.getD j 0)
         ((slotOffsetFactorCap k m)^(min m (m+1-w))) := by
   have h : j < arithmeticStripRadii.length := by simpa [arithmeticStripRadii] using hj
-  simp [slotAssemblyRadii,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem,h]
+  simp [slotAssemblyRadii,hsmall,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem,h]
+
+theorem slotAssemblyRadii_arithmetic_le {k m w j : ℕ} (hj : j < 17) :
+    arithmeticStripRadii.getD j 0 ≤ (slotAssemblyRadii k m w).getD j 0 := by
+  by_cases h : k = 2 ∧ m = 1 ∧ w = 1
+  · obtain ⟨rfl,rfl,rfl⟩ := h
+    exact (by decide +kernel : ∀ j : Fin 17,
+      arithmeticStripRadii.getD j 0 ≤ (slotAssemblyRadii 2 1 1).getD j 0) ⟨j,hj⟩
+  · rw [slotAssemblyRadii_getD h hj]
+    exact le_max_left ..
 
 theorem arithmeticStripRadii_le (j : ℕ) : arithmeticStripRadii.getD j 0 ≤ fourValueRadius 0 := by
   by_cases hj : j < 17
@@ -78,8 +108,12 @@ theorem arithmeticStripRadii_le (j : ℕ) : arithmeticStripRadii.getD j 0 ≤ fo
 
 theorem slotAssemblyRadii_le {k m w j : ℕ} (hj : j < 17) :
     (slotAssemblyRadii k m w).getD j 0 ≤ slotAssemblyRadius k m w := by
-  rw [slotAssemblyRadii_getD hj]
-  exact max_le_max_right _ (arithmeticStripRadii_le j)
+  by_cases h : k = 2 ∧ m = 1 ∧ w = 1
+  · obtain ⟨rfl,rfl,rfl⟩ := h
+    exact (by decide +kernel : ∀ j : Fin 17,
+      (slotAssemblyRadii 2 1 1).getD j 0 ≤ slotAssemblyRadius 2 1 1) ⟨j,hj⟩
+  · rw [slotAssemblyRadii_getD h hj]
+    exact max_le_max_right _ (arithmeticStripRadii_le j)
 
 theorem slotAssemblyRadius_le (k m w Q : ℕ) (hA : fallbackCap m ≤ Q)
     (hB : markerCap k m ≤ Q) (hC : lowCap k m ≤ Q) :

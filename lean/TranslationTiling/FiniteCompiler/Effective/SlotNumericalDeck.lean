@@ -202,10 +202,28 @@ theorem numericalSlotTests_length_small (T : LeanWang.TileSet) (N k : ℕ) (hk :
   rw [hD] at h
   omega
 
+theorem numericalSlotTests_length_four (T : LeanWang.TileSet) (N : ℕ) (hn : T.length = 4) :
+    (numericalSlotTests T N 2 1 1).length+1 ≤ slotDeckCap 2 1 9 - 936 := by
+  have h := numericalSlotTests_length_of_guards T N 2 1 1 936
+    ((Nat.add_le_add_right (numericalGuardMasks_length_le_raw T N 2 1 1) _).trans
+      (rawGuardedMasks_length_four T hn))
+  change (numericalSlotTests T N 2 1 1).length+1+936 ≤ slotDeckCap 2 1 9 at h
+  omega
+
 section
 local instance numericalMatchFrame : SeedFrame := compactSeedFrame
 variable {k m w : ℕ} {T : LeanWang.TileSet}
 variable (hn : 0 < T.length) (hcap : T.length ≤ (slotRadix m w)^k)
+
+private theorem rankedTwoDigitOffset_le (i : WangSlot 2 1) :
+    rankedSlotPrime 2 1 (.inl (i,none)) *
+      (∏ j : Fin 3, rankedSlotPrime 2 1 (.inl (i,some j))) *
+      rankedSlotPrime 2 1 (.inr (i.1,i.2.2,false)) *
+      rankedSlotPrime 2 1 (.inr (i.1,i.2.2,true)) ≤ slotSlopeFactorCap 2 1 i.1 := by
+  rcases i with ⟨g,d,t⟩
+  have ht : t = 0 := Subsingleton.elim ..
+  subst t
+  cases g <;> fin_cases d <;> decide +kernel
 
 private abbrev numericCode : Code T ((slotRadix m w)^k) := Packed.code T _ hn hcap
 
@@ -297,9 +315,10 @@ theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
   have hF := s.numericalFallbackMasks_correct hs
   have hV := s.numericalSlotActivationMasks_correct hs hwm
   have hDeck := s.slotDeck_membership C hwm
-  have hD (i : WangSlot k m) : s.slotOffsetFactor i ≤ slotOffsetFactorCap k m := by
+  have hD (i : WangSlot k m) : s.slotOffsetFactor i ≤ slotSlopeFactorCap k m i.1 := by
     by_cases h : k = 1 ∧ m = 1
     · obtain ⟨rfl,rfl⟩ := h
+      rw [slotSlopeFactorCap, ite_eq_right (by decide : ¬ ((1 : ℕ) = 2 ∧ (1 : ℕ) = 1))]
       unfold slotOffsetFactor low marker fallback
       simp only [hs]
       exact (by decide +kernel : ∀ i : WangSlot 1 1,
@@ -311,11 +330,8 @@ theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
       · obtain ⟨rfl,rfl⟩ := h₂
         unfold slotOffsetFactor low marker fallback
         simp only [hs]
-        rcases i with ⟨g,i,t⟩
-        have ht : t=0 := Subsingleton.elim ..
-        subst t
-        cases g <;> fin_cases i <;> decide +kernel
-      · rw [slotOffsetFactorCap,ite_eq_right h,ite_eq_right h₂]
+        exact rankedTwoDigitOffset_le i
+      · rw [slotSlopeFactorCap,ite_eq_right h₂,slotOffsetFactorCap,ite_eq_right h,ite_eq_right h₂]
         exact s.slotOffsetFactor_le hA hB hC i
   apply s.slot_polycube_related C hwm hPr hP hD K L s.numericalKernel_decodes
   · intro G hG

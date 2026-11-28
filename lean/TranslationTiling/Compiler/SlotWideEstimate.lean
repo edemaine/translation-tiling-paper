@@ -381,7 +381,7 @@ private def moderateWidth (b : ℕ) := 4*(b*Nat.log 2 b/4)
 private def moderateRadixLog (b : ℕ) :=
   Nat.log 2 (slotRadix (moderateWidth b) (3*(b*Nat.log 2 b/4)))
 private def moderateA (b : ℕ) :=
-  if b=4 then 3104 else slotWindowCap 2048 (4*moderateWidth b)
+  if b=4 then 3104 else if b=8 then 5152 else slotWindowCap 2048 (4*moderateWidth b)
 private def moderateB (b k : ℕ) :=
   let m := moderateWidth b
   let A := moderateA b
@@ -476,8 +476,13 @@ private theorem moderateCaps (b k : ℕ) (hb : 4≤b) :
     · subst b
       simp only [A,m,moderateA,show moderateWidth 4=8 by decide,
         fallbackCap,show slotBasePrimeCap=2048 by decide,show 4*8=32 by decide,slotSearchCap_2048_32,ite_true,le_rfl]
-    · exact (slotSearchCap_le_window (by decide : 512≤slotBasePrimeCap)).trans_eq
-        (by simp only [moderateA,ite_eq_right he]; rfl)
+    · by_cases h8 : b=8
+      · subst b
+        simp only [A,m,moderateA,show moderateWidth 8=24 by decide,
+          fallbackCap,show slotBasePrimeCap=2048 by decide,show 4*24=96 by decide,
+          slotSearchCap_2048_96,show (8:ℕ)≠4 by decide,ite_false,ite_true,le_rfl]
+      · exact (slotSearchCap_le_window (by decide : 512≤slotBasePrimeCap)).trans_eq
+          (by simp only [moderateA,ite_eq_right he,ite_eq_right h8]; rfl)
   have ha0 : 2048≤A := threshold_le_slotSearchCap ..
   have hb0 : A≤B := threshold_le_slotSearchCap ..
   refine ⟨ha,?_⟩
@@ -1077,11 +1082,11 @@ private def sharpModerateSlope (b : ℕ) :=
   2*moderateWidth b*(2*Nat.clog 2 (moderateC b K)+3*Nat.clog 2 (moderateB b K))
     +4*moderateRadixCeil b
 
-private def sharpModerateRate (b : ℕ) := 172000000+4986901*(b+Nat.log 2 b)
+private def sharpModerateRate (b : ℕ) := 168000000+4986901*(b+Nat.log 2 b)
 
 private def sharpModerateCheck (b k : ℕ) : Prop :=
   1000000*(sharpModerateBase b+sharpModerateSlope b*k) ≤
-    1000000*1844+sharpModerateRate b*max (2^b) ((k-1)*moderateRadixLog b)
+    1000000*1852+sharpModerateRate b*max (2^b) ((k-1)*moderateRadixLog b)
 
 set_option maxHeartbeats 5000000 in
 private theorem sharpModerate_cert (b : ℕ) (hb : 6≤b) (hb' : b<48) :
@@ -1129,7 +1134,7 @@ private theorem sharpModerateCheck_of {b : ℕ} (hb : 6≤b) (hb' : b<48) (k : �
     calc
       _ = 1000000*(sharpModerateBase b+sharpModerateSlope b*(j+1))+
         (1000000*sharpModerateSlope b)*i := by ring
-      _ ≤ (1000000*1844+sharpModerateRate b*(j*d))+(sharpModerateRate b*d)*i :=
+      _ ≤ (1000000*1852+sharpModerateRate b*(j*d))+(sharpModerateRate b*d)*i :=
         Nat.add_le_add hr (Nat.mul_le_mul_right _ hs)
       _ = _ := by ring
 
@@ -1221,7 +1226,7 @@ theorem slotSharpEstimate_log {n : ℕ} (hn : (2:ℕ)^64≤n)
     let t := wideSlotLength n
     let k := slotPackedDigits n t
     Real.logb 2 (slotSharpEstimate k (4*t) (3*t) : ℝ) ≤
-      1844+u*(4.986901*(g+Real.logb 2 g)+172) := by
+      1852+u*(4.986901*(g+Real.logb 2 g)+168) := by
   let b := Nat.log 2 (Nat.log 2 n)
   let x := (n:ℝ)+2
   let u := Real.logb 2 x
@@ -1351,16 +1356,16 @@ theorem slotSharpEstimate_log {n : ℕ} (hn : (2:ℕ)^64≤n)
   apply (dyadic_log_le (by exact_mod_cast hpos) (by exact_mod_cast hvol)).trans
   have hnum := sharpModerateCheck_of hb hb' k
   change 1000000*(sharpModerateBase b+sharpModerateSlope b*k)≤
-    1000000*1844+sharpModerateRate b*v at hnum
+    1000000*1852+sharpModerateRate b*v at hnum
   have hcast : 1000000*((sharpModerateBase b:ℝ)+sharpModerateSlope b*k)≤
-    1000000*1844+(172000000+4986901*((b:ℝ)+Nat.log 2 b))*v := by
+    1000000*1852+(168000000+4986901*((b:ℝ)+Nat.log 2 b))*v := by
     unfold sharpModerateRate at hnum
     exact_mod_cast hnum
-  have hrate : 4.986901*((b:ℝ)+Nat.log 2 b)+172 ≤ 4.986901*(g+Real.logb 2 g)+172 := by
+  have hrate : 4.986901*((b:ℝ)+Nat.log 2 b)+168 ≤ 4.986901*(g+Real.logb 2 g)+168 := by
     change (b:ℝ)≤g at hg
     change (Nat.log 2 b:ℝ)≤Real.logb 2 g at hl
     linarith
-  have hnon : 0≤4.986901*((b:ℝ)+Nat.log 2 b)+172 := by positivity
+  have hnon : 0≤4.986901*((b:ℝ)+Nat.log 2 b)+168 := by positivity
   have hmul := mul_le_mul hrate hv (Nat.cast_nonneg (α:=ℝ) v) (hnon.trans hrate)
   push_cast
   nlinarith only [hcast,hmul]

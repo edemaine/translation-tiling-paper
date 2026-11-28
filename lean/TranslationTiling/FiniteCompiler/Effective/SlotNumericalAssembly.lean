@@ -63,7 +63,7 @@ theorem SlotMaskMatches.holds {A B : Finset (SharedCoordinates.Ambient s.layout)
 
 theorem slot_polycube_related (hwm : w ≤ m) {P : ℕ}
     (hPr : PrimeBound (order s.layout) P) (hP : 3 < P)
-    (hD : ∀ i, s.slotOffsetFactor i ≤ slotOffsetFactorCap k m)
+    (hD : ∀ i, s.slotOffsetFactor i ≤ slotSlopeFactorCap k m i.1)
     (K : CyclicTile) (Fs : List CyclicTile)
     (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
     (hforward : ∀ A ∈ Fs, ∃ B ∈ s.slotDeck c hwm,

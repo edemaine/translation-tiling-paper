@@ -97,10 +97,10 @@ theorem fallback_strip {H : ℕ → ℕ} (hH : 1 ≤ H 0) (g : Bool) (i : Fin m)
       (lineStep_strip g hH) v hv
   · exact s.invariance_strip (s.observeFallback (g,i,false)) (lowStep s.layout p) (show TestSupportAt 35 H 0 from Or.inl (by simp)) v hv
 
-theorem mask_strip_order
+theorem mask_on_slope
     (g : Bool) (d : Fin k) (S : Finset (Fin m)) [NeZero (ShiftCount S)]
     (v : SharedCoordinates.Ambient s.layout) (hv : v ∈ s.mask g d S) :
-    TestSupportAt 35 (fun _ => s.offsetOrder g d S) v.1 := by
+    v.1.1.natAbs ≤ s.offsetOrder g d S ∧ v.1.2 = -slopeNumber g * v.1.1 := by
   unfold mask selectedSlotTile slotActivationTile at hv
   simp only [Finset.mem_biUnion,Finset.mem_univ,true_and,Finset.mem_filter,Finset.mem_map] at hv
   obtain ⟨p,⟨a,hEq⟩,_⟩ := hv
@@ -108,7 +108,14 @@ theorem mask_strip_order
   have hxy : (s.offset g d S z) = v.1 := congrArg Prod.fst hEq
   obtain ⟨hline,_,_,_,hcap⟩ := s.slotOffset_spec g d S (slopeNumber g) z
   rw [← hxy]
-  refine Or.inr ⟨if g then 0 else 2,by cases g <;> decide,hcap.le,?_⟩
+  exact ⟨hcap.le,hline⟩
+
+theorem mask_strip_order
+    (g : Bool) (d : Fin k) (S : Finset (Fin m)) [NeZero (ShiftCount S)]
+    (v : SharedCoordinates.Ambient s.layout) (hv : v ∈ s.mask g d S) :
+    TestSupportAt 35 (fun _ => s.offsetOrder g d S) v.1 := by
+  obtain ⟨hcap,hline⟩ := s.mask_on_slope g d S v hv
+  refine Or.inr ⟨if g then 0 else 2,by cases g <;> decide,hcap,?_⟩
   cases g <;> exact hline
 
 def slotOffsetFactor (i : WangSlot k m) : ℕ :=

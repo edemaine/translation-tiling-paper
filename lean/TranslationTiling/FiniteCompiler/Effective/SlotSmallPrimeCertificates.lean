@@ -32,9 +32,32 @@ theorem slotSearchCap_2048_4 : slotSearchCap 2048 4 = 2208 := by
   · decide
   · decide
 
-theorem slotSearchCap_2048_16 : slotSearchCap 2048 16 = 2592 := by
-  apply certifiedShortCap _ _ [2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113,
+def widthFourFallbackPrimes : List ℕ :=
+  [2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113,
       2129, 2131, 2137, 2141, 2143, 2153]
+
+theorem slotSearchCap_2048_16 : slotSearchCap 2048 16 = 2592 := by
+  apply certifiedShortCap _ _ widthFourFallbackPrimes
+  · decide
+  · decide
+  · decide
+  · simp only [widthFourFallbackPrimes,List.forall_mem_cons,List.not_mem_nil,IsEmpty.forall_iff,implies_true]
+    norm_num
+  · decide
+  · decide
+
+theorem slotSearchCap_2048_96 : slotSearchCap 2048 96 = 5152 := by
+  apply certifiedShortCap _ _ [
+      2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113,
+      2129, 2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207,
+      2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281,
+      2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351,
+      2357, 2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417,
+      2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521,
+      2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609,
+      2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683,
+      2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731,
+      2741, 2749, 2753, 2767, 2777, 2789]
   · decide
   · decide
   · decide
@@ -75,16 +98,19 @@ theorem slotSearchCap_2592_24 : slotSearchCap 2592 24 = 3392 := by
   · decide
   · decide
 
-theorem slotSearchCap_2592_48 : slotSearchCap 2592 48 = 4160 := by
-  apply certifiedShortCap _ _ [2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671,
+def widthFourMarkerPrimes : List ℕ :=
+  [2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671,
       2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719,
       2729, 2731, 2741, 2749, 2753, 2767, 2777, 2789, 2791, 2797,
       2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879,
       2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953]
+
+theorem slotSearchCap_2592_48 : slotSearchCap 2592 48 = 4160 := by
+  apply certifiedShortCap _ _ widthFourMarkerPrimes
   · decide
   · decide
   · decide
-  · simp only [List.forall_mem_cons,List.not_mem_nil,IsEmpty.forall_iff,implies_true]
+  · simp only [widthFourMarkerPrimes,List.forall_mem_cons,List.not_mem_nil,IsEmpty.forall_iff,implies_true]
     norm_num
   · decide
   · decide

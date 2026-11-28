@@ -160,18 +160,20 @@ theorem rawGuardedMasks_length (T : LeanWang.TileSet) (D : ℕ) :
   rw [List.length_flatMap]
   exact Nat.add_le_add_left houter 2313
 
-/-- The equality-phase tests omit the diagonal pairs. -/
-private def offDiagonalGuardBudget (D : ℕ) : ℕ :=
+private def queryGuardBudget (D : ℕ) (accept : ℕ → ℕ → ℕ → Bool) : ℕ :=
   (guardTemplates.map fun (j, _) =>
     ((List.range D).map fun a =>
-      ((List.range D).filter fun b => decide (j ≠ 0 ∨ a ≠ b)).length).sum).sum
+      ((List.range D).filter (accept j a)).length).sum).sum
 
-private theorem rawGuardedMasks_length_offDiagonal (T : LeanWang.TileSet) (D : ℕ) :
-    (rawGuardedMasks T D).length ≤ 2313 + offDiagonalGuardBudget D := by
+private theorem rawGuardedMasks_length_of (T : LeanWang.TileSet) (D : ℕ)
+    (accept : ℕ → ℕ → ℕ → Bool)
+    (h : ∀ j a b, rawBadQuery j (T.getD a (T.getD 0 ⟨0,0,0,0⟩))
+        (T.getD b (T.getD 0 ⟨0,0,0,0⟩)) → accept j a b = true) :
+    (rawGuardedMasks T D).length ≤ 2313 + queryGuardBudget D accept := by
   have hA : arithmeticMasks.length = 2313 := by
     simp only [arithmeticMasks,List.length_append,List.length_map]
     decide +kernel
-  unfold rawGuardedMasks offDiagonalGuardBudget
+  unfold rawGuardedMasks queryGuardBudget
   rw [List.length_append,hA,List.length_flatMap]
   apply Nat.add_le_add_left
   apply listSumMap_le
@@ -180,38 +182,67 @@ private theorem rawGuardedMasks_length_offDiagonal (T : LeanWang.TileSet) (D : �
   apply listSumMap_le
   intro a _
   rw [List.length_map]
-  have h : ∀ b, rawBadQuery j (T.getD a (T.getD 0 ⟨0,0,0,0⟩))
-        (T.getD b (T.getD 0 ⟨0,0,0,0⟩)) → j ≠ 0 ∨ a ≠ b := by
-    intro b hb
-    by_contra! h
-    rcases h with ⟨rfl,rfl⟩
-    exact hb (by simp [rawBadQuery])
   generalize List.range D = xs
   induction xs with
   | nil => simp
   | cons b xs ih =>
+    have hb := h j a b
     simp only [List.filter_cons]
     split <;> split <;> simp_all <;> omega
 
-private theorem offDiagonalGuardBudget_small {D : ℕ} (hD : D = 3 ∨ D = 9) :
-    offDiagonalGuardBudget D + 24*D ≤ 72*D^2 := by
+private theorem queryGuardBudget_eq (D : ℕ) (accept : ℕ → ℕ → ℕ → Bool) :
+    queryGuardBudget D accept =
+      ∑ j : Fin 3, 24 * ((List.range D).map fun a =>
+        ((List.range D).filter (accept j a)).length).sum := by
   let f (j : Fin 3) :=
-    ((List.range D).map fun a =>
-      ((List.range D).filter fun b => decide ((j:ℕ) ≠ 0 ∨ a ≠ b)).length).sum
+    ((List.range D).map fun a => ((List.range D).filter (accept j a)).length).sum
   have hp : Fintype.card Units5 = 4 := Fintype.card_congr pEquiv |>.trans (by simp)
   have hq : Fintype.card Units7 = 6 := Fintype.card_congr qEquiv |>.trans (by simp)
-  unfold offDiagonalGuardBudget guardTemplates
+  unfold queryGuardBudget guardTemplates
   rw [List.map_map,Finset.sum_map_toList]
-  change (∑ j : QueryPhase, f j.1) + 24*D ≤ 72*D^2
+  change (∑ j : QueryPhase, f j.1) = ∑ j : Fin 3, 24*f j
   rw [Fintype.sum_prod_type]
-  simp only [Finset.sum_const,Fintype.card_prod,hp,hq,nsmul_eq_mul,Fin.sum_univ_three]
-  rcases hD with rfl | rfl <;> decide +kernel
+  simp only [Finset.sum_const,Finset.card_univ,Fintype.card_prod,hp,hq,nsmul_eq_mul,Nat.reduceMul,Nat.cast_ofNat]
 
 theorem rawGuardedMasks_length_small (T : LeanWang.TileSet) {D : ℕ}
     (hD : D = 3 ∨ D = 9) : (rawGuardedMasks T D).length + 24*D ≤ 2313+72*D^2 := by
-  have hb := rawGuardedMasks_length_offDiagonal T D
-  have hc := offDiagonalGuardBudget_small hD
-  omega
+  let accept (j a b : ℕ) := decide (j ≠ 0 ∨ a ≠ b)
+  have hb := rawGuardedMasks_length_of T D accept (by
+    intro j a b h
+    simp only [accept,decide_eq_true_eq]
+    by_contra! h'
+    rcases h' with ⟨rfl,rfl⟩
+    exact h (by simp [rawBadQuery]))
+  rw [queryGuardBudget_eq] at hb
+  simp only [Fin.sum_univ_three] at hb
+  rcases hD with rfl | rfl
+  · exact (Nat.add_le_add_right hb _).trans (by decide +kernel)
+  · exact (Nat.add_le_add_right hb _).trans (by decide +kernel)
+
+/-- With four input tiles, the five unused words and word zero all decode to
+the first tile. Their thirty off-diagonal pairs also pass every equality test. -/
+theorem rawGuardedMasks_length_four (T : LeanWang.TileSet) (hn : T.length = 4) :
+    (rawGuardedMasks T 9).length + 936 ≤ 2313+72*9^2 := by
+  let accept (j a b : ℕ) :=
+    decide (j ≠ 0 ∨ (a ≠ b ∧ ¬ ((a = 0 ∨ 4 ≤ a) ∧ (b = 0 ∨ 4 ≤ b))))
+  let first := T.getD 0 ⟨0,0,0,0⟩
+  have pad (i : ℕ) (hi : i = 0 ∨ 4 ≤ i) : T.getD i first = first := by
+    rcases hi with rfl | h
+    · cases T <;> rfl
+    · exact List.getD_eq_default _ _ (by omega)
+  have hb := rawGuardedMasks_length_of T 9 accept (by
+    intro j a b h
+    change rawBadQuery j (T.getD a first) (T.getD b first) at h
+    simp only [accept,decide_eq_true_eq]
+    by_cases hj : j = 0
+    · right
+      subst j
+      have hne : T.getD a first ≠ T.getD b first := by simpa [rawBadQuery] using h
+      exact ⟨fun hab => hne (by rw [hab]),fun he => hne ((pad a he.1).trans (pad b he.2).symm)⟩
+    · exact Or.inl hj)
+  rw [queryGuardBudget_eq] at hb
+  simp only [Fin.sum_univ_three] at hb
+  exact (Nat.add_le_add_right hb _).trans (by decide +kernel)
 
 variable {k r : ℕ} (hk : 0 < k) (hr : 0 < r)
   (c : Code T (radixLayoutProfile r k).radices.prod)
