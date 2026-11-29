@@ -23,20 +23,31 @@ local instance rankedAxisCorrectnessDecEq :
     DecidableEq (SharedCoordinates.Ambient (parameters k m).layout) :=
   fun a b => Classical.propDecidable (a = b)
 
-private abbrev tests (T : LeanWang.TileSet) (k m w : ℕ) :=
+abbrev rankedTestsFor (k m w : ℕ) (guards : List CyclicTile) :=
   rankedArithmeticCodes (order (parameters k m).layout) k m ++
   numericalAnchorMasks (order (parameters k m).layout) k m ++
   numericalMarkerMasks (order (parameters k m).layout) k m ++
   numericalFallbackMasks (order (parameters k m).layout) k m ++
-  rankedActivationCodes k m w ++ rankedSeedCodes k m ++ rankedGuardCodes T k m w
+  rankedActivationCodes k m w ++ rankedSeedCodes k m ++ guards
 
-private theorem tests_match (hw : w ≤ 3*m)
-    (hn : 0 < T.length) (hc : T.length ≤ (radix m w)^k) :
-    (parameters k m).DeckMembers (Packed.code T _ hn hc) hw (tests T k m w) ∧
-      ∀ G ∈ tests T k m w, (parameters k m).DeckKind (Packed.code T _ hn hc) hw
+private abbrev tests (T : LeanWang.TileSet) (k m w : ℕ) :=
+  rankedTestsFor k m w (rankedGuardCodes T k m w)
+
+theorem ranked_tests_match_for (C : Code T ((radix m w)^k)) (hw : w ≤ 3*m)
+    (patterns' : List (PartialTest (system C))) (guards : List CyclicTile)
+    (guardComplete : ∀ p ∈ patterns', ∀ v : WangSlot k m → Bool,
+      ∃ (t : ℕ) (_ : NeZero t) (e : ZMod t ≃ PatternSupport C p), ∃ G ∈ guards,
+        G.toFinset.image (decodePoint (parameters k m).layout) =
+          (parameters k m).guardMask ((parameters k m).blocksOfRoles (patternRole C p v ∘ e)))
+    (guardSound : ∀ G ∈ guards,
+      ∃ (p : PartialTest (system C)) (_ : p ∈ patterns') (v : WangSlot k m → Bool)
+        (t : ℕ) (_ : NeZero t) (e : ZMod t ≃ PatternSupport C p),
+        G.toFinset.image (decodePoint (parameters k m).layout) =
+          (parameters k m).guardMask ((parameters k m).blocksOfRoles (patternRole C p v ∘ e))) :
+    (parameters k m).DeckMembers C hw patterns' (rankedTestsFor k m w guards) ∧
+      ∀ G ∈ rankedTestsFor k m w guards, (parameters k m).DeckKind C hw patterns'
         (G.toFinset.image (decodePoint (parameters k m).layout)) := by
   let s := parameters k m
-  let C := Packed.code T ((radix m w)^k) hn hc
   let ds (G : CyclicTile) := G.toFinset.image (decodePoint s.layout)
   have har := rankedArithmeticCodes_correct (k := k) (m := m)
   have han := numericalAnchorMasks_correct (k := k) (m := m)
@@ -48,27 +59,27 @@ private theorem tests_match (hw : w ≤ 3*m)
   · constructor
     · intro F hF
       obtain ⟨G,h,he⟩ := (har F).mpr hF
-      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; exact Or.inl h,he⟩
+      exact ⟨G,by simp only [rankedTestsFor,List.mem_append,or_assoc]; exact Or.inl h,he⟩
     · intro F hF
       obtain ⟨G,h,he⟩ := (han F).mpr hF
-      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; exact Or.inr (Or.inl h),he⟩
+      exact ⟨G,by simp only [rankedTestsFor,List.mem_append,or_assoc]; exact Or.inr (Or.inl h),he⟩
     · intro j a F hF
       obtain ⟨G,h,he⟩ := (hmk F).mpr ⟨j.1,j.2.1,j.2.2,a,hF⟩
-      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; exact Or.inr (Or.inr (Or.inl h)),he⟩
+      exact ⟨G,by simp only [rankedTestsFor,List.mem_append,or_assoc]; exact Or.inr (Or.inr (Or.inl h)),he⟩
     · intro g i a F hF
       obtain ⟨G,h,he⟩ := (hfb F).mpr ⟨g,i,a,hF⟩
-      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; right; right; right; exact Or.inl h,he⟩
+      exact ⟨G,by simp only [rankedTestsFor,List.mem_append,or_assoc]; right; right; right; exact Or.inl h,he⟩
     · intro g d v hv
       obtain ⟨G,h,he⟩ := (hac _).mpr ⟨g,d,v,hv,rfl⟩
-      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; right; right; right; right; exact Or.inl h,he⟩
+      exact ⟨G,by simp only [rankedTestsFor,List.mem_append,or_assoc]; right; right; right; right; exact Or.inl h,he⟩
     · intro t i a ha
       obtain ⟨G,h,he⟩ := (hsd _).mpr ⟨t,i,a,ha,rfl⟩
-      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; right; right; right; right; right; exact Or.inl h,he⟩
+      exact ⟨G,by simp only [rankedTestsFor,List.mem_append,or_assoc]; right; right; right; right; right; exact Or.inl h,he⟩
     · intro p hp v
-      obtain ⟨t,inst,e,G,h,he⟩ := rankedGuardCodes_of_pattern hn hc p hp v
-      exact ⟨t,inst,e,G,by simp only [tests,List.mem_append,or_assoc]; right; right; right; right; right; exact Or.inr h,he⟩
+      obtain ⟨t,inst,e,G,h,he⟩ := guardComplete p hp v
+      exact ⟨t,inst,e,G,by simp only [rankedTestsFor,List.mem_append,or_assoc]; right; right; right; right; right; exact Or.inr h,he⟩
   · intro G hG
-    simp only [tests,List.mem_append,or_assoc] at hG
+    simp only [rankedTestsFor,List.mem_append,or_assoc] at hG
     rcases hG with harG | hanG | hmkG | hfbG | hacG | hsdG | hgdG
     · exact DeckKind.arithmetic ((har (ds G)).mp ⟨G,harG,rfl⟩)
     · exact DeckKind.anchor ((han (ds G)).mp ⟨G,hanG,rfl⟩)
@@ -77,21 +88,29 @@ private theorem tests_match (hw : w ≤ 3*m)
     · obtain ⟨g,i,a,h⟩ := (hfb (ds G)).mp ⟨G,hfbG,rfl⟩
       exact DeckKind.fallback g i a h
     · obtain ⟨g,d,v,hv,he⟩ := (hac (ds G)).mp ⟨G,hacG,rfl⟩
-      change s.DeckKind C hw (ds G)
+      change s.DeckKind C hw patterns' (ds G)
       rw [he]
       exact DeckKind.activation g d v hv
     · obtain ⟨t,i,a,ha,h⟩ := (hsd (ds G)).mp ⟨G,hsdG,rfl⟩
-      change s.DeckKind C hw (ds G)
+      change s.DeckKind C hw patterns' (ds G)
       rw [h]
       exact DeckKind.seed t i a ha
-    · obtain ⟨p,hp,v,t,inst,e,h⟩ := rankedGuardCodes_sound hn hc G hgdG
+    · obtain ⟨p,hp,v,t,inst,e,h⟩ := guardSound G hgdG
       letI : NeZero t := inst
-      change s.DeckKind C hw (ds G)
+      change s.DeckKind C hw patterns' (ds G)
       have he : ds G = s.guardMask (s.blocksOfRoles (patternRole C p v ∘ e)) := h
       rw [he]
       exact DeckKind.pattern p hp v t e
 
-private theorem wordArray_nonempty (C : Code T ((radix m w)^k)) (h : 0 < (radix m w)^k) :
+private theorem tests_match (hw : w ≤ 3*m)
+    (hn : 0 < T.length) (hc : T.length ≤ (radix m w)^k) :
+    (parameters k m).DeckMembers (Packed.code T _ hn hc) hw (patterns (Packed.code T _ hn hc)) (tests T k m w) ∧
+      ∀ G ∈ tests T k m w, (parameters k m).DeckKind (Packed.code T _ hn hc) hw (patterns (Packed.code T _ hn hc))
+        (G.toFinset.image (decodePoint (parameters k m).layout)) := by
+  exact ranked_tests_match_for _ hw _ _
+    (rankedGuardCodes_of_pattern hn hc) (rankedGuardCodes_sound hn hc)
+
+theorem rankedWordArray_nonempty (C : Code T ((radix m w)^k)) (h : 0 < (radix m w)^k) :
     Nonempty (FiniteCompiler.WordArray (system C)) := by
   classical
   have hletter (i : FiniteCompiler.Column (system C)) : Nonempty (Letter (system C) i) := by
@@ -124,13 +143,13 @@ theorem compileRankedAxis_correct (T : LeanWang.TileSet) (hn : 0 < T.length) :
     exact (Nat.le_pow_clog (ranked_radix_one_lt hm) _).trans
       (Nat.pow_le_pow_right (by have := ranked_radix_one_lt hm; omega) (le_max_right ..))
   let C := Packed.code T ((radix m w)^k) hn hc
-  obtain ⟨W⟩ := wordArray_nonempty C (hn.trans_le hc)
+  obtain ⟨W⟩ := rankedWordArray_nonempty C (hn.trans_le hc)
   obtain ⟨hmem,hall⟩ := tests_match hw hn hc
   have hbp := parameters_base_le m (2*k*m)
   have hpr := s.primeBound hbp (parameters_prime_le k m)
   have hP : 3 < P := (by decide : 3 < SlotParameters.slotBasePrimeCap).trans_le hbp
   have hDeck : rankedDeckCodes T k m w = K::Fs := by
-    simp only [rankedDeckCodes,RankedAxisParameters.numericalOrder_eq,numericalPeriod_eq,K,Fs,s,tests]
+    simp only [rankedDeckCodes,RankedAxisParameters.numericalOrder_eq,numericalPeriod_eq,K,Fs,s,tests,rankedTestsFor]
   have hU : compileRankedAxis T = U := by
     change guardedAssembly (((RankedAxisParameters.numericalOrder k m,P,
       SlotParameters.stackTestCap P (rankedDeckCodes T k m w).length),

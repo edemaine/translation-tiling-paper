@@ -89,15 +89,20 @@ def SeedTestsHold (o : SharedCoordinates.Outputs s.layout) : Prop :=
   ∀ t i a, ¬ LetterSeedSet (system c) t (arithmeticColumn i) a →
     Tiles (s.guardMask (s.blocksOfRoles (seedCycle c t i a))) (Set.range (SharedCoordinates.point s.layout o))
 
-theorem ranked_constraints_sound (o : SharedCoordinates.Outputs s.layout) (hw : w ≤ 3*m)
+theorem ranked_constraints_select (tests : List (PartialTest (system c)))
+    (o : SharedCoordinates.Outputs s.layout) (hw : w ≤ 3*m)
     (hd : s.GuardDependencies o) (hf : s.FallbackDepends o) (ha : s.ActivationHolds o hw)
     (hs : s.SeedTestsHold c o)
-    (hg : ∀ p ∈ patterns c, ∀ v : WangSlot k m → Bool,
+    (hg : ∀ p ∈ tests, ∀ v : WangSlot k m → Bool,
       ∃ (t : ℕ) (_ : NeZero t) (e : ZMod t ≃ PatternSupport c p),
         Tiles (s.guardMask (s.blocksOfRoles (patternRole c p v ∘ e)))
-          (Set.range (SharedCoordinates.point s.layout o))) : LeanWang.TilesPlane T := by
+          (Set.range (SharedCoordinates.point s.layout o))) :
+    ∃ W : WordArray (system c),
+      (∀ t : Fin 2, ∃ x : Plane, ∀ i, LetterSeedSet (system c) t i
+        (W i (lineValue (system c) i x))) ∧
+      ∀ x p, p ∈ tests → ¬ p.Matches (fun i => W i (lineValue (system c) i x)) := by
   obtain ⟨W,hW⟩ := s.decode_letters c o hw hd.1 hd.2.2 hf ha
-  apply guarded_of_slot_selection c W
+  refine ⟨W,?_,?_⟩
   · intro t
     obtain ⟨x,hx⟩ := s.arithmetic_seed_active o hd.1 t
     refine ⟨x,fun n => ?_⟩
@@ -107,7 +112,7 @@ theorem ranked_constraints_sound (o : SharedCoordinates.Outputs s.layout) (hw : 
       exact (s.seed_cycle_iff c o hd t i _).mp (hs _ _ _ hn) x
         ⟨(s.seed_active_iff o t x).mpr hx,hW x (.inl i)⟩
     · exact wang_has_all_seed_labels c g t _
-  · intro x p hp _ hh
+  · intro x p hp hh
     -- The numerical compiler uses one ordering of the support for all variants.
     -- A witness is local to each block, so it is independent of this ordering.
     have hMatch (i : Fin 18 ⊕ Bool) (hi : columnIndex i ∈ p.columns) :
@@ -118,6 +123,16 @@ theorem ranked_constraints_sound (o : SharedCoordinates.Outputs s.layout) (hw : 
     letI : NeZero t := inst
     exact s.witnesses_combine _ ((patternRole_injective c p v).comp e.injective) o hd x
       (fun i => hv (e i)) he
+
+theorem ranked_constraints_sound (o : SharedCoordinates.Outputs s.layout) (hw : w ≤ 3*m)
+    (hd : s.GuardDependencies o) (hf : s.FallbackDepends o) (ha : s.ActivationHolds o hw)
+    (hs : s.SeedTestsHold c o)
+    (hg : ∀ p ∈ patterns c, ∀ v : WangSlot k m → Bool,
+      ∃ (t : ℕ) (_ : NeZero t) (e : ZMod t ≃ PatternSupport c p),
+        Tiles (s.guardMask (s.blocksOfRoles (patternRole c p v ∘ e)))
+          (Set.range (SharedCoordinates.point s.layout o))) : LeanWang.TilesPlane T := by
+  obtain ⟨W,hseed,havoid⟩ := s.ranked_constraints_select c (patterns c) o hw hd hf ha hs hg
+  exact guarded_of_slot_selection c W hseed (fun x p hp _ => havoid x p hp)
 
 theorem sudoku_model_dependencies (W : WordArray (system c)) :
     s.GuardDependencies (s.sudokuModel c W) := by
@@ -158,14 +173,18 @@ theorem sudoku_model_activations (W : WordArray (system c)) (hw : w ≤ 3*m) :
   let letter := wangLetterEquiv c g (W (wangColumn g) (AxisParameters.slotLine g x)) d
   exact model_hits letter v hv
 
-theorem ranked_constraints_complete (hw : w ≤ 3*m) (h : LeanWang.TilesPlane T) :
+theorem ranked_constraints_complete_for (hw : w ≤ 3*m)
+    (tests : List (PartialTest (system c))) (W : WordArray (system c))
+    (hW : ∀ p ∈ tests, ∀ x,
+      ¬ p.Matches (fun i => W i (lineValue (system c) i x)))
+    (hs : ∀ t i x, SharedSeed.residue (system c) x ∈ seedActiveRegion (system c) t →
+      LetterSeedSet (system c) t i (W i (lineValue (system c) i x))) :
     ∃ o : SharedCoordinates.Outputs s.layout,
       s.GuardDependencies o ∧ s.FallbackDepends o ∧ s.ActivationHolds o hw ∧ s.SeedTestsHold c o ∧
-        ∀ p ∈ patterns c, ∀ v : WangSlot k m → Bool,
+        ∀ p ∈ tests, ∀ v : WangSlot k m → Bool,
           ∀ (t : ℕ) [NeZero t] (e : ZMod t ≃ PatternSupport c p),
             Tiles (s.guardMask (s.blocksOfRoles (patternRole c p v ∘ e)))
               (Set.range (SharedCoordinates.point s.layout o)) := by
-  obtain ⟨W,hW,hs⟩ := exists_wordArray_of_wang c h
   let out := s.sudokuModel c W
   have hd := s.sudoku_model_dependencies c W
   refine ⟨out,hd,s.model_fallbackDepends _ _,s.sudoku_model_activations c W hw,?_,?_⟩
@@ -179,7 +198,19 @@ theorem ranked_constraints_complete (hw : w ≤ 3*m) (h : LeanWang.TilesPlane T)
     have he := (s.model_arithmetic_active c W x i a).mp hx.2
     exact ha (he.symm ▸ hs t (arithmeticColumn i) x hr)
   · intro p hp v t inst e
-    exact s.pattern_model_holds c p hp e v W hW hd
+    exact s.pattern_model_of_avoids c p e v W (hW p hp) hd
+
+
+theorem ranked_constraints_complete (hw : w ≤ 3*m) (h : LeanWang.TilesPlane T) :
+    ∃ o : SharedCoordinates.Outputs s.layout,
+      s.GuardDependencies o ∧ s.FallbackDepends o ∧ s.ActivationHolds o hw ∧ s.SeedTestsHold c o ∧
+        ∀ p ∈ patterns c, ∀ v : WangSlot k m → Bool,
+          ∀ (t : ℕ) [NeZero t] (e : ZMod t ≃ PatternSupport c p),
+            Tiles (s.guardMask (s.blocksOfRoles (patternRole c p v ∘ e)))
+              (Set.range (SharedCoordinates.point s.layout o)) := by
+  obtain ⟨W,hW,hs⟩ := exists_wordArray_of_wang c h
+  exact s.ranked_constraints_complete_for c hw (patterns c) W
+    (fun p hp x => patterns_sound c p hp _ (hW x)) hs
 
 
 end

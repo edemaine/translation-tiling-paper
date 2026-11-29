@@ -28,7 +28,7 @@ theorem testMask_get (p : PartialTest (system C)) (i : Column (system C)) :
   rw [testMask,List.getD_eq_getElem _ _ (by rw [List.length_ofFn]; exact i.isLt),
     List.getElem_ofFn]
 
-private theorem mask_of_pattern (P : PVec) (Q : QVec) (V : CVec D) :
+theorem mask_of_pattern (P : PVec) (Q : QVec) (V : CVec D) :
     testMask C (pattern C P Q V) = List.ofFn (rawSelection P Q V) := by
   apply List.ofFn_inj.mpr
   funext i
@@ -49,7 +49,7 @@ private theorem mask_of_pattern (P : PVec) (Q : QVec) (V : CVec D) :
       have hh := (selection_some C P Q V i ⟨j,hj⟩).mpr hg
       simp_all
 
-private theorem mask_of_query (a b : Fin D) (z : QueryPhase) :
+theorem mask_of_query (a b : Fin D) (z : QueryPhase) :
     testMask C (queryPattern C (z.1,z.2.1,z.2.2,a,b)) =
       ((List.ofFn (rawSelection (d:=1) (queryLabels 5 z.1 z.2.1)
         (queryLabels 7 z.1 z.2.2) (fun _ => none))).take 18) ++ [some a.val,some b.val] := by

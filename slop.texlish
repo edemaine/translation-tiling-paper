@@ -3469,8 +3469,9 @@ A one-tile alphabet needs zero digits in the same construction. Its
 stacking prime is at most $1{,}190{,}369{,}951$, giving at most
 $2^{2055}$ unit cubes.
 
-For $n\geq 2^{2^{48}}$, we encode fifteen states per Wang slot using
-two Chinese remainder axes and five marker primes. Two markers are
+For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
+we encode fifteen states per Wang slot using two Chinese remainder
+axes and five marker primes. Two markers are
 dedicated to the first axis, and the other three can be used on either
 axis. A vertical-cycle test for a state that uses both axes can read
 two markers in succession. We rank the states so that a match on the
@@ -3487,20 +3488,41 @@ $18/\lg 15$ on both logarithmic terms.
 For $N$ slots and fallback-prime cap $A$, it suffices to find
 $7N+6A^2$ primes above $A^2$. The prime-counting lower bound
 $\pi(P)\geq P/\lg P-2$ gives a search cap
-$P\leq5.4\lg(n+4)\lg\lg(n+4)$.
+$P\leq5.4\lg(K+4)\lg\lg(K+4)$.
 Using the stacking bound of order $X^2\lg X$ gives
 $$
-  (n+4)^{4.607245(\lg\lg(n+4)+\lg\lg\lg(n+4))+21}
+  (K+4)^{4.607245(\lg\lg(K+4)+\lg\lg\lg(K+4))+21}
 $$
-unit cubes for these inputs.
+unit cubes. We can take $K=n$ when the slopes carry full tile indices.
 
-Below this cutoff we use the one-axis layout estimated above. The
-uniform bound for $n\geq2$ is
+For $n\geq 2^{2^{51}}$ input Wang tiles, we first recode each tile as a
+square block of side length $L=(8b+9)c+3$, where
+$b=\lceil(\lg n)/2\rceil$ and $c=\lceil\lg(2n)\rceil$.
+We split its tile index into two $b$-bit halves and carry the bits on
+binary wires. Each lookup reads the two halves on opposite horizontal
+edges and outputs one bit of an original edge color. The boundary
+bits enforce the original Wang matches, and position tags enforce the
+block layout.
+
+At each position there are at most $2^{b+1}$ possible incoming pairs
+of edge colors, and at most as many outgoing pairs. Each pair contains
+at most one index half, with the other entries binary or blank.
+The two Wang slopes now encode the
+incoming and outgoing color pairs separately. The guards check
+whether the two pairs form a recoded tile and whether adjacent pairs
+match horizontally or vertically. The alphabet budget on each slope
+is $K=2^{b+1}L^2$. It satisfies
+$\lg(K+4)\leq \tfrac12\lg(n+2)+4\lg\lg(n+2)+13$,
+so the leading coefficient drops to $9/\lg 15$.
+
+Below the split-index cutoff we use the previously described layouts.
+The uniform bound for $n\geq2$ is
 $$
-  B(n)=(n+2)^{4.607245(\lg\lg(n+2)+\lg\lg\lg(n+2))+169}\cdot 2^{1852}.
+  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+320}\cdot 2^{1852}.
 $$
-Lean verifies the bound and computability of the reduction in
-\leanfile{Compiler/RankedAxisTotal.lean}. The Lean abstract uses
+Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
+and the bound and computability of the reduction in
+\leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
 $B(n)$ for $n\geq2$ and $2^{2055}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity

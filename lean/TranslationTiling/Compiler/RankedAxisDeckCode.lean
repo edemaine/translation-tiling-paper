@@ -24,6 +24,11 @@ def rankedReadCodes (k m w : ℕ) (p : RawMask) (short : ℕ) : List ReadCode :=
             let state := RankedAxis.numericalWord m w (a/base^d%base) i
             wangReadCodes k m row state (decide (short/2^row%2 = 1))
 
+def rankedGuardCodesFor (queries : List RawMask) (k m w : ℕ) : List CyclicTile :=
+  (arithmeticMasks.map fun p => numericalGuard k m (rankedReadCodes k m w p 0)) ++
+    queries.flatMap fun p =>
+      (List.range (2^(2*k*m))).map fun v => numericalGuard k m (rankedReadCodes k m w p v)
+
 def rankedGuardCodes (T : LeanWang.TileSet) (k m w : ℕ) : List CyclicTile :=
   (arithmeticMasks.map fun p => numericalGuard k m (rankedReadCodes k m w p 0)) ++
     ((rawGuardedMasks T ((RankedAxis.radix m w)^k)).drop arithmeticMasks.length).flatMap fun p =>
@@ -43,6 +48,12 @@ def rankedExtraLows (k m : ℕ) : List ℕ :=
 def rankedArithmeticCodes (N k m : ℕ) : List CyclicTile :=
   arithmeticBaseline.map
     (SlotParameters.numericalArithmeticLift N (order (fourValueLayout 0)) (rankedExtraLows k m))
+
+def rankedDeckWithGuards (guards : List CyclicTile) (k m w : ℕ) : List CyclicTile :=
+  let N := numericalOrder k m
+  SlotParameters.numericalKernel N (numericalLows k m).prod ::
+    (rankedArithmeticCodes N k m ++ numericalAnchorMasks N k m ++ numericalMarkerMasks N k m ++
+      numericalFallbackMasks N k m ++ rankedActivationCodes k m w ++ rankedSeedCodes k m ++ guards)
 
 def rankedDeckCodes (T : LeanWang.TileSet) (k m w : ℕ) : List CyclicTile :=
   let N := numericalOrder k m

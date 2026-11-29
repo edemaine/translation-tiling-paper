@@ -495,7 +495,7 @@ to recognize infeasibility.
 
 For $n\geq2$ Wang tiles, the translation-only reduction uses at most
 $$
-  B(n)=(n+2)^{4.607245(\lg\lg(n+2)+\lg\lg\lg(n+2))+169}\cdot 2^{1852}=n^{O(\log\log n)}
+  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+320}\cdot 2^{1852}=n^{O(\log\log n)}
 $$
 lattice points / unit cubes
 in every fixed dimension $d\geq3$, where $\lg=\log_2$.

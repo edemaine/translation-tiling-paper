@@ -207,7 +207,7 @@ theorem bitVariant_all (v : WangSlot k m → Bool) :
   rw [Equiv.symm_apply_apply]
   cases v r <;> rfl
 
-theorem rankedPatternMask_correct (hp : p ∈ patterns C) (v : ℕ) :
+theorem rankedPatternMask_of_support (hp : Nonempty (PatternSupport C p)) (v : ℕ) :
     ∃ (t : ℕ) (_ : NeZero t) (e : ZMod t ≃ PatternSupport C p),
       (numericalGuard k m (rankedReadCodes k m w (testMask C p) v)).toFinset.image
         (decodePoint (parameters k m).layout) =
@@ -215,7 +215,7 @@ theorem rankedPatternMask_correct (hp : p ∈ patterns C) (v : ℕ) :
           (patternRole C p (bitVariant v) ∘ e)) := by
   let t := (orderedSupport C p).length
   have ht : 0 < t := List.length_pos_iff.mpr fun hz =>
-    let ⟨r⟩ := support_nonempty C p hp
+    let ⟨r⟩ := hp
     List.not_mem_nil (hz ▸ orderedSupport_mem C p r)
   letI : NeZero t := ⟨ht.ne'⟩
   let e := (ZMod.finEquiv t).symm.toEquiv.trans (patternIndex C p)
@@ -244,6 +244,15 @@ theorem rankedPatternMask_correct (hp : p ∈ patterns C) (v : ℕ) :
   exact numericalGuard_correct _ _ (roleMoves_match R ((patternRole_injective C p _).comp e.injective))
 
 
+theorem rankedPatternMask_correct (hp : p ∈ patterns C) (v : ℕ) :
+    ∃ (t : ℕ) (_ : NeZero t) (e : ZMod t ≃ PatternSupport C p),
+      (numericalGuard k m (rankedReadCodes k m w (testMask C p) v)).toFinset.image
+        (decodePoint (parameters k m).layout) =
+        (parameters k m).guardMask ((parameters k m).blocksOfRoles
+          (patternRole C p (bitVariant v) ∘ e)) :=
+  rankedPatternMask_of_support C p (support_nonempty C p hp) v
+
+
 private theorem arithmetic_masks_tail (p : RawMask) (hp : p ∈ arithmeticMasks) :
     p.getD 18 none = none ∧ p.getD 19 none = none := by
   simp only [arithmeticMasks,List.mem_append,List.mem_map] at hp
@@ -254,6 +263,47 @@ private theorem arithmetic_read_variant (p : RawMask) (hp : p ∈ arithmeticMask
   obtain ⟨h₁,h₂⟩ := arithmetic_masks_tail p hp
   unfold rankedReadCodes
   simp only [List.flatMap_cons,List.flatMap_nil,ite_true,Bool.false_eq_true,ite_false,h₁,h₂]
+
+
+theorem rankedGuardCodesFor_of_pattern (queries : List RawMask)
+    (hraw : testMask C p ∈ arithmeticMasks ++ queries)
+    (hp : Nonempty (PatternSupport C p)) (v : WangSlot k m → Bool) :
+    ∃ (t : ℕ) (_ : NeZero t) (e : ZMod t ≃ PatternSupport C p),
+      ∃ G ∈ rankedGuardCodesFor queries k m w,
+        G.toFinset.image (decodePoint (parameters k m).layout) =
+          (parameters k m).guardMask ((parameters k m).blocksOfRoles (patternRole C p v ∘ e)) := by
+  obtain ⟨j,hj,rfl⟩ := bitVariant_all v
+  obtain ⟨t,inst,e,h⟩ := rankedPatternMask_of_support C p hp j
+  refine ⟨t,inst,e,numericalGuard k m (rankedReadCodes k m w (testMask C p) j),?_,h⟩
+  rcases List.mem_append.mp hraw with ha | hq
+  · rw [arithmetic_read_variant _ ha j]
+    exact List.mem_append_left _ (List.mem_map.mpr ⟨_,ha,rfl⟩)
+  · exact List.mem_append_right _ (List.mem_flatMap.mpr
+      ⟨_,hq,List.mem_map.mpr ⟨j,List.mem_range.mpr hj,rfl⟩⟩)
+
+theorem rankedGuardCodesFor_sound (queries : List RawMask)
+    (tests : List (PartialTest (system C)))
+    (hraw : ∀ raw ∈ arithmeticMasks ++ queries, ∃ p ∈ tests, testMask C p = raw)
+    (hpos : ∀ p ∈ tests, Nonempty (PatternSupport C p))
+    (G : CyclicTile) (hG : G ∈ rankedGuardCodesFor queries k m w) :
+    ∃ (p : PartialTest (system C)) (_ : p ∈ tests) (v : WangSlot k m → Bool)
+      (t : ℕ) (_ : NeZero t) (e : ZMod t ≃ PatternSupport C p),
+        G.toFinset.image (decodePoint (parameters k m).layout) =
+          (parameters k m).guardMask ((parameters k m).blocksOfRoles
+            (patternRole C p v ∘ e)) := by
+  have hex : ∃ raw ∈ arithmeticMasks ++ queries, ∃ j,
+      G = numericalGuard k m (rankedReadCodes k m w raw j) := by
+    unfold rankedGuardCodesFor at hG
+    rcases List.mem_append.mp hG with h | h
+    · obtain ⟨raw,hm,rfl⟩ := List.mem_map.mp h
+      exact ⟨raw,List.mem_append_left _ hm,0,rfl⟩
+    · obtain ⟨raw,hm,h⟩ := List.mem_flatMap.mp h
+      obtain ⟨j,_,rfl⟩ := List.mem_map.mp h
+      exact ⟨raw,List.mem_append_right _ hm,j,rfl⟩
+  obtain ⟨raw,hm,j,rfl⟩ := hex
+  obtain ⟨p,hp,rfl⟩ := hraw raw hm
+  obtain ⟨t,inst,e,h⟩ := rankedPatternMask_of_support C p (hpos p hp) j
+  exact ⟨p,hp,bitVariant j,t,inst,e,h⟩
 
 theorem rankedGuardCodes_of_pattern {T : LeanWang.TileSet}
     (hn : 0 < T.length) (hc : T.length ≤ (radix m w)^k)

@@ -77,33 +77,41 @@ private theorem rankedReadCodes_primrec :
 
 private abbrev DeckArgs := LeanWang.TileSet × ℕ × ℕ × ℕ
 
-@[fun_prop] private theorem rankedGuardCodes_primrec :
-    Primrec (fun z : DeckArgs => rankedGuardCodes z.1 z.2.1 z.2.2.1 z.2.2.2) := by
-  unfold rankedGuardCodes
+private abbrev QueryArgs := List RawMask × ℕ × ℕ × ℕ
+
+theorem rankedGuardCodesFor_primrec :
+    Primrec (fun z : QueryArgs => rankedGuardCodesFor z.1 z.2.1 z.2.2.1 z.2.2.2) := by
+  unfold rankedGuardCodesFor
   apply appendList
   · apply mapList (Primrec.const arithmeticMasks)
-    have ha : Primrec (fun z : DeckArgs × RawMask =>
+    have ha : Primrec (fun z : QueryArgs × RawMask =>
       rankedReadCodes z.1.2.1 z.1.2.2.1 z.1.2.2.2 z.2 0) := rankedReadCodes_primrec.comp
-        (show Primrec (fun z : DeckArgs × RawMask =>
+        (show Primrec (fun z : QueryArgs × RawMask =>
           (z.1.2.1,z.1.2.2.1,z.1.2.2.2,z.2,0)) by fun_prop)
     exact numericalGuard_primrec.comp
-      ((by fun_prop : Primrec (fun z : DeckArgs × RawMask => z.1.2.1)).pair
-        ((by fun_prop : Primrec (fun z : DeckArgs × RawMask => z.1.2.2.1)).pair ha))
-  · let D (z : DeckArgs) := RankedAxis.radix z.2.2.1 z.2.2.2
-    have hD : Primrec D := RankedAxis.radix_primrec.comp (by fun_prop)
-    have hk : Primrec (fun z : DeckArgs => z.2.1) := by fun_prop
-    have hraw : Primrec (fun z : DeckArgs => rawGuardedMasks z.1 ((D z)^z.2.1)) :=
-      rawGuardedMasks_primrec.comp (Primrec.fst.pair ((Primrec₂.unpaired'.mp Nat.Primrec.pow).comp hD hk))
-    refine flatMapList (Primrec.list_drop.comp (Primrec.const arithmeticMasks.length) hraw) ?_
-    refine mapList (show Primrec (fun z : DeckArgs × RawMask => List.range (2^(2*z.1.2.1*z.1.2.2.1))) by fun_prop) ?_
-    have ha : Primrec (fun z : (DeckArgs × RawMask) × ℕ =>
+      ((by fun_prop : Primrec (fun z : QueryArgs × RawMask => z.1.2.1)).pair
+        ((by fun_prop : Primrec (fun z : QueryArgs × RawMask => z.1.2.2.1)).pair ha))
+  · refine flatMapList Primrec.fst ?_
+    refine mapList (show Primrec (fun z : QueryArgs × RawMask => List.range (2^(2*z.1.2.1*z.1.2.2.1))) by fun_prop) ?_
+    have ha : Primrec (fun z : (QueryArgs × RawMask) × ℕ =>
       rankedReadCodes z.1.1.2.1 z.1.1.2.2.1 z.1.1.2.2.2 z.1.2 z.2) :=
         rankedReadCodes_primrec.comp
-          (show Primrec (fun z : (DeckArgs × RawMask) × ℕ =>
+          (show Primrec (fun z : (QueryArgs × RawMask) × ℕ =>
             (z.1.1.2.1,z.1.1.2.2.1,z.1.1.2.2.2,z.1.2,z.2)) by fun_prop)
     exact numericalGuard_primrec.comp
-      ((by fun_prop : Primrec (fun z : (DeckArgs × RawMask) × ℕ => z.1.1.2.1)).pair
-        ((by fun_prop : Primrec (fun z : (DeckArgs × RawMask) × ℕ => z.1.1.2.2.1)).pair ha))
+      ((by fun_prop : Primrec (fun z : (QueryArgs × RawMask) × ℕ => z.1.1.2.1)).pair
+        ((by fun_prop : Primrec (fun z : (QueryArgs × RawMask) × ℕ => z.1.1.2.2.1)).pair ha))
+
+@[fun_prop] private theorem rankedGuardCodes_primrec :
+    Primrec (fun z : DeckArgs => rankedGuardCodes z.1 z.2.1 z.2.2.1 z.2.2.2) := by
+  let D (z : DeckArgs) := RankedAxis.radix z.2.2.1 z.2.2.2
+  have hD : Primrec D := RankedAxis.radix_primrec.comp (by fun_prop)
+  have hk : Primrec (fun z : DeckArgs => z.2.1) := by fun_prop
+  have hraw : Primrec (fun z : DeckArgs => rawGuardedMasks z.1 ((D z)^z.2.1)) :=
+    rawGuardedMasks_primrec.comp (Primrec.fst.pair ((Primrec₂.unpaired'.mp Nat.Primrec.pow).comp hD hk))
+  have hq := Primrec.list_drop.comp (Primrec.const arithmeticMasks.length) hraw
+  exact (rankedGuardCodesFor_primrec.comp (hq.pair Primrec.snd)).of_eq
+    (by intro z; unfold rankedGuardCodesFor rankedGuardCodes; rfl)
 
 @[fun_prop] private theorem rankedSeedCodes_primrec :
     Primrec (fun z : ℕ × ℕ => rankedSeedCodes z.1 z.2) := by
@@ -153,36 +161,41 @@ private abbrev DeckArgs := LeanWang.TileSet × ℕ × ℕ × ℕ
     (show Primrec (fun z : (ℕ × ℕ × ℕ) × CyclicTile =>
       ((z.1.1,order (fourValueLayout 0),rankedExtraLows z.1.2.1 z.1.2.2),z.2)) by fun_prop)
 
-@[fun_prop] private theorem rankedDeckCodes_primrec :
-    Primrec (fun z : DeckArgs => rankedDeckCodes z.1 z.2.1 z.2.2.1 z.2.2.2) := by
-  unfold rankedDeckCodes
+theorem rankedDeckWithGuards_primrec :
+    Primrec (fun z : List CyclicTile × ℕ × ℕ × ℕ => rankedDeckWithGuards z.1 z.2.1 z.2.2.1 z.2.2.2) := by
+  unfold rankedDeckWithGuards
   dsimp only
   apply consList
   · exact numericalKernel_primrec.comp
-      (show Primrec (fun z : DeckArgs => (RankedAxisParameters.numericalOrder z.2.1 z.2.2.1,(numericalLows z.2.1 z.2.2.1).prod)) by
+      (show Primrec (fun z : List CyclicTile × ℕ × ℕ × ℕ =>
+        (RankedAxisParameters.numericalOrder z.2.1 z.2.2.1,(numericalLows z.2.1 z.2.2.1).prod)) by
         have h := product_primrec.comp (numericalLows_primrec.comp
-          (show Primrec (fun z : DeckArgs => (z.2.1,z.2.2.1)) by fun_prop))
+          (show Primrec (fun z : List CyclicTile × ℕ × ℕ × ℕ => (z.2.1,z.2.2.1)) by fun_prop))
         fun_prop)
-  · have hArgs : Primrec (fun z : DeckArgs => (z.2.1,z.2.2.1)) := by fun_prop
+  · have hArgs : Primrec (fun z : List CyclicTile × ℕ × ℕ × ℕ => (z.2.1,z.2.2.1)) := by fun_prop
     have hN := numericalOrder_primrec.comp hArgs
-    have hk : Primrec (fun z : DeckArgs => z.2.1) := by fun_prop
-    have hm : Primrec (fun z : DeckArgs => z.2.2.1) := by fun_prop
-    have h : Primrec (fun z : DeckArgs => (RankedAxisParameters.numericalOrder z.2.1 z.2.2.1,z.2.1,z.2.2.1)) :=
-      hN.pair (hk.pair hm)
+    have hk : Primrec (fun z : List CyclicTile × ℕ × ℕ × ℕ => z.2.1) := by fun_prop
+    have hm : Primrec (fun z : List CyclicTile × ℕ × ℕ × ℕ => z.2.2.1) := by fun_prop
+    have h := hN.pair (hk.pair hm)
     have ha := rankedArithmeticCodes_primrec.comp h
     have hb := numericalAnchorMasks_primrec.comp h
     have hc := numericalMarkerMasks_primrec.comp h
     have hd := numericalFallbackMasks_primrec.comp h
     exact appendList (appendList (appendList (appendList (appendList (appendList ha hb) hc) hd)
       (rankedActivationCodes_primrec.comp Primrec.snd))
-        (rankedSeedCodes_primrec.comp hArgs)) rankedGuardCodes_primrec
+        (rankedSeedCodes_primrec.comp hArgs)) Primrec.fst
 
-private theorem rankedWidth_primrec : Primrec (fun n : ℕ => 7*axisLengthParameter n) := by
+@[fun_prop] private theorem rankedDeckCodes_primrec :
+    Primrec (fun z : DeckArgs => rankedDeckCodes z.1 z.2.1 z.2.2.1 z.2.2.2) :=
+  (rankedDeckWithGuards_primrec.comp (rankedGuardCodes_primrec.pair Primrec.snd)).of_eq
+    (by intro z; unfold rankedDeckWithGuards rankedDeckCodes; rfl)
+
+theorem rankedWidth_primrec : Primrec (fun n : ℕ => 7*axisLengthParameter n) := by
   unfold axisLengthParameter
   have h := natLog_primrec 2 (by decide)
   fun_prop
 
-private theorem rankedDigits_primrec :
+theorem rankedDigits_primrec :
     Primrec (fun z : ℕ × ℕ => rankedDigits z.1 z.2) := by
   unfold rankedDigits
   have h : Primrec (fun z : ℕ × ℕ => (z.2,RankedAxis.peakWeight z.2)) := by fun_prop

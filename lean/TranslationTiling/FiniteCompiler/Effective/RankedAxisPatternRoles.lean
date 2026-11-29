@@ -110,9 +110,10 @@ theorem model_arithmetic_active (W : WordArray (system c)) (x : Plane)
     arithmeticLetterEquiv c i (W (arithmeticColumn i) (lineValue (system c) (arithmeticColumn i) x)) ↔ _
   exact (arithmeticLetterEquiv c i).injective.eq_iff
 
-theorem pattern_model_holds {t : ℕ} [NeZero t] (p : PartialTest (system c)) (hp : p ∈ patterns c)
+theorem pattern_model_of_avoids {t : ℕ} [NeZero t] (p : PartialTest (system c))
     (e : ZMod t ≃ PatternSupport c p) (v : WangSlot k m → Bool)
-    (W : WordArray (system c)) (hW : LineRule (system c) W)
+    (W : WordArray (system c))
+    (hW : ∀ x, ¬ p.Matches (fun i => W i (lineValue (system c) i x)))
     (hd : s.GuardDependencies (s.sudokuModel c W)) :
     Tiles (s.guardMask (s.blocksOfRoles (patternRole c p v ∘ e)))
       (Set.range (SharedCoordinates.point s.layout (s.sudokuModel c W))) := by
@@ -149,7 +150,7 @@ theorem pattern_model_holds {t : ℕ} [NeZero t] (p : PartialTest (system c)) (h
         exact he (s.slot_model_break (fourValueModel (arithmeticPicker c W)) (wordPicker c W)
           row _ x (Bool.eq_false_of_not_eq_true hp))
       exact passes_available _ _ _ hp
-  apply patterns_sound c p hp _ (hW x.1)
+  apply hW x.1
   intro i
   obtain ⟨j,hj⟩ := columnIndex_bijective.2 i.val
   have hi : columnIndex j ∈ p.columns := hj.symm ▸ i.property
@@ -166,6 +167,15 @@ theorem pattern_model_holds {t : ℕ} [NeZero t] (p : PartialTest (system c)) (h
       rw [← wangLine c]
       exact (hw ⟨g,hi⟩ d).symm
   exact cast (congrArg he hs) hq
+
+
+theorem pattern_model_holds {t : ℕ} [NeZero t] (p : PartialTest (system c)) (hp : p ∈ patterns c)
+    (e : ZMod t ≃ PatternSupport c p) (v : WangSlot k m → Bool)
+    (W : WordArray (system c)) (hW : LineRule (system c) W)
+    (hd : s.GuardDependencies (s.sudokuModel c W)) :
+    Tiles (s.guardMask (s.blocksOfRoles (patternRole c p v ∘ e)))
+      (Set.range (SharedCoordinates.point s.layout (s.sudokuModel c W))) :=
+  s.pattern_model_of_avoids c p e v W (fun x => patterns_sound c p hp _ (hW x)) hd
 
 
 end

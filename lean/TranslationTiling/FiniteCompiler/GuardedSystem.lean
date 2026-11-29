@@ -82,34 +82,34 @@ theorem patterns_sound (p : PartialTest (system code)) (hp : p∈patterns code)
   · obtain ⟨ha,hb,hc,hd⟩ := (query_matches code i w).mp h
     exact hi (by simpa only [hc,hd] using guard_of_allowed code w hw i ha hb)
 
-theorem patterns_complete (W : WordArray (system code))
-    (h : ∀ x p, p∈patterns code → p.columns.Nonempty →
-      ¬p.Matches (fun n => W n (lineValue (system code) n x))) :
+theorem wordP_on_line (W : WordArray (system code)) (x : Plane) :
+    wordP code (fun n => W n (lineValue (system code) n x)) =
+      (fun i => (board code W).p i (x.1*Sudoku.NineArithmetic.position 5 i+x.2)) := by
+  funext i
+  simp [wordP,board,readP,lineValue,system,slope,atP,mul_comm,add_comm]
+
+theorem wordQ_on_line (W : WordArray (system code)) (x : Plane) :
+    wordQ code (fun n => W n (lineValue (system code) n x)) =
+      (fun i => (board code W).q i (x.1*Sudoku.NineArithmetic.position 7 i+x.2)) := by
+  funext i
+  simp [wordQ,board,readQ,lineValue,system,slope,atQ,mul_comm,add_comm]
+
+theorem arithmetic_of_avoids (W : WordArray (system code))
+    (h : ∀ x p, p ∈ codes5.map (testP code) ++ codes7.map (testQ code) →
+      p.columns.Nonempty → ¬p.Matches (fun n => W n (lineValue (system code) n x))) :
     Sudoku.NineArithmetic.ArithmeticLineRule 5 (board code W).p ∧
-    Sudoku.NineArithmetic.ArithmeticLineRule 7 (board code W).q ∧ GuardedRule (board code W) := by
-  have hp (x : Plane) (i : Fin 9) : wordP code (fun n => W n (lineValue (system code) n x)) i=
-      (board code W).p i (x.1*Sudoku.NineArithmetic.position 5 i+x.2) := by
-    simp [wordP,board,readP,lineValue,system,slope,atP,mul_comm,add_comm]
-  have hq (x : Plane) (i : Fin 9) : wordQ code (fun n => W n (lineValue (system code) n x)) i=
-      (board code W).q i (x.1*Sudoku.NineArithmetic.position 7 i+x.2) := by
-    simp [wordQ,board,readQ,lineValue,system,slope,atQ,mul_comm,add_comm]
-  have hpf (x : Plane) : wordP code (fun n => W n (lineValue (system code) n x))=
-      (fun i => (board code W).p i (x.1*Sudoku.NineArithmetic.position 5 i+x.2)) :=
-    funext (hp x)
-  have hqf (x : Plane) : wordQ code (fun n => W n (lineValue (system code) n x))=
-      (fun i => (board code W).q i (x.1*Sudoku.NineArithmetic.position 7 i+x.2)) :=
-    funext (hq x)
-  refine ⟨?_,?_,?_⟩
+    Sudoku.NineArithmetic.ArithmeticLineRule 7 (board code W).q := by
+  refine ⟨?_,?_⟩
   · intro a b
     let w : Word (system code) := fun n => W n (lineValue (system code) n (a,b))
     have hav : ∀ p∈cover5, ¬ Sudoku.PartialWord.Matches
         (Sudoku.PartialWord.values 5 (wordP code w)) p := by
       intro p hp' hm
       obtain ⟨m,hm',rfl⟩ := List.mem_map.mp hp'
-      exact h (a,b) _ (List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl (List.mem_map.mpr ⟨m,hm',rfl⟩)))))
+      exact h (a,b) _ (List.mem_append_left _ (List.mem_map.mpr ⟨m,hm',rfl⟩))
         (pattern_nonempty code _ _ _ (Or.inl (digits_nonempty 5 m (decode_nonempty codes5_nonempty hm'))))
         ((testP_matches code m w).mpr hm)
-    simpa only [w,hpf,Sudoku.PartialWord.IsArithmetic] using Sudoku.PartialWord.arithmetic_of_covers (by decide)
+    simpa only [w,wordP_on_line,Sudoku.PartialWord.IsArithmetic] using Sudoku.PartialWord.arithmetic_of_covers (by decide)
       Sudoku.PartialWord.partial5.unsat (wordP code w) hav
   · intro a b
     let w : Word (system code) := fun n => W n (lineValue (system code) n (a,b))
@@ -117,23 +117,32 @@ theorem patterns_complete (W : WordArray (system code))
         (Sudoku.PartialWord.values 7 (wordQ code w)) p := by
       intro p hp' hm
       obtain ⟨m,hm',rfl⟩ := List.mem_map.mp hp'
-      exact h (a,b) _ (List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inr (List.mem_map.mpr ⟨m,hm',rfl⟩)))))
+      exact h (a,b) _ (List.mem_append_right _ (List.mem_map.mpr ⟨m,hm',rfl⟩))
         (pattern_nonempty code _ _ _ (Or.inr (Or.inl (digits_nonempty 7 m (decode_nonempty codes7_nonempty hm')))))
         ((testQ_matches code m w).mpr hm)
-    simpa only [w,hqf,Sudoku.PartialWord.IsArithmetic] using Sudoku.PartialWord.arithmetic_of_covers (by decide)
+    simpa only [w,wordQ_on_line,Sudoku.PartialWord.IsArithmetic] using Sudoku.PartialWord.arithmetic_of_covers (by decide)
       Sudoku.PartialWord.partial7.unsat (wordQ code w) hav
-  · intro j c c' a b hp' hq'
-    let w : Word (system code) := fun n => W n (lineValue (system code) n (a,b))
-    let i : QueryIndex d := (j,c,c',wordC code w 0,wordC code w 1)
-    by_contra hn
-    have hi : badQuery code i := by
-      unfold badQuery
-      simpa [i,w,wordC,board,readC,lineValue,system,slope,atC,Sudoku.PairBoard.position,
-        mul_comm,add_comm] using hn
-    have hmem : queryPattern code i∈patterns code := List.mem_append.mpr (Or.inr
-      (List.mem_map.mpr ⟨i,Finset.mem_toList.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hi⟩),rfl⟩))
-    exact h (a,b) _ hmem (query_nonempty code i)
-      ((query_matches code i w).mpr ⟨by simpa [i,w,hpf] using hp',by simpa [i,w,hqf] using hq',rfl,rfl⟩)
+
+theorem patterns_complete (W : WordArray (system code))
+    (h : ∀ x p, p∈patterns code → p.columns.Nonempty →
+      ¬p.Matches (fun n => W n (lineValue (system code) n x))) :
+    Sudoku.NineArithmetic.ArithmeticLineRule 5 (board code W).p ∧
+    Sudoku.NineArithmetic.ArithmeticLineRule 7 (board code W).q ∧ GuardedRule (board code W) := by
+  obtain ⟨hp,hq⟩ := arithmetic_of_avoids code W
+    (fun x p hp => h x p (List.mem_append_left _ hp))
+  refine ⟨hp,hq,?_⟩
+  intro j c c' a b hp' hq'
+  let w : Word (system code) := fun n => W n (lineValue (system code) n (a,b))
+  let i : QueryIndex d := (j,c,c',wordC code w 0,wordC code w 1)
+  by_contra hn
+  have hi : badQuery code i := by
+    unfold badQuery
+    simpa [i,w,wordC,board,readC,lineValue,system,slope,atC,Sudoku.PairBoard.position,
+      mul_comm,add_comm] using hn
+  have hmem : queryPattern code i∈patterns code := List.mem_append.mpr (Or.inr
+    (List.mem_map.mpr ⟨i,Finset.mem_toList.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hi⟩),rfl⟩))
+  exact h (a,b) _ hmem (query_nonempty code i)
+    ((query_matches code i w).mpr ⟨by simpa [i,w,wordP_on_line] using hp',by simpa [i,w,wordQ_on_line] using hq',rfl,rfl⟩)
 
 variable (E : EncodingParameters (system code))
 

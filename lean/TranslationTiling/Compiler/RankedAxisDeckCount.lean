@@ -19,11 +19,13 @@ private theorem localMasks_length (N k m p g : ℕ) (rows : List ℕ) :
   rw [List.length_range] at h
   omega
 
-theorem rankedDeck_length (T : LeanWang.TileSet) (k m w : ℕ) :
-    (rankedDeckCodes T k m w).length ≤ rankedDeckCap k m ((RankedAxis.radix m w)^k) := by
+theorem rankedDeckWithGuards_length (guards : List CyclicTile) (k m w : ℕ)
+    (hG : guards.length ≤ 2313+72*((RankedAxis.radix m w)^k)^2*2^(2*k*m)) :
+    (rankedDeckWithGuards guards k m w).length ≤ rankedDeckCap k m ((RankedAxis.radix m w)^k) := by
   let N := numericalOrder k m
   let S := 2*k*m
   let Q := 21+2*S+8*m
+  change guards.length ≤ 2313+72*((RankedAxis.radix m w)^k)^2*2^S at hG
   have hAr : (rankedArithmeticCodes N k m).length = 424 := by
     simp only [rankedArithmeticCodes,List.length_map]
     decide +kernel
@@ -85,6 +87,21 @@ theorem rankedDeck_length (T : LeanWang.TileSet) (k m w : ℕ) :
       _ = _ := by simp; ring
   have hSeed : (rankedSeedCodes k m).length ≤ 180 := by
     simpa only [rankedSeedCodes,List.length_map] using tailSeedTests_length 0
+  unfold rankedDeckWithGuards rankedDeckCap
+  simp only [List.length_cons,List.length_append]
+  change (rankedArithmeticCodes N k m).length + (numericalAnchorMasks N k m).length +
+    (numericalMarkerMasks N k m).length + (numericalFallbackMasks N k m).length +
+    (rankedActivationCodes k m w).length+(rankedSeedCodes k m).length+
+    guards.length+1 ≤ _
+  change _ ≤ 3000+20*(2*S+8*m)+2*S+(5*S+4*m)*(Q+k)+2*k*5^m+
+    72*((RankedAxis.radix m w)^k)^2*2^S
+  have he : 5*S*Q+4*m*Q = (5*S+4*m)*Q := (Nat.add_mul ..).symm
+  have hf : (5*S+4*m)*Q ≤ (5*S+4*m)*(Q+k) := Nat.mul_le_mul_left _ (Nat.le_add_right ..)
+  omega
+
+theorem rankedDeck_length (T : LeanWang.TileSet) (k m w : ℕ) :
+    (rankedDeckCodes T k m w).length ≤ rankedDeckCap k m ((RankedAxis.radix m w)^k) := by
+  let S := 2*k*m
   have hG : (rankedGuardCodes T k m w).length ≤ 2313+72*((RankedAxis.radix m w)^k)^2*2^S := by
     unfold rankedGuardCodes
     simp only [List.length_append,List.length_map]
@@ -99,16 +116,6 @@ theorem rankedDeck_length (T : LeanWang.TileSet) (k m w : ℕ) :
       omega
     exact (flatMap_length_bound _ _ (2^S) (by intro p _; simp [S])).trans
       (Nat.mul_le_mul_right _ hdrop)
-  unfold rankedDeckCodes rankedDeckCap
-  simp only [List.length_cons,List.length_append]
-  change (rankedArithmeticCodes N k m).length + (numericalAnchorMasks N k m).length +
-    (numericalMarkerMasks N k m).length + (numericalFallbackMasks N k m).length +
-    (rankedActivationCodes k m w).length+(rankedSeedCodes k m).length+
-    (rankedGuardCodes T k m w).length+1 ≤ _
-  change _ ≤ 3000+20*(2*S+8*m)+2*S+(5*S+4*m)*(Q+k)+2*k*5^m+
-    72*((RankedAxis.radix m w)^k)^2*2^S
-  have he : 5*S*Q+4*m*Q = (5*S+4*m)*Q := (Nat.add_mul ..).symm
-  have hf : (5*S+4*m)*Q ≤ (5*S+4*m)*(Q+k) := Nat.mul_le_mul_left _ (Nat.le_add_right ..)
-  omega
+  exact rankedDeckWithGuards_length _ k m w hG
 
 end TranslationTiling.Compiler.Size
