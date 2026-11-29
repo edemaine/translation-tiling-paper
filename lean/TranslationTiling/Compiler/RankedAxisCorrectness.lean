@@ -1,0 +1,157 @@
+import TranslationTiling.Compiler.RankedAxisActivationDeck
+import TranslationTiling.Compiler.RankedAxisDeckCount
+import TranslationTiling.Compiler.RankedAxisNumericalArithmetic
+import TranslationTiling.Compiler.RankedAxisSeedCode
+import TranslationTiling.FiniteCompiler.Effective.RankedAxisDeckAssembly
+import TranslationTiling.FiniteCompiler.Effective.RankedAxisNumericalKernel
+
+namespace TranslationTiling.Compiler.Size
+
+open FiniteCompiler FiniteCompiler.Effective FiniteCompiler.Packed
+open FiniteCompiler.Packed.RankedAxisParameters FiniteCompiler.SharedCoordinates Compiler.Effective
+open PairSmall GuardedCompiler RankedAxis
+open scoped Classical
+noncomputable section
+local instance rankedAxisCorrectnessFrame : SeedFrame := compactSeedFrame
+
+variable {k m w : ℕ} {T : LeanWang.TileSet}
+
+local instance rankedAxisCorrectnessAlphabet {D : ℕ} (C : Code T D) :
+    AlphabetFamily (system C) := GuardedCompiler.alphabet C
+
+local instance rankedAxisCorrectnessDecEq :
+    DecidableEq (SharedCoordinates.Ambient (parameters k m).layout) :=
+  fun a b => Classical.propDecidable (a = b)
+
+private abbrev tests (T : LeanWang.TileSet) (k m w : ℕ) :=
+  rankedArithmeticCodes (order (parameters k m).layout) k m ++
+  numericalAnchorMasks (order (parameters k m).layout) k m ++
+  numericalMarkerMasks (order (parameters k m).layout) k m ++
+  numericalFallbackMasks (order (parameters k m).layout) k m ++
+  rankedActivationCodes k m w ++ rankedSeedCodes k m ++ rankedGuardCodes T k m w
+
+private theorem tests_match (hw : w ≤ 3*m)
+    (hn : 0 < T.length) (hc : T.length ≤ (radix m w)^k) :
+    (parameters k m).DeckMembers (Packed.code T _ hn hc) hw (tests T k m w) ∧
+      ∀ G ∈ tests T k m w, (parameters k m).DeckKind (Packed.code T _ hn hc) hw
+        (G.toFinset.image (decodePoint (parameters k m).layout)) := by
+  let s := parameters k m
+  let C := Packed.code T ((radix m w)^k) hn hc
+  let ds (G : CyclicTile) := G.toFinset.image (decodePoint s.layout)
+  have har := rankedArithmeticCodes_correct (k := k) (m := m)
+  have han := numericalAnchorMasks_correct (k := k) (m := m)
+  have hmk := numericalMarkerMasks_correct (k := k) (m := m)
+  have hfb := numericalFallbackMasks_correct (k := k) (m := m)
+  have hac := rankedActivationCodes_correct (k := k) (m := m) hw
+  have hsd := rankedSeedCodes_correct C
+  constructor
+  · constructor
+    · intro F hF
+      obtain ⟨G,h,he⟩ := (har F).mpr hF
+      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; exact Or.inl h,he⟩
+    · intro F hF
+      obtain ⟨G,h,he⟩ := (han F).mpr hF
+      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; exact Or.inr (Or.inl h),he⟩
+    · intro j a F hF
+      obtain ⟨G,h,he⟩ := (hmk F).mpr ⟨j.1,j.2.1,j.2.2,a,hF⟩
+      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; exact Or.inr (Or.inr (Or.inl h)),he⟩
+    · intro g i a F hF
+      obtain ⟨G,h,he⟩ := (hfb F).mpr ⟨g,i,a,hF⟩
+      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; right; right; right; exact Or.inl h,he⟩
+    · intro g d v hv
+      obtain ⟨G,h,he⟩ := (hac _).mpr ⟨g,d,v,hv,rfl⟩
+      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; right; right; right; right; exact Or.inl h,he⟩
+    · intro t i a ha
+      obtain ⟨G,h,he⟩ := (hsd _).mpr ⟨t,i,a,ha,rfl⟩
+      exact ⟨G,by simp only [tests,List.mem_append,or_assoc]; right; right; right; right; right; exact Or.inl h,he⟩
+    · intro p hp v
+      obtain ⟨t,inst,e,G,h,he⟩ := rankedGuardCodes_of_pattern hn hc p hp v
+      exact ⟨t,inst,e,G,by simp only [tests,List.mem_append,or_assoc]; right; right; right; right; right; exact Or.inr h,he⟩
+  · intro G hG
+    simp only [tests,List.mem_append,or_assoc] at hG
+    rcases hG with harG | hanG | hmkG | hfbG | hacG | hsdG | hgdG
+    · exact DeckKind.arithmetic ((har (ds G)).mp ⟨G,harG,rfl⟩)
+    · exact DeckKind.anchor ((han (ds G)).mp ⟨G,hanG,rfl⟩)
+    · obtain ⟨g,d,i,a,h⟩ := (hmk (ds G)).mp ⟨G,hmkG,rfl⟩
+      exact DeckKind.marker (g,d,i) a h
+    · obtain ⟨g,i,a,h⟩ := (hfb (ds G)).mp ⟨G,hfbG,rfl⟩
+      exact DeckKind.fallback g i a h
+    · obtain ⟨g,d,v,hv,he⟩ := (hac (ds G)).mp ⟨G,hacG,rfl⟩
+      change s.DeckKind C hw (ds G)
+      rw [he]
+      exact DeckKind.activation g d v hv
+    · obtain ⟨t,i,a,ha,h⟩ := (hsd (ds G)).mp ⟨G,hsdG,rfl⟩
+      change s.DeckKind C hw (ds G)
+      rw [h]
+      exact DeckKind.seed t i a ha
+    · obtain ⟨p,hp,v,t,inst,e,h⟩ := rankedGuardCodes_sound hn hc G hgdG
+      letI : NeZero t := inst
+      change s.DeckKind C hw (ds G)
+      have he : ds G = s.guardMask (s.blocksOfRoles (patternRole C p v ∘ e)) := h
+      rw [he]
+      exact DeckKind.pattern p hp v t e
+
+private theorem wordArray_nonempty (C : Code T ((radix m w)^k)) (h : 0 < (radix m w)^k) :
+    Nonempty (FiniteCompiler.WordArray (system C)) := by
+  classical
+  have hletter (i : FiniteCompiler.Column (system C)) : Nonempty (Letter (system C) i) := by
+    obtain ⟨j,rfl⟩ := AxisParameters.columnIndex_bijective.2 i
+    rcases j with j | g
+    · have hp : 0 < (rowDigits (fourValueRows 0) (arithmeticRow j)).length :=
+        (by decide +kernel : ∀ j : Fin 18, 0 < (rowDigits (fourValueRows 0) (arithmeticRow j)).length) j
+      exact ⟨(arithmeticLetterEquiv C j).symm ⟨0,hp⟩⟩
+    · cases g <;> exact ⟨⟨0,h⟩⟩
+  exact ⟨fun i _ => Classical.choice (hletter i)⟩
+
+theorem compileRankedAxis_correct (T : LeanWang.TileSet) (hn : 0 < T.length) :
+    compileRankedAxis T ≠ [] ∧ FaceConnected (compileRankedAxis T) ∧
+      (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles (compileRankedAxis T)) ∧
+      (compileRankedAxis T).length ≤ rankedEstimate (rankedDigits T.length (7*axisLengthParameter T.length))
+        (7*axisLengthParameter T.length) := by
+  let m := 7*axisLengthParameter T.length
+  let w := peakWeight m
+  let k := rankedDigits T.length m
+  let s := parameters k m
+  let K := SlotParameters.numericalKernel (order s.layout) s.period
+  let Fs := tests T k m w
+  let P := primeCap m (2*k*m)
+  let H := rankedRadius P m
+  let X := SlotParameters.stackTestCap P (K::Fs).length
+  let U := guardedAssembly (((order s.layout,P,X),s.period,H),K::Fs)
+  have hm : 0 < m := Nat.mul_pos (by decide) ((by decide : 0 < 1).trans_le (le_max_left ..))
+  have hw := peakWeight_le m
+  have hc : T.length ≤ (radix m w)^k := by
+    exact (Nat.le_pow_clog (ranked_radix_one_lt hm) _).trans
+      (Nat.pow_le_pow_right (by have := ranked_radix_one_lt hm; omega) (le_max_right ..))
+  let C := Packed.code T ((radix m w)^k) hn hc
+  obtain ⟨W⟩ := wordArray_nonempty C (hn.trans_le hc)
+  obtain ⟨hmem,hall⟩ := tests_match hw hn hc
+  have hbp := parameters_base_le m (2*k*m)
+  have hpr := s.primeBound hbp (parameters_prime_le k m)
+  have hP : 3 < P := (by decide : 3 < SlotParameters.slotBasePrimeCap).trans_le hbp
+  have hDeck : rankedDeckCodes T k m w = K::Fs := by
+    simp only [rankedDeckCodes,RankedAxisParameters.numericalOrder_eq,numericalPeriod_eq,K,Fs,s,tests]
+  have hU : compileRankedAxis T = U := by
+    change guardedAssembly (((RankedAxisParameters.numericalOrder k m,P,
+      SlotParameters.stackTestCap P (rankedDeckCodes T k m w).length),
+      (numericalLows k m).prod,H),rankedDeckCodes T k m w) = U
+    rw [RankedAxisParameters.numericalOrder_eq,numericalPeriod_eq,hDeck]
+  have hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout := by
+    rw [← s.numericalKernel_decodes]
+    ext v
+    simp only [Finset.mem_image,K]
+  obtain ⟨hne,hconn,hiff,hvol⟩ := s.ranked_polycube_decoded C hw W hpr hP
+    (parameters_prime_le k m) K Fs hK hmem hall
+  have hcount := rankedDeck_length T k m w
+  rw [hDeck] at hcount
+  have hX : X ≤ SlotParameters.stackTestCap P (rankedDeckCap k m ((radix m w)^k)) := by
+    unfold X SlotParameters.stackTestCap
+    gcongr
+  have hsize := ranked_size_from_volume s.period_pos
+    (Nat.div_mul_le_self _ _) (rfl : P = _) hX (rfl : H = _) (ranked_order_le s
+      (parameters_fallback_le k m) (parameters_prime_le k m))
+  rw [hU]
+  exact ⟨hne,hconn,hiff,hvol.trans hsize⟩
+
+end
+end TranslationTiling.Compiler.Size
