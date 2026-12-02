@@ -164,7 +164,7 @@ private theorem budget_log_le (T : TileSet) (hn : 2≤T.length) (ha : 4≤splitA
 def splitIdPublicBound (n : ℕ) : ℝ :=
   if n≤1 then 2^2055 else
     (n+2)^(2.303623*(Real.logb 2 (Real.logb 2 (n+2))+
-      Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+320)*(2:ℝ)^1852
+      Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+191)*(2:ℝ)^1852
 
 private theorem log_input_ge (n : ℕ) (hn : 2≤n) :
     2 ≤ Real.logb 2 ((n:ℝ)+2) := by
@@ -183,38 +183,121 @@ private theorem log_input_add_four (n : ℕ) (hn : 2≤n) :
   simpa only [Real.logb_mul (by norm_num : (2:ℝ)≠0) (by positivity : (n:ℝ)+2≠0),
     Real.logb_self_eq_one (by norm_num : (1:ℝ)<2),add_comm (1:ℝ)] using h
 
-private theorem ranked_small_le_split {n : ℕ} (h : ¬51≤axisInputLog n) :
-    rankedPublicBound n ≤ splitIdPublicBound n := by
-  by_cases hn : n≤1
-  · simp [rankedPublicBound,splitIdPublicBound,hn]
-  simp only [rankedPublicBound,splitIdPublicBound,if_neg hn]
-  let u := Real.logb 2 ((n:ℝ)+2)
+private theorem splitIdPublicBound_of_log {n : ℕ} (hn : 2 ≤ n) {P : Tile 3}
+    (hne : P ≠ []) (hlog :
+      let u := Real.logb 2 ((n:ℝ)+2)
+      let g := Real.logb 2 u
+      Real.logb 2 (P.length:ℝ) ≤ 1852+u*(2.303623*(g+Real.logb 2 g)+191)) :
+    (P.length:ℝ) ≤ splitIdPublicBound n := by
+  let x := (n:ℝ)+2
+  let u := Real.logb 2 x
   let g := Real.logb 2 u
-  have hu : 2≤u := log_input_ge n (by omega)
-  have hg : g≤53 := by
-    by_cases h₄ : 4≤n
-    · have hv := (log_input_add_four n (by omega)).1
-      have hg' := (axis_log_comparison n h₄).2
-      have hle : g≤Real.logb 2 (Real.logb 2 ((n:ℝ)+4)) := lg_mono (by linarith) hv
-      have hb : (axisInputLog n:ℝ)≤50 := by exact_mod_cast (show axisInputLog n≤50 by omega)
-      linarith only [hg',hle,hb]
-    · have hx : (n:ℝ)≤3 := by exact_mod_cast (show n≤3 by omega)
-      have hm := lg_mono (show (0:ℝ)<(n:ℝ)+2 by positivity) (show (n:ℝ)+2≤2^3 by nlinarith)
-      have hu' : u≤(2:ℝ)^2 := by
-        have he : u≤3 := by simpa only [u,lg_two_pow,Nat.cast_ofNat] using hm
-        linarith
-      have hh : g≤2 := by simpa only [g,lg_two_pow,Nat.cast_ofNat] using lg_mono (by linarith : 0<u) hu'
-      linarith
-  have hg₁ : 1≤g := by
-    have h : (2:ℝ)^1≤u := by simpa using hu
-    simpa only [g,lg_two_pow,Nat.cast_one] using lg_mono (by positivity) h
-  have hl : Real.logb 2 g≤6 := by
-    simpa only [lg_two_pow,Nat.cast_ofNat] using lg_mono (by linarith : 0<g)
-      (show g≤(2:ℝ)^6 by linarith)
-  have hexp : 4.607245*(g+Real.logb 2 g)+169≤2.303623*(g+Real.logb 2 g)+320 := by linarith
-  exact mul_le_mul_of_nonneg_right
-    (Real.rpow_le_rpow_of_exponent_le (by linarith [Nat.cast_nonneg (α:=ℝ) n] : (1:ℝ)≤(n:ℝ)+2)
-      hexp) (by positivity)
+  have hp : 0<(P.length:ℝ) := by exact_mod_cast List.length_pos_iff.mpr hne
+  have hx : 0<x := by dsimp [x]; positivity
+  rw [splitIdPublicBound,if_neg (by omega : ¬n≤1)]
+  change _ ≤ x^(2.303623*(g+Real.logb 2 g)+191)*(2:ℝ)^1852
+  apply (Real.logb_le_logb (by norm_num : (1:ℝ)<2) hp
+    (mul_pos (Real.rpow_pos_of_pos hx _) (by positivity))).mp
+  rw [Real.logb_mul (Real.rpow_pos_of_pos hx _).ne' (by positivity),lg_two_pow,
+    Real.logb_rpow_eq_mul_logb_of_pos hx]
+  exact hlog.trans_eq (by change _ = _*u+_; ring)
+
+private theorem ranked_large_split_log {n : ℕ} (hn : 4 ≤ n)
+    (hb : 48 ≤ axisInputLog n) (hcut : axisInputLog n < 51) :
+    let u := Real.logb 2 ((n:ℝ)+2)
+    let v := Real.logb 2 ((n:ℝ)+4)
+    let g := Real.logb 2 u
+    let f := Real.logb 2 v
+    v*(4.607245*(f+Real.logb 2 f)+21) ≤ 1852+u*(2.303623*(g+Real.logb 2 g)+191) := by
+  let u := Real.logb 2 ((n:ℝ)+2)
+  let v := Real.logb 2 ((n:ℝ)+4)
+  let g := Real.logb 2 u
+  let f := Real.logb 2 v
+  have hu := log_input_ge n (by omega)
+  have ⟨huv,hv⟩ := log_input_add_four n (by omega)
+  have ⟨hblo,hbhi⟩ := axis_log_comparison n hn
+  change 2≤u at hu
+  change u≤v at huv
+  change v≤u+1 at hv
+  change (axisInputLog n:ℝ)≤f at hblo
+  change f<(axisInputLog n:ℝ)+2 at hbhi
+  have hu0 : 0<u := by linarith
+  have hv0 : 0<v := by linarith
+  have hgf : g≤f := lg_mono hu0 huv
+  have hf : f≤g+1 := by
+    have hh := lg_mono hv0 (show v≤2*u by linarith)
+    rwa [Real.logb_mul (by norm_num) hu0.ne',Real.logb_self_eq_one (by norm_num),add_comm (1:ℝ)] at hh
+  have hg : 47≤g := by linarith [show (48:ℝ)≤axisInputLog n by exact_mod_cast hb]
+  have hgmax : g≤52 := by
+    linarith [show (axisInputLog n:ℝ)≤50 by exact_mod_cast (show axisInputLog n≤50 by omega)]
+  have hlg : Real.logb 2 g≤6 := by
+    simpa only [lg_two_pow,Nat.cast_ofNat] using lg_mono (show 0<g by linarith)
+      (show g≤(2:ℝ)^6 by norm_num; linarith)
+  have hlf : Real.logb 2 f≤Real.logb 2 g+1 := by
+    have hh := lg_mono (show 0<f by linarith) (show f≤2*g by linarith)
+    rwa [Real.logb_mul (by norm_num) (show g≠0 by linarith),
+      Real.logb_self_eq_one (by norm_num),add_comm (1:ℝ)] at hh
+  have hu2 : (2:ℝ)^47≤u := by
+    have hh := Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ)≤2)
+      (show ((47:ℕ):ℝ)≤g from hg)
+    rwa [Real.rpow_natCast, Real.rpow_logb (by norm_num) (by norm_num) hu0] at hh
+  have hrate : 4.607245*(f+Real.logb 2 f)+21≤4.607245*(g+Real.logb 2 g)+31 := by
+    linarith
+  have hrate0 : 0≤4.607245*(f+Real.logb 2 f)+21 := by
+    linarith [Real.logb_nonneg (by norm_num : (1:ℝ)<2) (show 1≤f by linarith)]
+  have hcap : 4.607245*(f+Real.logb 2 f)+21 ≤ u := by
+    have hu' : 1000≤u := (by norm_num : (1000:ℝ)≤2^47).trans hu2
+    linarith
+  have hcmp : 4.607245*(g+Real.logb 2 g)+32≤2.303623*(g+Real.logb 2 g)+191 := by
+    linarith
+  change v*(4.607245*(f+Real.logb 2 f)+21) ≤ _
+  calc
+    _ ≤ (u+1)*(4.607245*(f+Real.logb 2 f)+21) := mul_le_mul_of_nonneg_right hv hrate0
+    _ ≤ u*(4.607245*(g+Real.logb 2 g)+32) := by
+      nlinarith only [mul_le_mul_of_nonneg_left hrate hu0.le,hcap]
+    _ ≤ _ := by linarith only [mul_le_mul_of_nonneg_left hcmp hu0.le]
+
+private theorem compileRankedTotal_split_bound (T : TileSet) (hcut : axisInputLog T.length < 51) :
+    ((compileRankedTotal T).length:ℝ) ≤ splitIdPublicBound T.length := by
+  by_cases hn : T.length≤1
+  · simpa only [rankedPublicBound,splitIdPublicBound,if_pos hn] using
+      compileRankedTotal_public_bound T
+  have hn' : 2≤T.length := by omega
+  unfold compileRankedTotal
+  split
+  · rename_i hb
+    have hn4 : 4≤T.length := by
+      by_contra! h
+      have hm : axisInputLog T.length≤axisInputLog 3 :=
+        Nat.log_mono_right (Nat.log_mono_right (by omega))
+      have hz : axisInputLog 3=0 := by decide
+      omega
+    obtain ⟨hne,_,_,hvol⟩ := compileRankedAxis_correct T (by omega)
+    apply splitIdPublicBound_of_log hn' hne
+    have hp : 0<((compileRankedAxis T).length:ℝ) := by exact_mod_cast List.length_pos_iff.mpr hne
+    have he := lg_mono hp (ranked_large_bound T hn4 hb hne hvol)
+    rw [Real.logb_rpow_eq_mul_logb_of_pos (by positivity)] at he
+    exact (he.trans_eq (mul_comm ..)).trans (ranked_large_split_log hn4 hb hcut)
+  · rename_i hb
+    split
+    · rename_i h
+      obtain ⟨hne,_,_,hlog⟩ := ternarySlot_split_log (T:=T) h.1 h.2
+      exact splitIdPublicBound_of_log hn' hne hlog
+    · rename_i h
+      have hne := (compileCompactSlot_correct T).1
+      apply splitIdPublicBound_of_log hn' hne
+      by_cases hlo : T.length<65536
+      · exact compileCompactSlot_split_small_log hn' hlo
+      have hn64 : (2:ℕ)^64≤T.length := by omega
+      have hsame : compileCompactSlot T = compileSlot T := by
+        simp [compileCompactSlot,compileSlotTotal,nonemptyInput,
+          show ¬ (10 ≤ T.length ∧ T.length ≤ 729) by omega,
+          show T.length ≠ 0 by omega]
+      rw [hsame]
+      have hp : 0 < ((compileSlot T).length:ℝ) := by
+        exact_mod_cast List.length_pos_iff.mpr (hsame ▸ hne)
+      exact (lg_mono hp (Nat.cast_le.mpr (compileSlot_large_sharp T (by omega)))).trans
+        (slotSharpEstimate_split_log hn64 (by exact Nat.lt_of_not_ge hb))
 
 theorem compileSplitId_public (T : TileSet) (h : 51≤axisInputLog T.length) :
     ((compileSplitId T).length:ℝ) ≤ splitIdPublicBound T.length := by
@@ -266,26 +349,19 @@ theorem compileSplitId_public (T : TileSet) (h : 51≤axisInputLog T.length) :
       (show 0≤4*g+13 by linarith)
     nlinarith only [he,hbig,hg1,hg2]
   have hbound : v*(4.607245*(f+Real.logb 2 f)+21) ≤
-      (2.303623*(g+Real.logb 2 g)+320)*u+1852 := by
+      (2.303623*(g+Real.logb 2 g)+191)*u+1852 := by
     have hmul := mul_le_mul hv
       (show 4.607245*(f+Real.logb 2 f)+21≤4.607245*(g+Real.logb 2 g)+21 by linarith)
       hpos (by linarith)
     have hdiff : 0≤(g+Real.logb 2 g)*u :=
       mul_nonneg (by linarith [Real.logb_nonneg (by norm_num : (1:ℝ)<2) (show 1≤g by linarith)]) (by linarith)
     nlinarith only [hmul,hrem,hdiff,hu]
-  have hp : 0<((compileSplitId T).length:ℝ) := by
-    exact_mod_cast List.length_pos_iff.mpr (compileSplitId_bound T h).1
-  have hx : 0<x := by dsimp [x]; positivity
+  have hne := (compileSplitId_bound T h).1
+  apply splitIdPublicBound_of_log hn' hne
+  have hp : 0<((compileSplitId T).length:ℝ) := by exact_mod_cast List.length_pos_iff.mpr hne
   have hlog := lg_mono hp hvol
   rw [Real.logb_rpow_eq_mul_logb_of_pos (by positivity)] at hlog
-  rw [splitIdPublicBound,if_neg (by omega : ¬T.length≤1)]
-  change _ ≤ x^(2.303623*(g+Real.logb 2 g)+320)*(2:ℝ)^1852
-  have hq : 0<x^(2.303623*(g+Real.logb 2 g)+320)*(2:ℝ)^1852 :=
-    mul_pos (Real.rpow_pos_of_pos hx _) (by positivity)
-  apply (Real.logb_le_logb (by norm_num : (1:ℝ)<2) hp hq).mp
-  rw [Real.logb_mul (Real.rpow_pos_of_pos hx _).ne' (by norm_num),lg_two_pow,
-    Real.logb_rpow_eq_mul_logb_of_pos hx]
-  exact (hlog.trans_eq (mul_comm ..)).trans (hbound.trans_eq (by change _ = _*u+_; norm_num))
+  exact (hlog.trans_eq (mul_comm ..)).trans (by linarith only [hbound])
 
 def compileSplitIdTotal (T : TileSet) : Tile 3 :=
   if 51≤axisInputLog T.length then compileSplitId T else compileRankedTotal T
@@ -300,8 +376,8 @@ theorem compileSplitIdTotal_facts (T : TileSet) :
     obtain ⟨hne,hconn,hiff,_⟩ := compileSplitId_bound T h
     exact ⟨hne,hconn,hiff,compileSplitId_public T h⟩
   · rename_i h
-    obtain ⟨hne,hconn,hiff,hvol⟩ := compileRankedTotal_facts T
-    exact ⟨hne,hconn,hiff,hvol.trans (ranked_small_le_split h)⟩
+    obtain ⟨hne,hconn,hiff,_⟩ := compileRankedTotal_facts T
+    exact ⟨hne,hconn,hiff,compileRankedTotal_split_bound T (Nat.lt_of_not_ge h)⟩
 
 theorem compileSplitIdTotal_public_bound (T : TileSet) :
     ((compileSplitIdTotal T).length:ℝ) ≤ splitIdPublicBound T.length :=

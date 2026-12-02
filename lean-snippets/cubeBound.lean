@@ -1,4 +1,4 @@
 noncomputable def cubeBound (n : ℕ) : ℝ :=
   if n ≤ 1 then 2^2055 else
     (n + 2) ^ (2.303623 * (Real.logb 2 (Real.logb 2 (n + 2)) +
-      Real.logb 2 (Real.logb 2 (Real.logb 2 (n + 2)))) + 320) * (2 : ℝ) ^ 1852
+      Real.logb 2 (Real.logb 2 (Real.logb 2 (n + 2)))) + 191) * (2 : ℝ) ^ 1852

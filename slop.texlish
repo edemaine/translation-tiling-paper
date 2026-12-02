@@ -3516,9 +3516,12 @@ $\lg(K+4)\leq \tfrac12\lg(n+2)+4\lg\lg(n+2)+13$,
 so the leading coefficient drops to $9/\lg 15$.
 
 Below the split-index cutoff we use the previously described layouts.
+For the intermediate-size layouts, we round the base-two logarithms of
+the prime bounds up to multiples of $1/4$ and check the resulting
+affine bounds at their breakpoints and by comparing their slopes.
 The uniform bound for $n\geq2$ is
 $$
-  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+320}\cdot 2^{1852}.
+  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+191}\cdot 2^{1852}.
 $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in

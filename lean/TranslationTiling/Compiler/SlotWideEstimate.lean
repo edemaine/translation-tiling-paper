@@ -1069,29 +1069,33 @@ theorem slotRefinedEstimate_log {n : ℕ} (hn : 65536 ≤ n) :
 private def moderateRadixCeil (b : ℕ) :=
   Nat.clog 2 (slotRadix (moderateWidth b) (3*(b*Nat.log 2 b/4)))
 
+-- Bounds on the base-two logarithms, in quarter-bit units.
 private def sharpModerateBase (b : ℕ) :=
   let m := moderateWidth b
   let K := moderateMaximum b
-  let a := Nat.clog 2 (moderateA b)
+  let a := Nat.clog 2 ((moderateA b)^4)
   let p := Nat.clog 2 (moderateB b K)
   let l := Nat.clog 2 (moderateC b K)
-  2000+35+b+4*m*a+2*(max 68 ((m/4+1)*(l+3*p+2*a))+1)
+  4*(2000+35+b)+4*m*a+
+    8*(max 68 ((m/4+1)*(l+3*p+2*Nat.clog 2 (moderateA b)))+1)
 
 private def sharpModerateSlope (b : ℕ) :=
   let K := moderateMaximum b
-  2*moderateWidth b*(2*Nat.clog 2 (moderateC b K)+3*Nat.clog 2 (moderateB b K))
-    +4*moderateRadixCeil b
+  2*moderateWidth b*(2*Nat.clog 2 ((moderateC b K)^4)+3*Nat.clog 2 ((moderateB b K)^4))
+    +16*moderateRadixCeil b
 
-private def sharpModerateRate (ranked : Bool) (b : ℕ) :=
-  if ranked then 169000000+4607245*(b+Nat.log 2 b)
-  else 168000000+4986901*(b+Nat.log 2 b)
+private def sharpModerateRate (ranked : Option Bool) (b : ℕ) :=
+  match ranked with
+  | some true => 4*(169000000+4607245*(b+Nat.log 2 b))
+  | some false => 4*(168000000+4986901*(b+Nat.log 2 b))
+  | none => 4*191000000+2303623*(4*b+Nat.log 2 (b^4))
 
-private def sharpModerateCheck (ranked : Bool) (b k : ℕ) : Prop :=
+private def sharpModerateCheck (ranked : Option Bool) (b k : ℕ) : Prop :=
   1000000*(sharpModerateBase b+sharpModerateSlope b*k) ≤
-    1000000*1852+sharpModerateRate ranked b*max (2^b) ((k-1)*moderateRadixLog b)
+    4000000*1852+sharpModerateRate ranked b*max (2^b) ((k-1)*moderateRadixLog b)
 
 set_option maxHeartbeats 5000000 in
-private theorem sharpModerate_cert (ranked : Bool) (b : ℕ) (hb : 6≤b) (hb' : b<48) :
+private theorem sharpModerate_cert (ranked : Option Bool) (b : ℕ) (hb : 6≤b) (hb' : b<48) :
     let m := moderateWidth b
     let e := moderateRadixCeil b
     let K := moderateMaximum b
@@ -1104,9 +1108,9 @@ private theorem sharpModerate_cert (ranked : Bool) (b : ℕ) (hb : 6≤b) (hb' :
     sharpModerateCheck ranked b j ∧ sharpModerateCheck ranked b (j+1) ∧
     1000000*sharpModerateSlope b ≤ sharpModerateRate ranked b*d := by
   simp only [sharpModerateCheck]
-  cases ranked <;> interval_cases b <;> decide +kernel
+  rcases ranked with _ | (_ | _) <;> interval_cases b <;> decide +kernel
 
-private theorem sharpModerateCheck_of (ranked : Bool) {b : ℕ} (hb : 6≤b) (hb' : b<48) (k : ℕ) :
+private theorem sharpModerateCheck_of (ranked : Option Bool) {b : ℕ} (hb : 6≤b) (hb' : b<48) (k : ℕ) :
     sharpModerateCheck ranked b k := by
   let d := moderateRadixLog b
   let j := 1+2^b/d
@@ -1136,7 +1140,7 @@ private theorem sharpModerateCheck_of (ranked : Bool) {b : ℕ} (hb : 6≤b) (hb
     calc
       _ = 1000000*(sharpModerateBase b+sharpModerateSlope b*(j+1))+
         (1000000*sharpModerateSlope b)*i := by ring
-      _ ≤ (1000000*1852+sharpModerateRate ranked b*(j*d))+(sharpModerateRate ranked b*d)*i :=
+      _ ≤ (4000000*1852+sharpModerateRate ranked b*(j*d))+(sharpModerateRate ranked b*d)*i :=
         Nat.add_le_add hr (Nat.mul_le_mul_right _ hs)
       _ = _ := by ring
 
@@ -1221,15 +1225,17 @@ private theorem sharp_reserved_le {X P b k e : ℕ}
       congr 1
       ring
 
-private theorem slotSharpEstimate_log_of (ranked : Bool) {n : ℕ} (hn : (2:ℕ)^64≤n)
+private theorem slotSharpEstimate_log_of (ranked : Option Bool) {n : ℕ} (hn : (2:ℕ)^64≤n)
     (hb' : Nat.log 2 (Nat.log 2 n)<48) :
     let u := Real.logb 2 ((n:ℝ)+2)
     let g := Real.logb 2 u
     let t := wideSlotLength n
     let k := slotPackedDigits n t
     Real.logb 2 (slotSharpEstimate k (4*t) (3*t) : ℝ) ≤
-      1852+u*(if ranked then 4.607245*(g+Real.logb 2 g)+169
-        else 4.986901*(g+Real.logb 2 g)+168) := by
+      1852+u*(match ranked with
+        | some true => 4.607245*(g+Real.logb 2 g)+169
+        | some false => 4.986901*(g+Real.logb 2 g)+168
+        | none => 2.303623*(g+Real.logb 2 g)+191) := by
   let b := Nat.log 2 (Nat.log 2 n)
   let x := (n:ℝ)+2
   let u := Real.logb 2 x
@@ -1308,18 +1314,30 @@ private theorem slotSharpEstimate_log_of (ranked : Bool) {n : ℕ} (hn : (2:ℕ)
   have ha : A≤2^a := hA.trans (ceilCap _)
   have hp : B≤2^p := hB'.trans (ceilCap _)
   have hc : C≤2^c := hC'.trans (ceilCap _)
-  have hW : C^2*B^3≤2^(2*c+3*p) := by
-    have hab := Nat.mul_le_mul (Nat.pow_le_pow_left hc 2) (Nat.pow_le_pow_left hp 3)
-    rwa [←pow_mul,←pow_mul,←pow_add,mul_comm c 2,mul_comm p 3] at hab
-  have hN : (10:ℕ)^32* (order (fourValueLayout 0) *
-      ((C^2*B^3)^(2*k*m)*A^(4*m))) ≤ 2^(2000+(2*c+3*p)*(2*k*m)+4*m*a) := by
+  let a₄ := Nat.clog 2 ((moderateA b)^4)
+  let p₄ := Nat.clog 2 ((moderateB b K)^4)
+  let c₄ := Nat.clog 2 ((moderateC b K)^4)
+  have ha₄ : A^4 ≤ 2^a₄ := (Nat.pow_le_pow_left hA 4).trans (ceilCap _)
+  have hp₄ : B^4 ≤ 2^p₄ := (Nat.pow_le_pow_left hB' 4).trans (ceilCap _)
+  have hc₄ : C^4 ≤ 2^c₄ := (Nat.pow_le_pow_left hC' 4).trans (ceilCap _)
+  have hW₄ : (C^4)^2*(B^4)^3 ≤ 2^(2*c₄+3*p₄) := by
+    have hab := Nat.mul_le_mul (Nat.pow_le_pow_left hc₄ 2) (Nat.pow_le_pow_left hp₄ 3)
+    exact hab.trans_eq (by rw [←pow_mul,←pow_mul,←pow_add]; congr 1; ring)
+  have hN₄ : ((10:ℕ)^32* (order (fourValueLayout 0) *
+      ((C^2*B^3)^(2*k*m)*A^(4*m))))^4 ≤
+      2^(4*2000+(2*c₄+3*p₄)*(2*k*m)+4*m*a₄) := by
     have hfixed : (10:ℕ)^32*order (fourValueLayout 0) ≤ 2^2000 :=
       (Nat.mul_le_mul_left _ arithmetic_order_le).trans (by decide +kernel)
     rw [←Nat.mul_assoc]
     calc
-      _ ≤ 2^2000*(((2:ℕ)^(2*c+3*p))^(2*k*m)*((2:ℕ)^a)^(4*m)) :=
-        Nat.mul_le_mul hfixed (Nat.mul_le_mul (Nat.pow_le_pow_left hW _) (Nat.pow_le_pow_left ha _))
-      _ = _ := by rw [←pow_mul,←pow_mul,←pow_add,←pow_add]; congr 1; ring
+      _ = ((10:ℕ)^32*order (fourValueLayout 0))^4 *
+          (((C^4)^2*(B^4)^3)^(2*k*m)*(A^4)^(4*m)) := by
+        simp only [mul_pow, ← pow_mul]
+        ring
+      _ ≤ ((2:ℕ)^2000)^4*(((2:ℕ)^(2*c₄+3*p₄))^(2*k*m)*((2:ℕ)^a₄)^(4*m)) :=
+        Nat.mul_le_mul (Nat.pow_le_pow_left hfixed 4)
+          (Nat.mul_le_mul (Nat.pow_le_pow_left hW₄ _) (Nat.pow_le_pow_left ha₄ _))
+      _ = _ := by rw [←pow_mul,←pow_mul,←pow_mul,←pow_add,←pow_add]; congr 1; ring
   have hH : H ≤ 2^h := by
     unfold H slotAssemblyRadius
     rw [show fourValueRadius 0 = 2^68 by decide]
@@ -1338,16 +1356,19 @@ private theorem slotSharpEstimate_log_of (ranked : Bool) {n : ℕ} (hn : (2:ℕ)
     have hh : 1≤(2:ℕ)^h := one_le_pow₀ (by decide)
     rw [pow_succ]
     omega
-  have hvol : slotSharpEstimate k m w ≤ 2^(sharpModerateBase b+sharpModerateSlope b*k) := by
+  have hvol : (slotSharpEstimate k m w)^4 ≤ 2^(sharpModerateBase b+sharpModerateSlope b*k) := by
     calc
-      _ ≤ 2^(2000+(2*c+3*p)*(2*k*m)+4*m*a)*2^(b+35+4*k*e)*(2^(h+1))^2 :=
-        Nat.mul_le_mul (Nat.mul_le_mul hN hL) (Nat.pow_le_pow_left hH' _)
+      _ ≤ 2^(4*2000+(2*c₄+3*p₄)*(2*k*m)+4*m*a₄)*
+          ((2:ℕ)^(b+35+4*k*e))^4*(((2:ℕ)^(h+1))^2)^4 := by
+        rw [slotSharpEstimate, mul_pow, mul_pow]
+        exact Nat.mul_le_mul (Nat.mul_le_mul hN₄ (Nat.pow_le_pow_left hL 4))
+          (Nat.pow_le_pow_left (Nat.pow_le_pow_left hH' 2) 4)
       _ = _ := by
-        rw [← pow_mul,← pow_add,←pow_add]
+        rw [←pow_mul,←pow_mul,←pow_mul,←pow_add,←pow_add]
         congr 1
         unfold sharpModerateBase sharpModerateSlope
         rw [←hm]
-        change _ = 2000+35+b+4*m*a+2*(h+1)+(2*m*(2*c+3*p)+4*e)*k
+        change _ = 4*(2000+35+b)+4*m*a₄+8*(h+1)+(2*m*(2*c₄+3*p₄)+16*e)*k
         ring
   have hpos : 0<slotSharpEstimate k m w := by
     unfold slotSharpEstimate reservedCap reservedThreshold
@@ -1356,34 +1377,45 @@ private theorem slotSharpEstimate_log_of (ranked : Bool) {n : ℕ} (hn : (2:ℕ)
     have hs := hr.trans_le (markerCap_le_lowCap k m)
     have ho := fourValueOrder_pos 0
     positivity
-  apply (dyadic_log_le (by exact_mod_cast hpos) (by exact_mod_cast hvol)).trans
+  have hlog := dyadic_log_le (pow_pos (Nat.cast_pos.mpr hpos : (0:ℝ)<slotSharpEstimate k m w) 4)
+    (by exact_mod_cast hvol)
+  rw [Real.logb_pow] at hlog
   have hnum := sharpModerateCheck_of ranked hb hb' k
   change 1000000*(sharpModerateBase b+sharpModerateSlope b*k)≤
-    1000000*1852+sharpModerateRate ranked b*v at hnum
+    4000000*1852+sharpModerateRate ranked b*v at hnum
+  have hnumR : ((1000000*(sharpModerateBase b+sharpModerateSlope b*k):ℕ):ℝ) ≤
+      ((4000000*1852+sharpModerateRate ranked b*v:ℕ):ℝ) := Nat.cast_le.mpr hnum
   change (b:ℝ)≤g at hg
   change (Nat.log 2 b:ℝ)≤Real.logb 2 g at hl
-  have compare (c d : ℝ) (hc : 0 ≤ c) (hd : 0 ≤ d)
+  have compare (c d f : ℝ) (hc : 0 ≤ c) (hd : 0 ≤ d) (hf : 0 ≤ f)
+      (hfl : f ≤ Real.logb 2 g)
       (hcast : 1000000*((sharpModerateBase b:ℝ)+sharpModerateSlope b*k)≤
-        1000000*1852+(1000000*d+1000000*c*((b:ℝ)+Nat.log 2 b))*v) :
-      ((sharpModerateBase b:ℕ)+(sharpModerateSlope b)*k : ℕ) ≤
-        (1852+u*(c*(g+Real.logb 2 g)+d) : ℝ) := by
-    have hrate : c*((b:ℝ)+Nat.log 2 b)+d ≤ c*(g+Real.logb 2 g)+d :=
-      add_le_add (mul_le_mul_of_nonneg_left (add_le_add hg hl) hc) le_rfl
-    have hnon : 0≤c*((b:ℝ)+Nat.log 2 b)+d := by positivity
+        4000000*1852+4000000*(d+c*((b:ℝ)+f))*v) :
+      Real.logb 2 (slotSharpEstimate k m w : ℝ) ≤ 1852+u*(c*(g+Real.logb 2 g)+d) := by
+    have hrate : d+c*((b:ℝ)+f) ≤ c*(g+Real.logb 2 g)+d := by
+      linarith only [mul_le_mul_of_nonneg_left (add_le_add hg hfl) hc]
+    have hnon : 0≤d+c*((b:ℝ)+f) := by positivity
     have hmul := mul_le_mul hrate hv (Nat.cast_nonneg (α:=ℝ) v) (hnon.trans hrate)
-    push_cast
-    nlinarith only [hcast,hmul]
-  cases ranked
-  · simp only [Bool.false_eq_true,ite_false]
-    apply compare (c:=4.986901) (d:=168) (by norm_num) (by norm_num)
-    norm_num
-    simp only [sharpModerateRate,Bool.false_eq_true,ite_false] at hnum
-    exact_mod_cast hnum
-  · simp only [ite_true]
-    apply compare (c:=4.607245) (d:=169) (by norm_num) (by norm_num)
-    norm_num
-    simp only [sharpModerateRate,ite_true] at hnum
-    exact_mod_cast hnum
+    push_cast at hlog
+    nlinarith only [hlog,hcast,hmul]
+  rcases ranked with _ | (_ | _)
+  · have hbpos : 0 < (b:ℝ) := by exact_mod_cast (by omega : 0 < b)
+    have hquarter : ((Nat.log 2 (b^4):ℕ):ℝ)/4 ≤ Real.logb 2 g := by
+      have hh := Real.natLog_le_logb (b^4) 2
+      push_cast at hh
+      rw [Real.logb_pow] at hh
+      norm_num only [Nat.cast_ofNat] at hh
+      linarith only [hh,lg_mono hbpos hg]
+    apply compare 2.303623 191 (((Nat.log 2 (b^4):ℕ):ℝ)/4)
+      (by norm_num) (by norm_num) (by positivity) hquarter
+    simp only [sharpModerateRate,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat] at hnumR
+    convert hnumR using 1 <;> ring
+  · apply compare 4.986901 168 (Nat.log 2 b) (by norm_num) (by norm_num) (by positivity) hl
+    simp only [sharpModerateRate,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat] at hnumR
+    convert hnumR using 1 <;> ring
+  · apply compare 4.607245 169 (Nat.log 2 b) (by norm_num) (by norm_num) (by positivity) hl
+    simp only [sharpModerateRate,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat] at hnumR
+    convert hnumR using 1 <;> ring
 
 theorem slotSharpEstimate_log {n : ℕ} (hn : (2:ℕ)^64≤n)
     (hb : Nat.log 2 (Nat.log 2 n)<48) :
@@ -1393,7 +1425,7 @@ theorem slotSharpEstimate_log {n : ℕ} (hn : (2:ℕ)^64≤n)
     let k := slotPackedDigits n t
     Real.logb 2 (slotSharpEstimate k (4*t) (3*t) : ℝ) ≤
       1852+u*(4.986901*(g+Real.logb 2 g)+168) :=
-  slotSharpEstimate_log_of false hn hb
+  slotSharpEstimate_log_of (some false) hn hb
 
 theorem slotSharpEstimate_ranked_log {n : ℕ} (hn : (2:ℕ)^64≤n)
     (hb : Nat.log 2 (Nat.log 2 n)<48) :
@@ -1403,7 +1435,17 @@ theorem slotSharpEstimate_ranked_log {n : ℕ} (hn : (2:ℕ)^64≤n)
     let k := slotPackedDigits n t
     Real.logb 2 (slotSharpEstimate k (4*t) (3*t) : ℝ) ≤
       1852+u*(4.607245*(g+Real.logb 2 g)+169) :=
-  slotSharpEstimate_log_of true hn hb
+  slotSharpEstimate_log_of (some true) hn hb
+
+theorem slotSharpEstimate_split_log {n : ℕ} (hn : (2:ℕ)^64≤n)
+    (hb : Nat.log 2 (Nat.log 2 n)<48) :
+    let u := Real.logb 2 ((n:ℝ)+2)
+    let g := Real.logb 2 u
+    let t := wideSlotLength n
+    let k := slotPackedDigits n t
+    Real.logb 2 (slotSharpEstimate k (4*t) (3*t) : ℝ) ≤
+      1852+u*(2.303623*(g+Real.logb 2 g)+191) :=
+  slotSharpEstimate_log_of none hn hb
 
 end
 end TranslationTiling.Compiler.Size

@@ -16,7 +16,7 @@ private theorem input_large_of_axis {n : ℕ} (h : 48 ≤ axisInputLog n) : 4 �
   omega
 
 
-private theorem ranked_large_bound (T : LeanWang.TileSet) (hn : 4 ≤ T.length)
+theorem ranked_large_bound (T : LeanWang.TileSet) (hn : 4 ≤ T.length)
     (hb : 48 ≤ axisInputLog T.length)
     (hne : compileRankedAxis T ≠ [])
     (hvol : (compileRankedAxis T).length ≤
