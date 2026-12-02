@@ -38,17 +38,49 @@ theorem reservedVolumeCap_mono {M R J L L' : ℕ} {H : ℕ → ℕ} (h : L ≤ L
   unfold reservedVolumeCap
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h))
 
-theorem reservedVolume (d : CyclicTileData) (hQ : 0<d.1) (M : ℕ) (H : ℕ → ℕ)
+def reservedVolumeCapWith (W H : ℕ → ℕ) (R J L : ℕ) : ℕ :=
+  let a := countCapWith W H
+  let B := railHeight (3*R+1)
+  Size.mssPieceCap*(J*L)*(216*(4*a+7*(B+2)+1)*(4*a+1))
+
+theorem reservedVolumeCapWith_mono {R J L L' : ℕ} {W H : ℕ → ℕ} (h : L ≤ L') :
+    reservedVolumeCapWith W H R J L ≤ reservedVolumeCapWith W H R J L' := by
+  unfold reservedVolumeCapWith
+  exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h))
+
+theorem narrowVolumeCap_le (M : ℕ) (H : ℕ → ℕ) (R J L : ℕ) :
+    reservedVolumeCapWith (narrowWidth M) H R J L ≤ reservedVolumeCap M H R J L := by
+  have h : countCapWith (narrowWidth M) H ≤ countCapAt M H := by
+    unfold countCapAt countCapWith
+    generalize List.range 17 = xs
+    induction xs with
+    | nil => rfl
+    | cons s xs ih =>
+      simp only [List.map_cons,List.sum_cons]
+      refine Nat.add_le_add ?_ ih
+      gcongr
+      exact narrowWidth_le M s
+  unfold reservedVolumeCapWith reservedVolumeCap
+  dsimp only
+  gcongr
+
+theorem reservedVolumeWith (d : CyclicTileData) (hQ : 0<d.1) (W H : ℕ → ℕ)
     (R J q L : ℕ) (hq : q≤L) (hm : (cyclicTileSet d.1 d.2).card≤J*q) :
-    (SlotAssembly.assemble (integerTile d) (slotsAt M H) (railHeight (3*R+1))).length≤
-      reservedVolumeCap M H R J L := by
+    (SlotAssembly.assemble (integerTile d) (slotsWith W H) (railHeight (3*R+1))).length≤
+      reservedVolumeCapWith W H R J L := by
   have hr := (Size.integerTile_cubeCount_sharp d hQ).trans (Nat.mul_le_mul_left _ hm)
-  have hlen := SlotAssembly.length_le _ (validAt M H) (integerTile d) (railHeight (3*R+1))
-    (countCapAt M H) (length_leAt M H)
+  have hlen := SlotAssembly.length_le _ (validWith W H) (integerTile d) (railHeight (3*R+1))
+    (countCapWith W H) (length_leWith W H)
   have he : (integerTile d).dedup.length=Size.cubeCount (integerTile d) := by rw [←List.card_toFinset]; rfl
   rw [he] at hlen
   exact hlen.trans (Nat.mul_le_mul_right _
     (hr.trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hq))))
+
+theorem reservedVolume (d : CyclicTileData) (hQ : 0<d.1) (M : ℕ) (H : ℕ → ℕ)
+    (R J q L : ℕ) (hq : q≤L) (hm : (cyclicTileSet d.1 d.2).card≤J*q) :
+    (SlotAssembly.assemble (integerTile d) (slotsAt M H) (railHeight (3*R+1))).length≤
+      reservedVolumeCap M H R J L :=
+  reservedVolumeWith d hQ (widthAt M) H R J q L hq hm
 
 theorem reservedVolumeCap_le (H R J L : ℕ) (hR : 0<R) (hL : 4≤L) :
     reservedVolumeCap 175 (fun _ => H) R J L≤volumeCap H R J L := by

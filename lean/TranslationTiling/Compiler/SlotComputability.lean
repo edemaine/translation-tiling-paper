@@ -143,15 +143,15 @@ private theorem singletonStackPrime : Nat.Prime 1190369951 := by
 
 private theorem emptyWord_volume :
     let nr := rankedSlotOrders 0 0
-    reservedVolumeCap 35 (fun j => (slotAssemblyRadii 0 0 0).getD j 0) nr.2 (nr.1 / nr.2)
-      1190369951 ≤ 2^2055 := by
+    reservedVolumeCapWith (Rails.Strips.narrowWidth 35) (fun j => (slotAssemblyRadii 0 0 0).getD j 0) nr.2 (nr.1 / nr.2)
+      1190369951 ≤ 2^2045 := by
   dsimp only
   rw [rankedSlotOrders_zero,show slotAssemblyRadii 0 0 0 = arithmeticStripRadii by
     simp only [slotAssemblyRadii, Nat.zero_min, pow_zero]
     decide]
   decide +kernel
 
-private theorem compileSlotWith_volume (T : LeanWang.TileSet) {k m w : ℕ}
+private theorem compileSlotWith_narrowVolume (T : LeanWang.TileSet) {k m w : ℕ}
     (hn : 0 < T.length) (hwm : w ≤ m) (hcap : T.length ≤ (slotRadix m w)^k) :
     let nr := rankedSlotOrders k m
     let Q := slotPrimeCap k m
@@ -159,7 +159,7 @@ private theorem compileSlotWith_volume (T : LeanWang.TileSet) {k m w : ℕ}
     let X := slotStackTestCap P (numericalSlotTests T nr.1 k m w).length.succ
     let U := compileSlotWith T k m w
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCap 35 (fun j => (slotAssemblyRadii k m w).getD j 0) nr.2 (nr.1 / nr.2)
+      U.length ≤ reservedVolumeCapWith (Rails.Strips.narrowWidth 35) (fun j => (slotAssemblyRadii k m w).getD j 0) nr.2 (nr.1 / nr.2)
         (reservedPrimeCap X P) := by
   obtain ⟨s,hs,hA,hB,hR⟩ := exists_ranked_parameters k m
   let Q := slotPrimeCap k m
@@ -184,6 +184,19 @@ private theorem compileSlotWith_volume (T : LeanWang.TileSet) {k m w : ℕ}
   unfold compileSlotWith
   rw [rankedSlotOrders_eq s hs]
   exact s.numericalSlotPolycube hn hcap hs hwm (s.primeBound hb hPrime) hP hA hB hR
+
+private theorem compileSlotWith_volume (T : LeanWang.TileSet) {k m w : ℕ}
+    (hn : 0 < T.length) (hwm : w ≤ m) (hcap : T.length ≤ (slotRadix m w)^k) :
+    let nr := rankedSlotOrders k m
+    let Q := slotPrimeCap k m
+    let P := assemblyPrimeCap m Q
+    let X := slotStackTestCap P (numericalSlotTests T nr.1 k m w).length.succ
+    let U := compileSlotWith T k m w
+    U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
+      U.length ≤ reservedVolumeCap 35 (fun j => (slotAssemblyRadii k m w).getD j 0) nr.2 (nr.1 / nr.2)
+        (reservedPrimeCap X P) := by
+  obtain ⟨hne,hc,he,hv⟩ := compileSlotWith_narrowVolume T hn hwm hcap
+  exact ⟨hne,hc,he,hv.trans (narrowVolumeCap_le 35 _ _ _ _)⟩
 
 private theorem reservedThreshold_mono {X Y : ℕ} (P : ℕ) (hXY : X ≤ Y) :
     reservedThreshold X P ≤ reservedThreshold Y P := by
@@ -340,8 +353,8 @@ guards, and final geometric assembly are still those of the slot compiler. -/
 theorem compileSlotWith_emptyWord (T : LeanWang.TileSet) (hn : T.length = 1) :
     let U := compileSlotWith T 0 0 0
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ 2^2055 := by
-  obtain ⟨hne,hcon,hiff,hvol⟩ := compileSlotWith_volume T (k := 0) (m := 0) (w := 0)
+      U.length ≤ 2^2045 := by
+  obtain ⟨hne,hcon,hiff,hvol⟩ := compileSlotWith_narrowVolume T (k := 0) (m := 0) (w := 0)
     (by omega) (by decide) (by simp [hn])
   refine ⟨hne,hcon,hiff,hvol.trans ?_⟩
   let nr := rankedSlotOrders 0 0
@@ -354,7 +367,7 @@ theorem compileSlotWith_emptyWord (T : LeanWang.TileSet) (hn : T.length = 1) :
     change reservedPrimeThreshold (slotStackTestCap slotBasePrimeCap (slotDeckCap 0 0 1)) slotBasePrimeCap < _
     simp only [slotDeckCap,arithmeticBaseline_length_exact]
     decide +kernel
-  exact (reservedVolumeCap_mono
+  exact (reservedVolumeCapWith_mono
     (reservedPrimeCap_le_of_prime singletonStackPrime ((reservedPrimeThreshold_mono P (le_max_left ..) hX).trans_lt hM))).trans
     emptyWord_volume
 
@@ -975,7 +988,7 @@ theorem compileSlot_large_sharp (T : LeanWang.TileSet) (h : 28 ≤ T.length) :
 
 /-- The one-tile size estimate for the same compiler. -/
 theorem compileSlot_one (T : LeanWang.TileSet) (hn : T.length = 1) :
-    (compileSlot T).length ≤ 2^2055 := by
+    (compileSlot T).length ≤ 2^2045 := by
   simpa [compileSlot,slotDimensions,hn] using (compileSlotWith_emptyWord T hn).2.2.2
 
 theorem compileSlot_widthOneThree (T : LeanWang.TileSet) (hlo : 10 ≤ T.length) (hhi : T.length ≤ 27)

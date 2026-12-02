@@ -122,11 +122,7 @@ theorem fourValueDigit_representation (j : FourValueLabel i) :
   change d ∈ ((fourValueRows k).getD i.val (0,0,[])).2.2 at hm
   unfold FixedA FixedB rowA rowB
   rw [fourValueRows_fixed_at hi] at hm ⊢
-  change d ∈ (profile1.row i.val).map Prod.fst at hm
-  obtain ⟨v,hv,rfl⟩ := List.mem_map.mp hm
-  have h := (profile1_valid.2.2.2.2.1 i.val
-    (List.mem_range.mpr (by have hw : profile1.width = 20 := rfl; omega))).2 v hv
-  exact ⟨v.2.1,v.2.2,h⟩
+  exact sharedArithmeticBlocks hi hm
 
 def fourValueFixedBlockCount (j : FourValueLabel i) : ℕ × ℕ :=
   ((fourValueDigit_representation i hi j).choose,

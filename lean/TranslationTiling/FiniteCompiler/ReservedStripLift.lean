@@ -64,10 +64,11 @@ private theorem samples (Q U : ℕ) (hU : U<2*Q) (P : ℕ → Prop)
     rw [min_def]
     split <;> omega
 
-theorem connected_forward (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : ℕ)
+theorem connected_forwardWith (d : CyclicTileData) (M : ℕ) (H W : ℕ → ℕ)
+    (hW : ∀ s, narrowWidth M s ≤ W s) (U : ℕ)
     (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)
     (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
-    FaceConnected (SlotAssembly.assemble (integerTile d) (slotsAt M H) (railHeight (U+1))) := by
+    FaceConnected (SlotAssembly.assemble (integerTile d) (slotsWith W H) (railHeight (U+1))) := by
   letI : NeZero d.1 := ⟨hQ.ne'⟩
   let f₀ := cyclicPoint d.1 (d.2.headD ((0,0),0))
   let P (z : ℕ) := (((0:Plane),(z:ZMod d.1)+f₀.2) : Plane × ZMod d.1)∈cyclicTileSet d.1 d.2
@@ -81,7 +82,7 @@ theorem connected_forward (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : 
     change ((0:Plane),_)∈_
     rwa [he]
   obtain ⟨a,ha,hstep,hnear⟩ := samples d.1 U hU P hP
-  apply connectedAt d M H (U+1) hQ (2*d.1) (by omega) a (fun k => (ha k).1)
+  apply connectedAtWith d M H W hW (U+1) hQ (2*d.1) (by omega) a (fun k => (ha k).1)
   · intro k
     let z := a k%d.1
     have hm : ((0:Plane),(z:ZMod d.1)+f₀.2)-f₀ ∈
@@ -104,6 +105,12 @@ theorem connected_forward (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : 
   · intro z hz
     exact ⟨⟨z,hz⟩,(hnear ⟨z,hz⟩).trans (by omega)⟩
   · exact hsup
+
+theorem connected_forward (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : ℕ)
+    (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)
+    (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
+    FaceConnected (SlotAssembly.assemble (integerTile d) (slotsAt M H) (railHeight (U+1))) :=
+  connected_forwardWith d M H (widthAt M) (narrowWidth_le M) U hQ hU hc hsup
 
 end
 end TranslationTiling.Compiler.StripLift

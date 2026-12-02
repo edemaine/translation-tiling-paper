@@ -3465,9 +3465,17 @@ We choose the least prime above this threshold. The test parameter $X$
 is at least the square root of the prime cap and counts at most $2313$
 fixed guard-pattern tests, $216$ seed tests, and one kernel test, in
 addition to the arithmetic baseline and the slot-dependent terms.
+
+Short local hops connect the cubes in each piece of the lattice lift
+to a representative. This lets us attach the representatives to the
+rail using half-width $\max\{s,3s-9\}$ for a strip of slope $-s$,
+where $s>0$.
+We also choose the primes for the fixed arithmetic rows to reduce the
+cyclic order.
+
 A one-tile alphabet needs zero digits in the same construction. Its
 stacking prime is at most $1{,}190{,}369{,}951$, giving at most
-$2^{2055}$ unit cubes.
+$2^{2045}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3526,7 +3534,7 @@ $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{2055}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{2045}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

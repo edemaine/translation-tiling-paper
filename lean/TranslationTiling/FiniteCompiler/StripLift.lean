@@ -17,74 +17,146 @@ def TestSupportAt (M : ℕ) (H : ℕ → ℕ) (p : Plane) : Prop :=
   (p.1.natAbs≤H 0 ∧ p.2.natAbs≤M) ∨
     ∃ s : ℕ, s<17 ∧ p.1.natAbs≤H s ∧ p.2=-(s:ℤ)*p.1
 
-private theorem difference_slots (M : ℕ) (H : ℕ → ℕ) (p : Plane) (hp : TestSupportAt M H p)
-    (a b : ℤ) (ha : a.natAbs≤465) (hb : b.natAbs≤400) :
-    Rails.point (201*p.1+a) (201*p.2+b) 0 ∈ slotsAt M H ∧
-    Rails.point (-(201*p.1+a)) (-(201*p.2+b)) 0 ∈ slotsAt M H := by
-  have hx (s : ℕ) (hp0 : p.1.natAbs≤H s) : (201*p.1+a).natAbs≤radius (H s) := by
-    apply (Int.natAbs_add_le _ _).trans
-    rw [Int.natAbs_mul]
-    change 201*p.1.natAbs+a.natAbs≤_
-    unfold radius
-    omega
-  have hb' : ∃ (s : ℕ), s<17 ∧ p.1.natAbs≤H s ∧ (201*p.2+b+(s:ℤ)*(201*p.1+a)).natAbs≤widthAt M s := by
-    rcases hp with ⟨hx0,hh⟩ | ⟨s,hs,hx0,he⟩
-    · refine ⟨0,by decide,hx0,?_⟩
-      simp only [Nat.cast_zero,zero_mul,add_zero,widthAt,if_pos rfl]
-      apply (Int.natAbs_add_le _ _).trans
-      rw [Int.natAbs_mul]
-      change 201*p.2.natAbs+b.natAbs≤201*M+400
-      omega
-    · by_cases hz : s=0
-      · subst s
-        refine ⟨0,by decide,hx0,?_⟩
-        simp [he,widthAt]
-        omega
-      · refine ⟨s,hs,hx0,?_⟩
-        rw [he,show 201*(-(s:ℤ)*p.1)+b+(s:ℤ)*(201*p.1+a)=b+(s:ℤ)*a by ring]
-        apply (Int.natAbs_add_le _ _).trans
-        rw [Int.natAbs_mul,Int.natAbs_natCast,widthAt,if_neg hz]
-        exact Nat.add_le_add hb (Nat.mul_le_mul_left _ ha) |>.trans_eq (by ring)
-  obtain ⟨s,hs,hx0,hb'⟩ := hb'
+private theorem stripHop (W H : ℕ → ℕ) (U : ℕ) (u v : Lattice 3) (s : ℕ)
+    (hs : s < 17) (hx : (u 0-v 0).natAbs ≤ radius (H s))
+    (hy : (u 1-v 1+(s:ℤ)*(u 0-v 0)).natAbs ≤ W s)
+    (hz : (v 2-u 2).natAbs ≤ railHeight U) :
+    SlotAssembly.Hop (slotsWith W H) (railHeight U) u v := by
+  refine ⟨hz,(mem_slotsWith W H _).mpr ⟨s,hs,rfl,hx,hy⟩,?_⟩
+  apply (mem_slotsWith W H _).mpr
+  refine ⟨s,hs,rfl,?_,?_⟩
+  · change (v 0-u 0).natAbs ≤ _
+    rwa [show v 0-u 0=-(u 0-v 0) by ring,Int.natAbs_neg]
+  · change (v 1-u 1+(s:ℤ)*(v 0-u 0)).natAbs ≤ _
+    rwa [show v 1-u 1+(s:ℤ)*(v 0-u 0)=-(u 1-v 1+(s:ℤ)*(u 0-v 0)) by ring,
+      Int.natAbs_neg]
+
+-- The main body and the two possible frames admit representatives whose
+-- transverse coordinates agree for small slopes and differ by at most 3s-9.
+private def representative (s : ℕ) (i : Fin 3) : Plane :=
+  (![ (53, if s = 0 then 0 else 4-(s:ℤ)),
+       (52, if s = 0 then 0 else 4),
+       (55, if s = 0 then 0 else max (-5) (4-3*(s:ℤ))) ] : Fin 3 → Plane) i
+
+private theorem representative_zero_y (i : Fin 3) : (representative 0 i).2 = 0 := by
+  revert i
+  decide +kernel
+
+private def repHeight (i : Fin 3) : ℕ := if i = 0 then 0 else 1
+
+private def frameKind (u : Lattice 3) : Fin 3 := if u=0 then 2 else 1
+
+private theorem representative_bounds {s : ℕ} (hs : s < 17) (i : Fin 3) :
+    52 ≤ (representative s i).1 ∧ (representative s i).1 ≤ 55 ∧
+      ((representative s i).2).natAbs ≤ 12 := by
+  revert i
+  interval_cases s <;> decide +kernel
+
+private theorem representative_transverse {s : ℕ} (hs : s < 17) (i j : Fin 3) :
+    ((representative s i).2-(representative s j).2+
+      (s:ℤ)*((representative s i).1-(representative s j).1)).natAbs ≤
+        if s=0 then 0 else max s (3*s-9) := by
+  revert i j
+  interval_cases s <;> decide +kernel
+
+private def localPoint (Q s : ℕ) (i : Fin 3) : Lattice 3 :=
+  Rails.point (representative s i).1 (representative s i).2 (201*(repHeight i:ℤ)*Q)
+
+private theorem local_body (Q s j : ℕ) (hs : s < 17) (hj : j = 4 ∨ j = 5) :
+    localPoint Q s 0 ∈ MSS.component Q j := by
+  apply Finset.mem_union_left
+  apply Finset.mem_sdiff.mpr
+  have h := (representative_bounds hs 0).2.2
+  have hx : (representative s 0).1 = 53 := rfl
   constructor
-  · exact (mem_slotsAt M H _).mpr ⟨s,hs,rfl,hx s hx0,hb'⟩
-  · apply (mem_slotsAt M H _).mpr
-    refine ⟨s,hs,rfl,?_,?_⟩
-    · change (-(201*p.1+a)).natAbs≤radius (H s)
-      rw [Int.natAbs_neg]
-      exact hx s hx0
-    · change (-(201*p.2+b)+(s:ℤ)*(-(201*p.1+a))).natAbs≤widthAt M s
-      rw [show -(201*p.2+b)+(s:ℤ)*(-(201*p.1+a))=
-        -(201*p.2+b+(s:ℤ)*(201*p.1+a)) by ring,Int.natAbs_neg]
-      exact hb'
+  · apply Finset.mem_union_left
+    refine Finset.mem_sdiff.mpr ⟨(MSS.mem_box_iff _ _).mpr ?_,?_⟩
+    · intro i
+      fin_cases i <;> simp [localPoint, Rails.point, repHeight, hx] <;> omega
+    · intro hm
+      obtain ⟨i,_,hi⟩ := Finset.mem_biUnion.mp hm
+      obtain ⟨v,hv,he⟩ := Finset.mem_image.mp hi
+      have hvx := (MSS.mem_box_iff _ _).mp (Finset.mem_sdiff.mp hv).1 0
+      have hex := congrArg (fun p : Lattice 3 => p 0) he
+      fin_cases i <;> simp [localPoint, Rails.point, MSS.marker, hx] at hex hvx <;> omega
+  · intro hm
+    obtain ⟨v,hv,he⟩ := Finset.mem_image.mp hm
+    have hvx := (MSS.mem_box_iff _ _).mp (Finset.mem_sdiff.mp hv).1 0
+    have hex := congrArg (fun p : Lattice 3 => p 0) he
+    rcases hj with rfl | rfl <;> simp [localPoint, Rails.point, MSS.marker, hx] at hvx hex <;> omega
 
-private theorem component_coords (Q j : ℕ) (hj : j≤5) {v : Lattice 3}
-    (hv : v∈MSS.component Q j) :
-    (v 0).natAbs≤400 ∧ (v 1).natAbs≤400 ∧
-      ∃ b : ℕ, b≤1 ∧ (v 2-201*(b:ℤ)*Q).natAbs≤400 := by
-  rcases Finset.mem_union.mp hv with hv | hv
-  · have hb := (Finset.mem_sdiff.mp hv).1
-    exact ⟨Size.mss_base_coordinate_bound hb 0,Size.mss_base_coordinate_bound hb 1,
-      0,by decide,by simpa using Size.mss_base_coordinate_bound hb 2⟩
-  · obtain ⟨u,hu,rfl⟩ := Finset.mem_image.mp hv
-    have hb := (MSS.mem_box_iff j u).mp (Finset.mem_sdiff.mp hu).1
-    refine ⟨?_,?_,1,by decide,?_⟩
-    · have h := hb 0
-      simp [MSS.kernelStep,MSS.marker] at h ⊢
-      omega
-    · have h := hb 1
-      simp [MSS.kernelStep,MSS.marker] at h ⊢
-      omega
-    · have h := hb 2
-      simp [MSS.kernelStep,MSS.marker] at h ⊢
-      omega
+private theorem local_frame (Q s : ℕ) (hs : s < 17) (b : Bool) :
+    localPoint Q s (if b then 2 else 1) ∈ MSS.component Q (if b then 5 else 4) := by
+  have h4 : -4 ≤ (representative s 1).2 ∧ (representative s 1).2 ≤ 4 := by
+    simp [representative]
+    split <;> omega
+  have h5 : -5 ≤ (representative s 2).2 ∧ (representative s 2).2 ≤ 5 := by
+    simp [representative]
+    split <;> omega
+  have hpoints :
+      Rails.point 4 (representative s 1).2 0 ∈ MSS.frame 4 ∧
+      Rails.point (-5) (representative s 2).2 0 ∈ MSS.frame 5 := by
+    constructor <;> apply Finset.mem_sdiff.mpr <;> constructor
+    · apply (MSS.mem_box_iff _ _).mpr
+      intro i; fin_cases i <;> simp [Rails.point] <;> omega
+    · intro h
+      have hh := (MSS.mem_box_iff _ _).mp h 0
+      simp [Rails.point] at hh
+    · apply (MSS.mem_box_iff _ _).mpr
+      intro i; fin_cases i <;> simp [Rails.point] <;> omega
+    · intro h
+      have hh := (MSS.mem_box_iff _ _).mp h 0
+      simp [Rails.point] at hh
+  cases b
+  · apply Finset.mem_union_right
+    refine Finset.mem_image.mpr ⟨_,hpoints.1,?_⟩
+    ext i; fin_cases i <;> simp [localPoint, representative, Rails.point, repHeight, MSS.kernelStep, MSS.marker]
+  · apply Finset.mem_union_right
+    refine Finset.mem_image.mpr ⟨_,hpoints.2,?_⟩
+    ext i; fin_cases i <;> simp [localPoint, representative, Rails.point, repHeight, MSS.kernelStep, MSS.marker]
 
-private theorem frame_anchor (Q j : ℕ) (hj : 0<j) :
-    Rails.point (13*j) 0 (201*Q) ∈ MSS.component Q j := by
-  apply Finset.mem_union_right
-  refine Finset.mem_image.mpr ⟨Pi.single 0 (j:ℤ),MSS.axis_frame_vertex j hj,?_⟩
-  ext i
-  fin_cases i <;> simp [Rails.point,MSS.kernelStep,MSS.marker] <;> ring
+private theorem local_part (Q s : ℕ) (u : Lattice 3) (hs : s < 17) (i : Fin 3)
+    (hi : i = 0 ∨ i = frameKind u) : localPoint Q s i ∈ LatticeGeometry.part Q u := by
+  rcases hi with rfl | rfl
+  · by_cases h : u = 0
+    · simpa [LatticeGeometry.part,h] using local_body Q s 5 hs (Or.inr rfl)
+    · simpa [LatticeGeometry.part,h] using local_body Q s 4 hs (Or.inl rfl)
+  · by_cases h : u = 0
+    · simpa [LatticeGeometry.part,frameKind,h] using local_frame Q s hs true
+    · simpa [LatticeGeometry.part,frameKind,h] using local_frame Q s hs false
+
+-- A cube only needs a local hop to the representative of its own body or frame.
+private theorem part_near (Q : ℕ) (u w : Lattice 3) (hw : w ∈ LatticeGeometry.part Q u) :
+    ∃ i : Fin 3, (i = 0 ∨ i = frameKind u) ∧
+      (w 0-localPoint Q 0 i 0).natAbs≤465 ∧
+      (w 1-localPoint Q 0 i 1).natAbs≤400 ∧
+      (localPoint Q 0 i 2-w 2).natAbs≤401 := by
+  let j := if u=0 then 5 else 4
+  have hw' : w ∈ MSS.component Q j := by
+    by_cases h : u=0 <;> simpa [j,LatticeGeometry.part,h] using hw
+  rcases Finset.mem_union.mp hw' with h | h
+  · have hb := (Finset.mem_sdiff.mp h).1
+    obtain ⟨k,hk⟩ := MSS.baseShape_bounds w hb
+    have hx := hk 0
+    have hy := Size.mss_base_coordinate_bound hb 1
+    have hz := Size.mss_base_coordinate_bound hb 2
+    refine ⟨0,Or.inl rfl,?_,?_,?_⟩
+    · change (w 0-53).natAbs≤465
+      fin_cases k <;> simp [MSS.bodyCenter,MSS.bodyRadius] at hx <;> omega
+    · change (w 1-0).natAbs≤400
+      simpa using hy
+    · simp [localPoint,Rails.point,repHeight]
+      omega
+  · obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp h
+    have hb := (MSS.mem_box_iff _ _).mp (Finset.mem_sdiff.mp hv).1
+    refine ⟨frameKind u,Or.inr rfl,?_,?_,?_⟩
+    all_goals
+      have hx := hb 0
+      have hy := hb 1
+      have hz := hb 2
+      by_cases h : u=0 <;>
+        simp [j,h,frameKind,localPoint,representative,repHeight,MSS.marker,MSS.kernelStep,
+          Rails.point,Pi.add_apply,Pi.smul_apply,zsmul_eq_mul] at hx hy hz ⊢ <;> omega
 
 private def lifted (d : CyclicTileData) : Finset (Lattice 3) :=
   CyclicQuotient.representatives d.1
@@ -146,7 +218,7 @@ private theorem progression (d : CyclicTileData) (U : ℕ) (hU : 0<U) (hQ : 0<d.
       rw [hmod,ZMod.val_natCast,Nat.mod_eq_of_lt hz]
   rwa [he] at hm
 
-theorem connectedAt (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : ℕ)
+theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : ℕ → ℕ) (hW : ∀ s, narrowWidth M s ≤ W s) (U : ℕ)
     (hQ : 0<d.1) (count : ℕ) (hcount : 0<count) (sampleHeight : Fin count → ℕ)
     (hheight : ∀ k, sampleHeight k<2*d.1)
     (hsample : ∀ k, Rails.point (-(d.2.headD ((0,0),0)).1.1)
@@ -154,115 +226,163 @@ theorem connectedAt (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : ℕ)
     (hgap : ∀ k l, l.val=k.val+1 → ((sampleHeight l:ℤ)-sampleHeight k).natAbs≤U)
     (hnear : ∀ z<2*d.1, ∃ k, ((sampleHeight k:ℤ)-z).natAbs≤U)
     (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
-    FaceConnected (SlotAssembly.assemble (integerTile d) (slotsAt M H) (railHeight U)) := by
+    FaceConnected (SlotAssembly.assemble (integerTile d) (slotsWith W H) (railHeight U)) := by
   let E := integerTile d
   let head := d.2.headD ((0,0),0)
-  have anchor (k : Fin count) :
-      ∃ v∈E, (v 0+201*head.1.1).natAbs≤65 ∧ v 1= -201*head.1.2 ∧
-        v 2=201*(sampleHeight k:ℤ) := by
-    by_cases hlo : sampleHeight k<d.1
-    · let u := Rails.point (-head.1.1) (-head.1.2) (sampleHeight k%d.1:ℕ)
-      refine ⟨LatticeGeometry.scaleHom u,(integer_mem d hQ _).mpr ?_,?_⟩
-      · exact (LatticeGeometry.mem_assembled _ _ _).mpr
-          ⟨u,hsample k,0,LatticeGeometry.zero_mem_part _ _,by simp⟩
-      · change (201*(-head.1.1)+201*head.1.1).natAbs≤65 ∧
-          201*(-head.1.2)= -201*head.1.2 ∧ 201*((sampleHeight k%d.1:ℕ):ℤ)=_
-        rw [Nat.mod_eq_of_lt hlo]
-        constructor
-        · rw [show 201*(-head.1.1)+201*head.1.1=0 by ring]
-          decide
-        · constructor <;> ring
-    · let u := Rails.point (-head.1.1) (-head.1.2) (sampleHeight k%d.1:ℕ)
-      let j : ℕ := if u=0 then 5 else 4
-      have hj : 0<j ∧ j≤5 := by dsimp [j]; split <;> decide
-      let v := Rails.point (13*(j:ℤ)) 0 (201*(d.1:ℤ))
-      have hv : v∈LatticeGeometry.part d.1 u := by
-        have hh := frame_anchor d.1 j hj.1
-        by_cases hu0 : u=0 <;> simpa [LatticeGeometry.part,j,v,hu0] using hh
-      refine ⟨LatticeGeometry.scaleHom u+v,(integer_mem d hQ _).mpr ?_,?_⟩
-      · exact (LatticeGeometry.mem_assembled _ _ _).mpr ⟨u,hsample k,v,hv,rfl⟩
-      · change (201*(-head.1.1)+13*(j:ℤ)+201*head.1.1).natAbs≤65 ∧
-          201*(-head.1.2)+0= -201*head.1.2 ∧
-            201*((sampleHeight k%d.1:ℕ):ℤ)+201*d.1=_
-        have hz : sampleHeight k%d.1+d.1=sampleHeight k := by
-          have hdiv : sampleHeight k/d.1=1 := by
-            apply Nat.div_eq_of_lt_le <;> have := hheight k <;> omega
-          simpa [hdiv] using Nat.mod_add_div (sampleHeight k) d.1
-        have hz' : ((sampleHeight k%d.1:ℕ):ℤ)+d.1=sampleHeight k := by exact_mod_cast hz
-        constructor
-        · rw [show 201*(-head.1.1)+13*(j:ℤ)+201*head.1.1=13*(j:ℤ) by ring,
-            Int.natAbs_mul,Int.natAbs_natCast]
-          change 13*j≤65
-          omega
-        · constructor
-          · ring
-          · linarith only [hz']
-  let a (k : Fin count) : Lattice 3 := (anchor k).choose
-  have ha (k : Fin count) := (anchor k).choose_spec
-  let Rel (u v : Lattice 3) :=
-    u∈E ∧ v∈E ∧ SlotAssembly.Hop (slotsAt M H) (railHeight U) u v
-  have step_to_anchor {u : Lattice 3} (hu : u∈E) (k : Fin count)
-      (hxy : ∃ p : Plane, TestSupportAt M H p ∧
-        (u 0-a k 0-201*p.1).natAbs≤465 ∧ (u 1-a k 1-201*p.2).natAbs≤400)
-      (hz : (a k 2-u 2).natAbs≤railHeight U) : Rel u (a k) := by
-    obtain ⟨p,hp,hx,hy⟩ := hxy
-    obtain ⟨hd,hd'⟩ := difference_slots M H p hp _ _ hx hy
-    have hdx : 201*p.1+(u 0-a k 0-201*p.1)=u 0-a k 0 := by ring
-    have hdy : 201*p.2+(u 1-a k 1-201*p.2)=u 1-a k 1 := by ring
-    rw [hdx,hdy] at hd hd'
-    have ex : -(u 0-a k 0)=a k 0-u 0 := by ring
-    have ey : -(u 1-a k 1)=a k 1-u 1 := by ring
-    rw [ex,ey] at hd'
-    exact ⟨hu,(ha k).1,hz,hd,hd'⟩
+  let Rel (u v : Lattice 3) := u∈E ∧ v∈E ∧ SlotAssembly.Hop (slotsWith W H) (railHeight U) u v
+  let liftedPoint (u : Lattice 3) (s : ℕ) (i : Fin 3) :=
+    LatticeGeometry.scaleHom u + localPoint d.1 s i
+  have inTile {u : Lattice 3} (hu : u ∈ lifted d) {s : ℕ} (hs : s < 17)
+      {i : Fin 3} (hi : i=0 ∨ i=frameKind u) : liftedPoint u s i ∈ E := by
+    apply (integer_mem d hQ _).mpr
+    exact (LatticeGeometry.mem_assembled _ _ _).mpr ⟨u,hu,_,local_part d.1 s u hs i hi,rfl⟩
+  have coords (u : Lattice 3) (s : ℕ) (i : Fin 3) :
+      liftedPoint u s i 0 = 201*u 0+(representative s i).1 ∧
+      liftedPoint u s i 1 = 201*u 1+(representative s i).2 ∧
+      liftedPoint u s i 2 = 201*(u 2+(repHeight i:ℤ)*d.1) := by
+    refine ⟨?_,?_,?_⟩
+    · change 201*u 0+(representative s i).1=_
+      rfl
+    · change 201*u 1+(representative s i).2=_
+      rfl
+    · change 201*u 2+201*(repHeight i:ℤ)*d.1=_
+      ring
+  have w0 : 201*M+400 ≤ W 0 := by simpa [narrowWidth] using hW 0
+  have localHop {u : Lattice 3} (hu : u∈lifted d) {i : Fin 3}
+      (hi : i=0 ∨ i=frameKind u) {s : ℕ} (hs : s<17) :
+      Rel (liftedPoint u s i) (liftedPoint u 0 i) := by
+    refine ⟨inTile hu hs hi,inTile hu (by decide) hi,?_⟩
+    obtain ⟨hx,hy,hz⟩ := coords u s i
+    obtain ⟨hx',hy',hz'⟩ := coords u 0 i
+    obtain ⟨ha,hb,hc⟩ := representative_bounds hs i
+    obtain ⟨ha',hb',hc'⟩ := representative_bounds (by decide : 0<17) i
+    apply stripHop W H U _ _ 0 (by decide)
+    · rw [hx,hx']
+      unfold radius
+      omega
+    · simp only [Nat.cast_zero,zero_mul,add_zero,hy,hy']
+      omega
+    · rw [hz,hz',sub_self,Int.natAbs_zero]
+      exact Nat.zero_le _
+  let source (k : Fin count) := Rails.point (-head.1.1) (-head.1.2) (sampleHeight k%d.1:ℕ)
+  let kind (k : Fin count) := if sampleHeight k<d.1 then 0 else frameKind (source k)
+  have kkind (k : Fin count) : kind k=0 ∨ kind k=frameKind (source k) := by
+    unfold kind
+    split <;> simp
+  have aheight (k : Fin count) :
+      source k 2+(repHeight (kind k):ℤ)*d.1=sampleHeight k := by
+    change ((sampleHeight k%d.1:ℕ):ℤ)+(repHeight (kind k):ℤ)*d.1=sampleHeight k
+    by_cases h : sampleHeight k<d.1
+    · have hk : kind k=0 := if_pos h
+      rw [Nat.mod_eq_of_lt h,hk]
+      simp [repHeight]
+    · have he : sampleHeight k/d.1=1 := by
+        apply Nat.div_eq_of_lt_le <;> have := hheight k <;> omega
+      have hmod : sampleHeight k%d.1+d.1=sampleHeight k := by
+        simpa [he] using Nat.mod_add_div (sampleHeight k) d.1
+      have hcast : ((sampleHeight k%d.1:ℕ):ℤ)+d.1=sampleHeight k := by exact_mod_cast hmod
+      have hh : repHeight (kind k)=1 := by
+        simp only [kind,if_neg h]
+        unfold frameKind
+        split <;> decide
+      simpa only [hh,Nat.cast_one,one_mul] using hcast
+  let a (k : Fin count) := liftedPoint (source k) 0 (kind k)
   have anchor_step (k l : Fin count) (hkl : l.val=k.val+1) : Rel (a k) (a l) := by
-    have hk := ha k
-    have hl := ha l
-    change a k∈E ∧ (a k 0+201*head.1.1).natAbs≤65 ∧ a k 1= -201*head.1.2 ∧
-      a k 2=201*(sampleHeight k:ℤ) at hk
-    change a l∈E ∧ (a l 0+201*head.1.1).natAbs≤65 ∧ a l 1= -201*head.1.2 ∧
-      a l 2=201*(sampleHeight l:ℤ) at hl
-    apply step_to_anchor hk.1 l
-    · refine ⟨(0,0),by simp [TestSupportAt],?_⟩
-      change (a k 0-a l 0-201*0).natAbs≤465 ∧ (a k 1-a l 1-201*0).natAbs≤400
-      exact ⟨by have := hk.2.1; have := hl.2.1; omega,by rw [hk.2.2.1,hl.2.2.1]; omega⟩
-    · rw [hl.2.2.2,hk.2.2.2,←mul_sub,Int.natAbs_mul]
+    refine ⟨inTile (hsample k) (by decide) (kkind k),inTile (hsample l) (by decide) (kkind l),?_⟩
+    obtain ⟨hx,hy,hz⟩ := coords (source k) 0 (kind k)
+    obtain ⟨hx',hy',hz'⟩ := coords (source l) 0 (kind l)
+    obtain ⟨ha,hb,hc⟩ := representative_bounds (by decide : 0<17) (kind k)
+    obtain ⟨ha',hb',hc'⟩ := representative_bounds (by decide : 0<17) (kind l)
+    apply stripHop W H U _ _ 0 (by decide)
+    · change (liftedPoint (source k) 0 (kind k) 0-liftedPoint (source l) 0 (kind l) 0).natAbs≤_
+      rw [hx,hx']
+      simp [source,Rails.point,radius]
+      omega
+    · change (liftedPoint (source k) 0 (kind k) 1-liftedPoint (source l) 0 (kind l) 1+
+          (0:ℤ)*_).natAbs≤_
+      simp only [hy,hy',representative_zero_y,Nat.cast_zero,zero_mul,add_zero]
+      change (201*(-head.1.2)-201*(-head.1.2)).natAbs≤_
+      simp
+    · change (liftedPoint (source l) 0 (kind l) 2-liftedPoint (source k) 0 (kind k) 2).natAbs≤_
+      rw [hz,hz',aheight,aheight,←mul_sub,Int.natAbs_mul]
       exact (Nat.mul_le_mul_left 201 (hgap k l hkl)).trans (by simp [railHeight])
-  have attach {v : Lattice 3} (hv : v∈E) : ∃ k, Rel v (a k) := by
+  have attach {v : Lattice 3} (hv : v∈E) : ∃ k, Relation.ReflTransGen Rel v (a k) := by
     obtain ⟨u,hu,w,hw,rfl⟩ := (LatticeGeometry.mem_assembled _ _ _).mp ((integer_mem d hQ v).mp hv)
     obtain ⟨f,hf,hx,hy,hz,hz'⟩ := lifted_coords d hQ hu
-    let j : ℕ := if u=0 then 5 else 4
-    have hw' : w∈MSS.component d.1 j := by
-      by_cases hu0 : u=0 <;> simpa [LatticeGeometry.part,j,hu0] using hw
-    have hj : j≤5 := by dsimp [j]; split <;> decide
-    obtain ⟨h0,h1,b,hb,h2⟩ := component_coords d.1 j hj hw'
-    let z : ℕ := (u 2).toNat+b*d.1
-    have hzcast : (z:ℤ)=u 2+(b:ℤ)*d.1 := by simp [z,Int.toNat_of_nonneg hz]
+    obtain ⟨i,hi,hwx,hwy,hwz⟩ := part_near d.1 u w hw
+    let z : ℕ := (u 2).toNat+(repHeight i)*d.1
+    have hzcast : (z:ℤ)=u 2+(repHeight i:ℤ)*d.1 := by simp [z,Int.toNat_of_nonneg hz]
     have hzlt : z<2*d.1 := by
-      have hb' : b=0 ∨ b=1 := by omega
-      rcases hb' with rfl|rfl <;> simp [z] <;> omega
+      have hi' : repHeight i=0 ∨ repHeight i=1 := by unfold repHeight; split <;> simp
+      rcases hi' with e|e <;> simp [z,e] <;> omega
     obtain ⟨k,hkz⟩ := hnear z hzlt
-    have hk := ha k
-    change a k∈E ∧ (a k 0+201*head.1.1).natAbs≤65 ∧ a k 1= -201*head.1.2 ∧
-      a k 2=201*(sampleHeight k:ℤ) at hk
-    refine ⟨k,step_to_anchor hv k ?_ ?_⟩
-    · refine ⟨f.1,hsup f hf,?_⟩
-      change (201*u 0+w 0-a k 0-201*f.1.1).natAbs≤465 ∧
-        (201*u 1+w 1-a k 1-201*f.1.2).natAbs≤400
-      change u 0=f.1.1-head.1.1 at hx
-      change u 1=f.1.2-head.1.2 at hy
-      rw [hx,hy,hk.2.2.1]
-      exact ⟨by have := hk.2.1; omega,by omega⟩
-    · change (a k 2-(201*u 2+w 2)).natAbs≤railHeight U
-      rw [hk.2.2.2,show 201*(sampleHeight k:ℤ)-(201*u 2+w 2)=
-        201*((sampleHeight k:ℤ)-z)+(201*(b:ℤ)*d.1-w 2) by rw [hzcast]; ring]
-      apply (Int.natAbs_add_le _ _).trans
-      rw [Int.natAbs_mul,show 201*(b:ℤ)*d.1-w 2=-(w 2-201*(b:ℤ)*d.1) by ring,Int.natAbs_neg]
-      rw [show (201:ℤ).natAbs=201 by decide]
-      have hm := Nat.mul_le_mul_left 201 hkz
-      change 201*((sampleHeight k:ℤ)-(z:ℤ)).natAbs≤201*U at hm
-      unfold railHeight
-      omega
-  apply SlotAssembly.connected _ (validAt M H) E (railHeight U) (pathAt M H)
+    obtain ⟨s,hs,hxbound,hline⟩ : ∃ s<17, f.1.1.natAbs≤H s ∧
+        (if s=0 then f.1.2.natAbs≤M else f.1.2=-(s:ℤ)*f.1.1) := by
+      rcases hsup f hf with ⟨hx,hy⟩ | ⟨s,hs,hx,hy⟩
+      · exact ⟨0,by decide,hx,by simpa using hy⟩
+      · refine ⟨s,hs,hx,?_⟩
+        split
+        · subst s
+          simp [hy]
+        · exact hy
+    have local0 : Rel (LatticeGeometry.scaleHom u+w) (liftedPoint u 0 i) := by
+      refine ⟨hv,inTile hu (by decide) hi,?_⟩
+      apply stripHop W H U _ _ 0 (by decide)
+      · change (_ + w 0-(_ + localPoint d.1 0 i 0)).natAbs≤_
+        rw [add_sub_add_left_eq_sub]
+        unfold radius
+        omega
+      · change (_ + w 1-(_ + localPoint d.1 0 i 1)+(0:ℤ)*_).natAbs≤_
+        rw [zero_mul,add_zero,add_sub_add_left_eq_sub]
+        omega
+      · change (_ + localPoint d.1 0 i 2-(_ + w 2)).natAbs≤_
+        rw [add_sub_add_left_eq_sub]
+        unfold railHeight
+        omega
+    have main : Rel (liftedPoint u s i) (liftedPoint (source k) s (kind k)) := by
+      refine ⟨inTile hu hs hi,inTile (hsample k) hs (kkind k),?_⟩
+      obtain ⟨hx1,hy1,hz1⟩ := coords u s i
+      obtain ⟨hx2,hy2,hz2⟩ := coords (source k) s (kind k)
+      have xdiff : liftedPoint u s i 0-liftedPoint (source k) s (kind k) 0 =
+          201*f.1.1+((representative s i).1-(representative s (kind k)).1) := by
+        rw [hx1,hx2,hx]
+        simp [source,head,Rails.point]
+        <;> ring
+      have ydiff : liftedPoint u s i 1-liftedPoint (source k) s (kind k) 1 =
+          201*f.1.2+((representative s i).2-(representative s (kind k)).2) := by
+        rw [hy1,hy2,hy]
+        simp [source,head,Rails.point]
+        <;> ring
+      have hnormal := representative_transverse hs i (kind k)
+      apply stripHop W H U _ _ s hs
+      · rw [xdiff]
+        obtain ⟨h1,h2,_⟩ := representative_bounds hs i
+        obtain ⟨h3,h4,_⟩ := representative_bounds hs (kind k)
+        apply (Int.natAbs_add_le _ _).trans
+        rw [Int.natAbs_mul]
+        change 201*f.1.1.natAbs+_≤_
+        unfold radius
+        omega
+      · rw [xdiff,ydiff]
+        by_cases he : s=0
+        · subst s
+          have hy0 : f.1.2.natAbs ≤ M := by simpa using hline
+          simp only [Nat.cast_zero,zero_mul,add_zero,representative_zero_y,sub_self,Int.natAbs_mul]
+          change 201*f.1.2.natAbs≤_
+          exact (Nat.mul_le_mul_left _ hy0).trans ((Nat.le_add_right _ _).trans w0)
+        · simp only [ite_eq_right he] at hline hnormal
+          rw [hline]
+          convert hnormal.trans (show max s (3*s-9) ≤ W s by simpa [narrowWidth,he] using hW s) using 1
+          congr 1
+          ring
+      · rw [hz2,aheight,hz1,←hzcast,←mul_sub,Int.natAbs_mul]
+        exact (Nat.mul_le_mul_left 201 hkz).trans (by simp [railHeight])
+    have hop := localHop hu hi hs
+    exact ⟨k,(((Relation.ReflTransGen.single local0).tail
+      ⟨hop.2.1,hop.1,hop.2.2.symm⟩).tail main).tail
+      (localHop (hsample k) (kkind k) hs)⟩
+  apply SlotAssembly.connected _ (validWith W H) E (railHeight U)
+    (pathWith W H (fun s => (le_narrowWidth M s).trans (hW s)))
   change ∀ u∈E, ∀ v∈E, Relation.ReflTransGen Rel u v
   intro u hu v hv
   have hSym : Symmetric Rel := fun _ _ h => ⟨h.2.1,h.1,h.2.2.symm⟩
@@ -281,9 +401,20 @@ theorem connectedAt (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : ℕ)
         exact (ih _ h' k' rfl).tail (anchor_step k' k (by dsimp [k']; omega))
   obtain ⟨k,hk⟩ := attach hu
   obtain ⟨l,hl⟩ := attach hv
-  exact (Relation.ReflTransGen.single hk).trans
-    ((rev (chain k)).trans ((chain l).trans (Relation.ReflTransGen.single (hSym hl))))
+  exact hk.trans ((rev (chain k)).trans ((chain l).trans (rev hl)))
 
+
+theorem connectedAt (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : ℕ)
+    (hQ : 0<d.1) (count : ℕ) (hcount : 0<count) (sampleHeight : Fin count → ℕ)
+    (hheight : ∀ k, sampleHeight k<2*d.1)
+    (hsample : ∀ k, Rails.point (-(d.2.headD ((0,0),0)).1.1)
+        (-(d.2.headD ((0,0),0)).1.2) (sampleHeight k%d.1:ℕ)∈lifted d)
+    (hgap : ∀ k l, l.val=k.val+1 → ((sampleHeight l:ℤ)-sampleHeight k).natAbs≤U)
+    (hnear : ∀ z<2*d.1, ∃ k, ((sampleHeight k:ℤ)-z).natAbs≤U)
+    (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
+    FaceConnected (SlotAssembly.assemble (integerTile d) (slotsAt M H) (railHeight U)) :=
+  connectedAtWith d M H (widthAt M) (narrowWidth_le M) U hQ count hcount sampleHeight
+    hheight hsample hgap hnear hsup
 
 theorem connected (d : CyclicTileData) (H U : ℕ) (hU : 0<U) (hQ : 0<d.1)
     (hdvd : U∣d.1) (hc : HasColumn d U)

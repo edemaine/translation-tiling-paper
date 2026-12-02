@@ -293,7 +293,7 @@ theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
     let X := slotStackTestCap P (K :: Fs).length
     let U := guardedAssemblyBySlope (((order s.layout,P,X),s.period,H),K :: Fs)
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCap 35 (fun j => H.getD j 0) s.period (order s.layout / s.period)
+      U.length ≤ reservedVolumeCapWith (Rails.Strips.narrowWidth 35) (fun j => H.getD j 0) s.period (order s.layout / s.period)
         (reservedPrimeCap X P) := by
   let C := numericCode hn hcap
   let N := order s.layout

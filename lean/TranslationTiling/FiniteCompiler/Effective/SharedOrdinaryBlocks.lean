@@ -23,11 +23,7 @@ theorem sharedDigit_representation (j : SharedLabel i) :
   unfold OrdinaryA OrdinaryB rowA rowB
   by_cases hf : i.val < 18
   · rw [sharedRows_fixed_at hf] at hm ⊢
-    change d ∈ (profile1.row i.val).map Prod.fst at hm
-    obtain ⟨v,hv,rfl⟩ := List.mem_map.mp hm
-    have h := (profile1_valid.2.2.2.2.1 i.val
-      (List.mem_range.mpr (by have hw : profile1.width = 20 := rfl; omega))).2 v hv
-    exact ⟨v.2.1,v.2.2,h⟩
+    exact sharedArithmeticBlocks hf hm
   · let j' := i.val-18
     have hj' : j' < 2*k := by have := sharedRows_length k; dsimp [j']; omega
     have e : 18+j' = i.val := by dsimp [j']; omega

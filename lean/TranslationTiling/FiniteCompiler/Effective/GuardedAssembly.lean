@@ -3,7 +3,7 @@ import TranslationTiling.FiniteCompiler.ReservedStripLift
 
 namespace TranslationTiling.FiniteCompiler.Effective
 
-open Compiler Compiler.Effective Compiler.StripLift
+open Compiler Compiler.Effective Compiler.StripLift Rails.Strips
 
 noncomputable section
 
@@ -21,7 +21,7 @@ private def guardedAssemblyWith (H : ℕ → ℕ) (z : GuardedAssemblyData) : Ti
   let c := reservedPartition (guardedReserveData z)
   let data := (z.1.1.1*c.1, stackCodes (z.1.1.1,c,z.2))
   Rails.SlotAssembly.assemble (integerTile data)
-    (Rails.Strips.slotsAt 35 H) (Rails.Strips.railHeight (3*z.1.2.1+1))
+    (slotsWith (narrowWidth 35) H) (Rails.Strips.railHeight (3*z.1.2.1+1))
 
 def guardedAssembly (z : GuardedAssemblyData) : Tile 3 :=
   guardedAssemblyWith (fun _ => z.1.2.2) z
@@ -42,10 +42,10 @@ theorem guardedAssembly_computable : Computable guardedAssembly := by
       (stackCodes_primrec.comp (by fun_prop))
   have htile := integerTile_primrec.to_comp.comp (hdata.to_comp.comp (Computable.id.pair hc))
   have hrest : Primrec (fun z : GuardedAssemblyData =>
-      (Rails.Strips.slotsAt 35 (fun _ => z.1.2.2), Rails.Strips.railHeight (3*z.1.2.1+1))) := by
+      (slotsWith (narrowWidth 35) (fun _ => z.1.2.2), Rails.Strips.railHeight (3*z.1.2.1+1))) := by
     unfold Rails.Strips.railHeight
     have hh : Primrec (fun z : GuardedAssemblyData => ((35 : ℕ),z.1.2.2)) := by fun_prop
-    exact (Rails.Strips.uniformSlots_primrec.comp hh).pair (by fun_prop)
+    exact (narrowUniformSlots_primrec.comp hh).pair (by fun_prop)
   exact (Rails.SlotAssembly.assemble_computable.comp (htile.pair hrest.to_comp)).of_eq (fun _ => rfl)
 
 theorem guardedAssemblyBySlope_computable : Computable guardedAssemblyBySlope := by
@@ -57,10 +57,10 @@ theorem guardedAssemblyBySlope_computable : Computable guardedAssemblyBySlope :=
       (stackCodes_primrec.comp (by fun_prop))
   have htile := integerTile_primrec.to_comp.comp (hdata.to_comp.comp (Computable.id.pair hc))
   have hrest : Primrec (fun z : GuardedAssemblyBySlopeData =>
-      (Rails.Strips.slotsAt 35 (fun s => z.1.2.2.getD s 0), Rails.Strips.railHeight (3*z.1.2.1+1))) := by
+      (slotsWith (narrowWidth 35) (fun s => z.1.2.2.getD s 0), Rails.Strips.railHeight (3*z.1.2.1+1))) := by
     unfold Rails.Strips.railHeight
     have hh : Primrec (fun z : GuardedAssemblyBySlopeData => ((35 : ℕ),z.1.2.2)) := by fun_prop
-    exact (Rails.Strips.listSlots_primrec.comp hh).pair (by fun_prop)
+    exact (narrowSlots_primrec.comp hh).pair (by fun_prop)
   exact (Rails.SlotAssembly.assemble_computable.comp (htile.pair hrest.to_comp)).of_eq (fun _ => rfl)
 
 private theorem guardedAssemblyWith_facts {N P X R J : ℕ} {H : ℕ → ℕ} {Fs : List CyclicTile}
@@ -77,7 +77,7 @@ private theorem guardedAssemblyWith_facts {N P X R J : ℕ} {H : ℕ → ℕ} {F
       ((∃ B : Set (Plane × ZMod N),
         ∀ i : Fin Fs.length, FiniteCompiler.Tiles (cyclicTileSet N (Fs.getD i.val [])) B) ↔
         TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCap 35 H R J (reservedPrimeCap X P) := by
+      U.length ≤ reservedVolumeCapWith (narrowWidth 35) H R J (reservedPrimeCap X P) := by
   let z : GuardedAssemblyData := (((N,P,X),R,0),Fs)
   let d := guardedReserveData z
   have hl : 5 ≤ Stacking.differenceLog X := by
@@ -101,16 +101,16 @@ private theorem guardedAssemblyWith_facts {N P X R J : ℕ} {H : ℕ → ℕ} {F
   have hbase := stackCodes_nonempty N c Fs hs hc hne
   have hcol : HasForwardColumn data (3*R) :=
     stack_hasForwardColumn N P Fs c hc hcop hN ⟨0,hs⟩ R hR hres hker
-  let slots := Rails.Strips.slotsAt 35 H
+  let slots := slotsWith (narrowWidth 35) H
   let height := Rails.Strips.railHeight (3*R+1)
-  have hU := Rails.SlotAssembly.correct _ (Rails.Strips.validAt 35 H)
+  have hU := Rails.SlotAssembly.correct _ (validWith (narrowWidth 35) H)
     (integerTile data) height
-  refine ⟨Rails.SlotAssembly.nonempty _ (Rails.Strips.validAt 35 H) _ _
+  refine ⟨Rails.SlotAssembly.nonempty _ (validWith (narrowWidth 35) H) _ _
       (integerTile_nonempty data hbase),
-    connected_forward data 35 H (3*R) hpos hnq hcol (stack_support N c Fs _ hstrip), ?_, ?_⟩
+    connected_forwardWith data 35 H (narrowWidth 35) (fun _ => le_rfl) (3*R) hpos hnq hcol (stack_support N c Fs _ hstrip), ?_, ?_⟩
   · exact (stackCodes_correct_coprime N P hN Fs hs c hc hcop).trans
       ((integerTile_correct MSS.rigidity data hpos hbase).trans hU.symm)
-  · exact reservedVolume data hpos 35 H R J c.1 _ hbound
+  · exact reservedVolumeWith data hpos (narrowWidth 35) H R J c.1 _ hbound
       (stack_mass N P hN Fs hs c hc hcop _ hmass)
 
 
@@ -131,7 +131,8 @@ theorem guardedAssembly_facts {N P X R H J : ℕ} {Fs : List CyclicTile}
       U.length ≤ reservedVolumeCap 35 (fun _ => H) R J (reservedCap X P) := by
   obtain ⟨hne,hc,he,hv⟩ := guardedAssemblyWith_facts (H := fun _ => H) hN hP hX hpr hP₁ hP₂
     hR hRN hs hsX hne hmass hstrip hker
-  exact ⟨hne,hc,he,hv.trans (reservedVolumeCap_mono (reservedPrimeCap_le_reservedCap X P))⟩
+  exact ⟨hne,hc,he,hv.trans ((narrowVolumeCap_le 35 _ _ _ _).trans
+    (reservedVolumeCap_mono (reservedPrimeCap_le_reservedCap X P)))⟩
 
 theorem guardedAssemblyBySlope_facts {N P X R J : ℕ} {H : List ℕ} {Fs : List CyclicTile}
     (hN : 0 < N) (hP : 3 < P) (hX : 2313 ≤ X) (hpr : PrimeBound N P)
@@ -147,7 +148,7 @@ theorem guardedAssemblyBySlope_facts {N P X R J : ℕ} {H : List ℕ} {Fs : List
       ((∃ B : Set (Plane × ZMod N),
         ∀ i : Fin Fs.length, FiniteCompiler.Tiles (cyclicTileSet N (Fs.getD i.val [])) B) ↔
         TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCap 35 (fun s => H.getD s 0) R J (reservedPrimeCap X P) := guardedAssemblyWith_facts (H := fun s => H.getD s 0) hN hP hX hpr hP₁ hP₂
+      U.length ≤ reservedVolumeCapWith (narrowWidth 35) (fun s => H.getD s 0) R J (reservedPrimeCap X P) := guardedAssemblyWith_facts (H := fun s => H.getD s 0) hN hP hX hpr hP₁ hP₂
     hR hRN hs hsX hne hmass hstrip hker
 
 end
