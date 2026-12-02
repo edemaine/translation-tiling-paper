@@ -224,11 +224,11 @@ theorem nonempty (E : Tile 3) (B : ℕ) (hne : E≠[]) : assemble E X B≠[] := 
   rw [he] at hv
   exact List.not_mem_nil hv
 
-theorem length_le (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
-    (assemble E X B).length≤E.dedup.length*(216*(4*a+7*(B+2)+1)*(4*a+1)) := by
+theorem length_le_compact (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
+    (assemble E X B).length≤E.dedup.length*(162*(4*a+2*(B+2)+1)*(2*a+1)) := by
   have hm := matching_spec X (required X hX)
   have hs := shapeList_length_le X (B+1) (matching X).1 (matching X).2 hm.1 hm.2.1
-  have ht : (shell X B).length≤216*(4*a+7*(B+2)+1)*(4*a+1) := by
+  have ht : (shell X B).length≤162*(4*a+2*(B+2)+1)*(2*a+1) := by
     apply hs.trans
     unfold lengthX lengthY
     gcongr
@@ -242,6 +242,10 @@ theorem length_le (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
 def Hop (B : ℕ) (u v : Lattice 3) : Prop :=
   (v 2-u 2).natAbs≤B ∧ point (u 0-v 0) (u 1-v 1) 0∈X ∧
     point (v 0-u 0) (v 1-u 1) 0∈X
+
+theorem length_le (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
+    (assemble E X B).length≤E.dedup.length*(216*(4*a+7*(B+2)+1)*(4*a+1)) :=
+  (length_le_compact X hX E B a ha).trans (by gcongr <;> omega)
 
 omit hX in
 theorem Hop.symm {B : ℕ} {u v : Lattice 3} (h : Hop X B u v) : Hop X B v u := by

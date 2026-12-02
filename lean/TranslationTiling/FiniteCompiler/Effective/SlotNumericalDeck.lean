@@ -191,6 +191,19 @@ theorem numericalSlotTests_length (T : LeanWang.TileSet) (N k m w : ℕ) :
   simpa only [Nat.add_zero] using numericalSlotTests_length_of_guards T N k m w 0
     (by simpa only [Nat.add_zero] using numericalGuardMasks_length T N k m w)
 
+theorem numericalSlotTests_length_emptyWord (T : LeanWang.TileSet) (N : ℕ) :
+    (numericalSlotTests T N 0 0 0).length+1 ≤ 2876 := by
+  have ha : arithmeticBaseline.length = 424 := by decide +kernel
+  have hg := (numericalGuardMasks_length_le_raw T N 0 0 0).trans
+    (by simpa using rawGuardedMasks_length_singleton T)
+  have hs := numericalSeedMasks_length N 0 0
+  simp only [numericalSlotTests,numericalArithmeticMasks,List.length_append,List.length_map,ha,
+    show (numericalAnchorMasks N 0 0).length=0 from rfl,
+    show (numericalMarkerMasks N 0 0).length=0 from rfl,
+    show (numericalFallbackMasks N 0 0).length=0 from rfl,
+    show (numericalSlotActivationMasks N 0 0 0).length=0 from rfl]
+  omega
+
 theorem numericalSlotTests_length_small (T : LeanWang.TileSet) (N k : ℕ) (hk : k = 1 ∨ k = 2) :
     (numericalSlotTests T N k 1 1).length+1 ≤ slotDeckCap k 1 (3^k) - 24*3^k := by
   have hD : (slotRadix 1 1)^k = 3^k := rfl
@@ -293,7 +306,7 @@ theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
     let X := slotStackTestCap P (K :: Fs).length
     let U := guardedAssemblyBySlope (((order s.layout,P,X),s.period,H),K :: Fs)
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCapWith (Rails.Strips.narrowWidth 35) (fun j => H.getD j 0) s.period (order s.layout / s.period)
+      U.length ≤ reservedSlotVolumeCap 35 (fun j => H.getD j 0) s.period (order s.layout / s.period)
         (reservedPrimeCap X P) := by
   let C := numericCode hn hcap
   let N := order s.layout

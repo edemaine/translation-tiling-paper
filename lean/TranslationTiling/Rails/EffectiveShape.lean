@@ -28,8 +28,9 @@ set_option maxHeartbeats 2000000
   intro i; fin_cases i <;> simp only [point,Matrix.cons_val_zero,Matrix.cons_val_one,Matrix.cons_val_two] <;> fun_prop
 
 @[fun_prop] theorem rail_primrec : Primrec (fun z : (ℕ×ℕ)×(ℤ×ℤ) => rail z.1.1 z.1.2 z.2.1 z.2.2) := by
-  have hd := intDiv_primrec 7 (by decide)
+  have hd := intDiv_primrec 2 (by decide)
   unfold rail
+  simp only [min_def]
   fun_prop
 
 def smallCode (a : ℕ) (p q : List ℕ) (x y z : ℤ) : ℕ :=
@@ -39,14 +40,15 @@ def smallCode (a : ℕ) (p q : List ℕ) (x y z : ℤ) : ℕ :=
 
 def colorCode (a B : ℕ) (p q : List ℕ) (v : Lattice 3) : ℕ :=
   if v 2=0 then if v 1=0 then 0 else rail a B (v 0) 0
-  else if v 2=7 then rail a B (v 0) 7
+  else if v 2=5 then rail a B (v 0) 5
   else if 4*(a:ℤ)≤v 0 ∧ v 1=2*(a:ℤ) then rail a B (v 0) (v 2)
   else smallCode a p q (v 0) (v 1) (v 2)
 
 @[fun_prop] theorem colorCode_primrec :
     Primrec (fun z : (ℕ×ℕ×List ℕ×List ℕ)×Lattice 3 => colorCode z.1.1 z.1.2.1 z.1.2.2.1 z.1.2.2.2 z.2) := by
   unfold colorCode smallCode rail
-  have hd := intDiv_primrec 7 (by decide)
+  simp only [min_def]
+  have hd := intDiv_primrec 2 (by decide)
   fun_prop
 
 theorem colorCode_eq (a B : ℕ) [NeZero a] [NeZero B] (p q : List ℕ)
@@ -59,9 +61,9 @@ theorem colorCode_eq (a B : ℕ) [NeZero a] [NeZero B] (p q : List ℕ)
   apply piValue
   intro i
   fin_cases i
-  · change Primrec (fun z : ℕ×ℕ => 3*(4*z.1+7*(z.2+1)+1)); fun_prop
-  · change Primrec (fun z : ℕ×ℕ => 3*(4*z.1+1)); fun_prop
-  · exact Primrec.const 24
+  · change Primrec (fun z : ℕ×ℕ => 3*(4*z.1+2*(z.2+1)+1)); fun_prop
+  · change Primrec (fun z : ℕ×ℕ => 3*(2*z.1+1)); fun_prop
+  · exact Primrec.const 18
 
 @[fun_prop] theorem block_primrec : Primrec block := by
   apply piValue
@@ -78,7 +80,7 @@ def slotCode (X : Tile 3) (i : ℕ) : Lattice 3 :=
 theorem slotCode_plane (A i : ℕ) : slotCode (planeList A) i=slot A i := rfl
 
 def residueList (a B : ℕ) : Tile 3 :=
-  (Kim.cube (max (3*lengthX a B) (max (3*lengthY a) 24))).filter (fun r => decide (Rect (scales a B) r))
+  (Kim.cube (max (3*lengthX a B) (max (3*lengthY a) 18))).filter (fun r => decide (Rect (scales a B) r))
 
 @[fun_prop] theorem residueList_primrec : Primrec (fun z : ℕ×ℕ => residueList z.1 z.2) := by
   unfold residueList lengthX lengthY
@@ -134,7 +136,7 @@ theorem shapeList_mem (X : Tile 3) (B : ℕ) [NeZero X.length] [NeZero B] (p q :
 
 theorem shapeList_length_le (X : Tile 3) (B : ℕ) [NeZero X.length] [NeZero B] (p q : List ℕ)
     (hp : TableValid X.length p) (hq : TableValid X.length q) :
-    (shapeList X B p q).length≤216*(lengthX X.length B)*(lengthY X.length) := by
+    (shapeList X B p q).length≤162*(lengthX X.length B)*(lengthY X.length) := by
   have he : (shapeList X B p q).toFinset=shapeFinset X.length B (slotCode X) (tablePermutation X.length p hp) (tablePermutation X.length q hq) := by
     ext v; simp only [List.mem_toFinset,shapeList_mem X B p q hp hq,mem_shapeFinset]
   have hn : (shapeList X B p q).Nodup := List.nodup_dedup _

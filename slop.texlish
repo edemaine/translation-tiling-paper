@@ -3461,21 +3461,38 @@ independent blocks give the union bound with threshold
 $10X^2(\lfloor\lg(2X)\rfloor+1)+P+3$ for $X\geq2313$.
 See \leanfile{Proofs/BlockDifferenceBound.lean}.
 
-We choose the least prime above this threshold. The test parameter $X$
-is at least the square root of the prime cap and counts at most $2313$
-fixed guard-pattern tests, $216$ seed tests, and one kernel test, in
-addition to the arithmetic baseline and the slot-dependent terms.
+A second estimate uses the full paths of unreserved edges for each
+cyclic difference. With $s$ colors, conditional on no retained edge
+in a prefix having the specified color at both ends, the probability
+that the last vertex has that color lies between
+$(s-1)/s^2$ and $1/s$. Each new retained edge multiplies the probability
+of continued avoidance by at most $1-(s-1)/s^3$. Considering cyclic
+differences up to sign halves the number of events in the union bound.
+We choose the least prime that passes either estimate and exceeds the
+prime cap. See \leanfile{Proofs/PathDifferenceBound.lean}.
+
+The test parameter $X$ is at least the square root of the prime cap.
+The deck includes at most $2313$ fixed guard-pattern tests, $90$ seed
+tests, and one kernel test, in addition to the arithmetic baseline
+and the slot-dependent terms.
 
 Short local hops connect the cubes in each piece of the lattice lift
 to a representative. This lets us attach the representatives to the
 rail using half-width $\max\{s,3s-9\}$ for a strip of slope $-s$,
-where $s>0$.
+where $s>0$. A long hop has horizontal displacement $201x+d$ with
+$|d|\leq3$, so the strips need their full width in only seven residue
+classes of columns modulo $201$. A staircase connects the other
+columns, and a central rectangle provides the short local hops.
+Before dilation, the rail at the edge of the box uses six layers,
+two columns per vertical slot, and width $2a+1$ for $a$ planar slots.
+See \leanfile{Rails/CompactStrips.lean} and
+\leanfile{Rails/Partition.lean}.
 We also choose the primes for the fixed arithmetic rows to reduce the
 cyclic order.
 
-A one-tile alphabet needs zero digits in the same construction. Its
-stacking prime is at most $1{,}190{,}369{,}951$, giving at most
-$2^{2045}$ unit cubes.
+A one-tile alphabet needs zero digits in the same construction.
+It needs at most $2876$ tests, and its stacking prime is at most
+$690{,}000{,}011$, giving at most $2^{2039}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3534,7 +3551,7 @@ $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{2045}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{2039}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

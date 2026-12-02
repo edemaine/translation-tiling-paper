@@ -219,6 +219,19 @@ theorem rawGuardedMasks_length_small (T : LeanWang.TileSet) {D : ℕ}
   · exact (Nat.add_le_add_right hb _).trans (by decide +kernel)
   · exact (Nat.add_le_add_right hb _).trans (by decide +kernel)
 
+theorem rawGuardedMasks_length_singleton (T : LeanWang.TileSet) :
+    (rawGuardedMasks T 1).length ≤ 2313+48 := by
+  let accept (j a b : ℕ) := decide (j ≠ 0 ∨ a ≠ b)
+  have hb := rawGuardedMasks_length_of T 1 accept (by
+    intro j a b h
+    simp only [accept,decide_eq_true_eq]
+    by_contra! h'
+    rcases h' with ⟨rfl,rfl⟩
+    exact h (by simp [rawBadQuery]))
+  rw [queryGuardBudget_eq] at hb
+  simp only [Fin.sum_univ_three] at hb
+  exact hb.trans (by decide +kernel)
+
 /-- With four input tiles, the five unused words and word zero all decode to
 the first tile. Their thirty off-diagonal pairs also pass every equality test. -/
 theorem rawGuardedMasks_length_four (T : LeanWang.TileSet) (hn : T.length = 4) :

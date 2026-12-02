@@ -12,7 +12,7 @@ variable (a B : ℕ) [NeZero a] [NeZero B]
 def Used (i : ℕ) : Prop := i<a ∨ ∃ k, 0<k ∧ k<B ∧ i=a+k
 
 def root (B i : ℕ) : Lattice 3 :=
-  if i<a then point i i 2 else point (4*a+7*(i-a)+6) (2*a) 0
+  if i<a then point i i 2 else point (4*a+2*(i-a)+1) (2*a) 0
 
 theorem root_mem (p q : Equiv.Perm (Fin a)) (i : ℕ) (hi : Used a B i) :
     Fiber a B p q i (root a B i) := by
@@ -29,7 +29,7 @@ theorem root_mem (p q : Equiv.Perm (Fin a)) (i : ℕ) (hi : Used a B i) :
   · have hna : ¬a+k<a := by omega
     simp only [root,if_neg hna,Nat.add_sub_cancel_left]
     apply (positive_point_iff a B p q k hk hkb _ _ _).mpr
-    refine ⟨by simp [box_point,lengthX,lengthY]; omega,?_,?_,?_⟩ <;> omega
+    refine ⟨by simp [box_point,lengthX,lengthY]; omega,?_,?_,?_⟩ <;> norm_num <;> omega
 
 def At (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) (i : ℕ) (v : Lattice 3) : Prop :=
   (∃ r, MicroFiber a B p q i r ∧ v=gridMap (scales a B) (X i)+r) ∨

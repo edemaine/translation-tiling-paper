@@ -17,19 +17,14 @@ def TestSupportAt (M : ℕ) (H : ℕ → ℕ) (p : Plane) : Prop :=
   (p.1.natAbs≤H 0 ∧ p.2.natAbs≤M) ∨
     ∃ s : ℕ, s<17 ∧ p.1.natAbs≤H s ∧ p.2=-(s:ℤ)*p.1
 
-private theorem stripHop (W H : ℕ → ℕ) (U : ℕ) (u v : Lattice 3) (s : ℕ)
-    (hs : s < 17) (hx : (u 0-v 0).natAbs ≤ radius (H s))
-    (hy : (u 1-v 1+(s:ℤ)*(u 0-v 0)).natAbs ≤ W s)
-    (hz : (v 2-u 2).natAbs ≤ railHeight U) :
-    SlotAssembly.Hop (slotsWith W H) (railHeight U) u v := by
-  refine ⟨hz,(mem_slotsWith W H _).mpr ⟨s,hs,rfl,hx,hy⟩,?_⟩
-  apply (mem_slotsWith W H _).mpr
-  refine ⟨s,hs,rfl,?_,?_⟩
-  · change (v 0-u 0).natAbs ≤ _
-    rwa [show v 0-u 0=-(u 0-v 0) by ring,Int.natAbs_neg]
-  · change (v 1-u 1+(s:ℤ)*(v 0-u 0)).natAbs ≤ _
-    rwa [show v 1-u 1+(s:ℤ)*(v 0-u 0)=-(u 1-v 1+(s:ℤ)*(u 0-v 0)) by ring,
-      Int.natAbs_neg]
+private theorem localHopFrom {X : Tile 3}
+    (hlocal : ∀ x y : ℤ, x.natAbs≤465 → y.natAbs≤400 → Rails.point x y 0∈X)
+    (B : ℕ) (u v : Lattice 3) (hx : (u 0-v 0).natAbs≤465)
+    (hy : (u 1-v 1).natAbs≤400) (hz : (v 2-u 2).natAbs≤B) :
+    SlotAssembly.Hop X B u v := by
+  refine ⟨hz,hlocal _ _ hx hy,hlocal _ _ ?_ ?_⟩
+  · rwa [show v 0-u 0=-(u 0-v 0) by ring,Int.natAbs_neg]
+  · rwa [show v 1-u 1=-(u 1-v 1) by ring,Int.natAbs_neg]
 
 -- The main body and the two possible frames admit representatives whose
 -- transverse coordinates agree for small slopes and differ by at most 3s-9.
@@ -218,7 +213,13 @@ private theorem progression (d : CyclicTileData) (U : ℕ) (hU : 0<U) (hQ : 0<d.
       rw [hmod,ZMod.val_natCast,Nat.mod_eq_of_lt hz]
   rwa [he] at hm
 
-theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : ℕ → ℕ) (hW : ∀ s, narrowWidth M s ≤ W s) (U : ℕ)
+theorem connectedAtUsing (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ)
+    (X : Tile 3) [NeZero X.length] (hX : SlotAssembly.Valid X)
+    (hpath : ∀ v∈X, FacePath {v | v∈X} v 0)
+    (hlocal : ∀ x y : ℤ, x.natAbs≤465 → y.natAbs≤400 → Rails.point x y 0∈X)
+    (hlong : ∀ s<17, ∀ x y : ℤ, x.natAbs≤radius (H s) →
+      (y+(s:ℤ)*x).natAbs≤narrowWidth M s →
+      (∃ k c : ℤ, c.natAbs≤3 ∧ x=201*k+c) → Rails.point x y 0∈X) (U : ℕ)
     (hQ : 0<d.1) (count : ℕ) (hcount : 0<count) (sampleHeight : Fin count → ℕ)
     (hheight : ∀ k, sampleHeight k<2*d.1)
     (hsample : ∀ k, Rails.point (-(d.2.headD ((0,0),0)).1.1)
@@ -226,10 +227,10 @@ theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : �
     (hgap : ∀ k l, l.val=k.val+1 → ((sampleHeight l:ℤ)-sampleHeight k).natAbs≤U)
     (hnear : ∀ z<2*d.1, ∃ k, ((sampleHeight k:ℤ)-z).natAbs≤U)
     (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
-    FaceConnected (SlotAssembly.assemble (integerTile d) (slotsWith W H) (railHeight U)) := by
+    FaceConnected (SlotAssembly.assemble (integerTile d) X (railHeight U)) := by
   let E := integerTile d
   let head := d.2.headD ((0,0),0)
-  let Rel (u v : Lattice 3) := u∈E ∧ v∈E ∧ SlotAssembly.Hop (slotsWith W H) (railHeight U) u v
+  let Rel (u v : Lattice 3) := u∈E ∧ v∈E ∧ SlotAssembly.Hop X (railHeight U) u v
   let liftedPoint (u : Lattice 3) (s : ℕ) (i : Fin 3) :=
     LatticeGeometry.scaleHom u + localPoint d.1 s i
   have inTile {u : Lattice 3} (hu : u ∈ lifted d) {s : ℕ} (hs : s < 17)
@@ -247,7 +248,6 @@ theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : �
       rfl
     · change 201*u 2+201*(repHeight i:ℤ)*d.1=_
       ring
-  have w0 : 201*M+400 ≤ W 0 := by simpa [narrowWidth] using hW 0
   have localHop {u : Lattice 3} (hu : u∈lifted d) {i : Fin 3}
       (hi : i=0 ∨ i=frameKind u) {s : ℕ} (hs : s<17) :
       Rel (liftedPoint u s i) (liftedPoint u 0 i) := by
@@ -256,11 +256,10 @@ theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : �
     obtain ⟨hx',hy',hz'⟩ := coords u 0 i
     obtain ⟨ha,hb,hc⟩ := representative_bounds hs i
     obtain ⟨ha',hb',hc'⟩ := representative_bounds (by decide : 0<17) i
-    apply stripHop W H U _ _ 0 (by decide)
+    apply localHopFrom hlocal (railHeight U)
     · rw [hx,hx']
-      unfold radius
       omega
-    · simp only [Nat.cast_zero,zero_mul,add_zero,hy,hy']
+    · rw [hy,hy']
       omega
     · rw [hz,hz',sub_self,Int.natAbs_zero]
       exact Nat.zero_le _
@@ -293,14 +292,13 @@ theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : �
     obtain ⟨hx',hy',hz'⟩ := coords (source l) 0 (kind l)
     obtain ⟨ha,hb,hc⟩ := representative_bounds (by decide : 0<17) (kind k)
     obtain ⟨ha',hb',hc'⟩ := representative_bounds (by decide : 0<17) (kind l)
-    apply stripHop W H U _ _ 0 (by decide)
+    apply localHopFrom hlocal (railHeight U)
     · change (liftedPoint (source k) 0 (kind k) 0-liftedPoint (source l) 0 (kind l) 0).natAbs≤_
       rw [hx,hx']
-      simp [source,Rails.point,radius]
+      simp [source,Rails.point]
       omega
-    · change (liftedPoint (source k) 0 (kind k) 1-liftedPoint (source l) 0 (kind l) 1+
-          (0:ℤ)*_).natAbs≤_
-      simp only [hy,hy',representative_zero_y,Nat.cast_zero,zero_mul,add_zero]
+    · change (liftedPoint (source k) 0 (kind k) 1-liftedPoint (source l) 0 (kind l) 1).natAbs≤_
+      simp only [hy,hy',representative_zero_y,add_zero]
       change (201*(-head.1.2)-201*(-head.1.2)).natAbs≤_
       simp
     · change (liftedPoint (source l) 0 (kind l) 2-liftedPoint (source k) 0 (kind k) 2).natAbs≤_
@@ -327,13 +325,12 @@ theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : �
         · exact hy
     have local0 : Rel (LatticeGeometry.scaleHom u+w) (liftedPoint u 0 i) := by
       refine ⟨hv,inTile hu (by decide) hi,?_⟩
-      apply stripHop W H U _ _ 0 (by decide)
+      apply localHopFrom hlocal (railHeight U)
       · change (_ + w 0-(_ + localPoint d.1 0 i 0)).natAbs≤_
         rw [add_sub_add_left_eq_sub]
-        unfold radius
         omega
-      · change (_ + w 1-(_ + localPoint d.1 0 i 1)+(0:ℤ)*_).natAbs≤_
-        rw [zero_mul,add_zero,add_sub_add_left_eq_sub]
+      · change (_ + w 1-(_ + localPoint d.1 0 i 1)).natAbs≤_
+        rw [add_sub_add_left_eq_sub]
         omega
       · change (_ + localPoint d.1 0 i 2-(_ + w 2)).natAbs≤_
         rw [add_sub_add_left_eq_sub]
@@ -354,8 +351,15 @@ theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : �
         simp [source,head,Rails.point]
         <;> ring
       have hnormal := representative_transverse hs i (kind k)
-      apply stripHop W H U _ _ s hs
-      · rw [xdiff]
+      have hm : ∃ j c : ℤ, c.natAbs≤3 ∧
+          liftedPoint u s i 0-liftedPoint (source k) s (kind k) 0=201*j+c := by
+        rw [xdiff]
+        exact ⟨f.1.1,_,by
+          obtain ⟨h1,h2,_⟩ := representative_bounds hs i
+          obtain ⟨h3,h4,_⟩ := representative_bounds hs (kind k)
+          omega,rfl⟩
+      have hx : (liftedPoint u s i 0-liftedPoint (source k) s (kind k) 0).natAbs≤radius (H s) := by
+        rw [xdiff]
         obtain ⟨h1,h2,_⟩ := representative_bounds hs i
         obtain ⟨h3,h4,_⟩ := representative_bounds hs (kind k)
         apply (Int.natAbs_add_le _ _).trans
@@ -363,26 +367,36 @@ theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : �
         change 201*f.1.1.natAbs+_≤_
         unfold radius
         omega
-      · rw [xdiff,ydiff]
+      have hy : (liftedPoint u s i 1-liftedPoint (source k) s (kind k) 1+
+          (s:ℤ)*(liftedPoint u s i 0-liftedPoint (source k) s (kind k) 0)).natAbs≤narrowWidth M s := by
+        rw [xdiff,ydiff]
         by_cases he : s=0
         · subst s
           have hy0 : f.1.2.natAbs ≤ M := by simpa using hline
           simp only [Nat.cast_zero,zero_mul,add_zero,representative_zero_y,sub_self,Int.natAbs_mul]
           change 201*f.1.2.natAbs≤_
-          exact (Nat.mul_le_mul_left _ hy0).trans ((Nat.le_add_right _ _).trans w0)
+          exact (Nat.mul_le_mul_left _ hy0).trans (by simp [narrowWidth])
         · simp only [ite_eq_right he] at hline hnormal
           rw [hline]
-          convert hnormal.trans (show max s (3*s-9) ≤ W s by simpa [narrowWidth,he] using hW s) using 1
+          rw [narrowWidth,if_neg he]
+          convert hnormal using 1
           congr 1
           ring
+      refine ⟨?_,hlong s hs _ _ hx hy hm,hlong s hs _ _ ?_ ?_ ?_⟩
       · rw [hz2,aheight,hz1,←hzcast,←mul_sub,Int.natAbs_mul]
         exact (Nat.mul_le_mul_left 201 hkz).trans (by simp [railHeight])
+      · rw [←Int.natAbs_neg]
+        convert hx using 2 <;> ring
+      · rw [←Int.natAbs_neg]
+        convert hy using 2 <;> ring
+      · rcases hm with ⟨a,c,hc,he⟩
+        refine ⟨-a,-c,by simpa using hc,?_⟩
+        linarith
     have hop := localHop hu hi hs
     exact ⟨k,(((Relation.ReflTransGen.single local0).tail
       ⟨hop.2.1,hop.1,hop.2.2.symm⟩).tail main).tail
       (localHop (hsample k) (kkind k) hs)⟩
-  apply SlotAssembly.connected _ (validWith W H) E (railHeight U)
-    (pathWith W H (fun s => (le_narrowWidth M s).trans (hW s)))
+  apply SlotAssembly.connected X hX E (railHeight U) hpath
   change ∀ u∈E, ∀ v∈E, Relation.ReflTransGen Rel u v
   intro u hu v hv
   have hSym : Symmetric Rel := fun _ _ h => ⟨h.2.1,h.1,h.2.2.symm⟩
@@ -402,6 +416,31 @@ theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : �
   obtain ⟨k,hk⟩ := attach hu
   obtain ⟨l,hl⟩ := attach hv
   exact hk.trans ((rev (chain k)).trans ((chain l).trans (rev hl)))
+
+
+theorem connectedAtWith (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (W : ℕ → ℕ) (hW : ∀ s, narrowWidth M s ≤ W s) (U : ℕ)
+    (hQ : 0<d.1) (count : ℕ) (hcount : 0<count) (sampleHeight : Fin count → ℕ)
+    (hheight : ∀ k, sampleHeight k<2*d.1)
+    (hsample : ∀ k, Rails.point (-(d.2.headD ((0,0),0)).1.1)
+        (-(d.2.headD ((0,0),0)).1.2) (sampleHeight k%d.1:ℕ)∈lifted d)
+    (hgap : ∀ k l, l.val=k.val+1 → ((sampleHeight l:ℤ)-sampleHeight k).natAbs≤U)
+    (hnear : ∀ z<2*d.1, ∃ k, ((sampleHeight k:ℤ)-z).natAbs≤U)
+    (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
+    FaceConnected (SlotAssembly.assemble (integerTile d) (slotsWith W H) (railHeight U)) := by
+  apply connectedAtUsing d M H (slotsWith W H) (validWith W H)
+    (pathWith W H (fun s => (le_narrowWidth M s).trans (hW s))) _ _ U hQ count hcount
+    sampleHeight hheight hsample hgap hnear hsup
+  · intro x y hx hy
+    apply (mem_slotsWith W H _).mpr
+    refine ⟨0,by decide,rfl,?_,?_⟩
+    · change x.natAbs ≤ radius (H 0)
+      exact hx.trans (by unfold radius; omega)
+    · have hw : 201*M+400≤W 0 := by simpa [narrowWidth] using hW 0
+      change (y+(0:ℤ)*x).natAbs ≤ W 0
+      simp only [zero_mul,add_zero]
+      exact hy.trans ((show 400≤201*M+400 by omega).trans hw)
+  · intro s hs x y hx hy _
+    exact (mem_slotsWith W H _).mpr ⟨s,hs,rfl,hx,hy.trans (hW s)⟩
 
 
 theorem connectedAt (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : ℕ)

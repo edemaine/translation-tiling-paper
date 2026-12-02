@@ -26,7 +26,7 @@ private theorem shell_by_plane (A B : ℕ) :
   have hm := FourLayer.matching_spec (Rails.planeList A) (Rails.planeList_required A)
   apply (Rails.shapeList_length_le _ _ _ _ hm.1 hm.2.1).trans
   unfold Rails.lengthX Rails.lengthY
-  gcongr
+  gcongr <;> omega
 
 theorem connected_length (U : Tile 3) (H Q : ℕ) :
     (Rails.connectedTile U H (max (H^2) Q)).length≤Size.cubeCount U*railCap H Q := by

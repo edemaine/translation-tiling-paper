@@ -146,6 +146,28 @@ def tailSeedTests (k : ℕ) : List GuardedAssignments :=
   unfold tailSeedTests
   fun_prop
 
+open scoped BigOperators in
+theorem tailSeedTests_length_exact (k : ℕ) : (tailSeedTests k).length = 90 := by
+  rw [tailSeedTests,List.length_map]
+  unfold seedTestTemplates
+  simp only [List.length_flatMap,List.length_append,List.length_map,Finset.length_toList,
+    Finset.sum_map_toList]
+  let f (t : Fin 2) :=
+    ((Finset.univ : Finset Units5).filter (fun u => ¬ GuardedCompiler.seedDigit 5 t u.val)).card +
+    ((Finset.univ : Finset Units7).filter (fun u => ¬ GuardedCompiler.seedDigit 7 t u.val)).card
+  change (∑ p : Fin 2 × Fin 9, f p.1) = 90
+  rw [Fintype.sum_prod_type]
+  simp only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,Fin.sum_univ_two]
+  have h₅ := Finset.card_filter_add_card_filter_not
+    (s := (Finset.univ : Finset Units5)) (fun u => u.val.val ≤ (5-1)/2)
+  have h₇ := Finset.card_filter_add_card_filter_not
+    (s := (Finset.univ : Finset Units7)) (fun u => u.val.val ≤ (7-1)/2)
+  rw [Finset.card_univ,Fintype.card_congr PairSmall.pEquiv,Fintype.card_fin] at h₅
+  rw [Finset.card_univ,Fintype.card_congr PairSmall.qEquiv,Fintype.card_fin] at h₇
+  simp only [f,GuardedCompiler.seedDigit,show (0:Fin 2)=0 by rfl,
+    show (1:Fin 2)≠0 by decide,ite_true,ite_false,not_lt]
+  omega
+
 theorem tailSeedTests_length (k : ℕ) : (tailSeedTests k).length ≤ 180 := by
   rw [tailSeedTests,List.length_map]
   unfold seedTestTemplates

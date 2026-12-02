@@ -53,16 +53,16 @@ theorem z_contact (p q : Equiv.Perm (Fin a)) (i : Fin b) (hi : i.val+1<b) :
   have ha := NeZero.pos a
   have hb := NeZero.pos b
   have hib := i.isLt
-  let x : ℤ := 4*a+7*(i.val+1)
-  refine ⟨point x 1 7,point x 1 0,?_,?_,?_⟩
+  let x : ℤ := 4*a+2*(i.val+1)
+  refine ⟨point x 1 5,point x 1 0,?_,?_,?_⟩
   · refine ⟨by simp [box_point,x,lengthX,lengthY]; omega,?_⟩
     simp only [color,point,Matrix.cons_val_two,Matrix.cons_val_one,Matrix.cons_val_zero,
-      show (7:ℤ)≠0 by decide,ite_false,ite_true]
-    exact rail_eq a b i x 7 (by dsimp [x]; omega) (by dsimp [x]; omega)
+      show (5:ℤ)≠0 by decide,ite_false,ite_true]
+    exact rail_eq a b i x 5 (by dsimp [x]; norm_num <;> omega) (by dsimp [x]; norm_num <;> omega)
   · refine ⟨by simp [box_point,x,lengthX,lengthY]; omega,?_⟩
     simp only [color,point,Matrix.cons_val_two,Matrix.cons_val_one,Matrix.cons_val_zero,
       ite_true,show (1:ℤ)≠0 by decide,ite_false]
-    exact rail_eq a b ⟨i.val+1,hi⟩ x 0 (by dsimp [x]; omega) (by dsimp [x]; omega)
+    exact rail_eq a b ⟨i.val+1,hi⟩ x 0 (by dsimp [x]; norm_num <;> omega) (by dsimp [x]; norm_num <;> omega)
   · ext k; fin_cases k <;> simp [point,FourLayer.gridMap,widths] <;> omega
 
 theorem internal_contact (p q : Equiv.Perm (Fin a)) (i : Fin b) (j : Fin a) :
@@ -72,7 +72,7 @@ theorem internal_contact (p q : Equiv.Perm (Fin a)) (i : Fin b) (j : Fin a) :
   have hb := NeZero.pos b
   have hi := i.isLt
   have hj := j.isLt
-  let x : ℤ := if i.val=0 then 0 else 4*a+7*i.val
+  let x : ℤ := if i.val=0 then 0 else 4*a+2*i.val
   let y : ℤ := if j.val=0 then a else j.val
   have hy : 0<y ∧ y<(lengthY a:ℤ) ∧ y≠2*(a:ℤ) := by
     dsimp [y]
@@ -110,7 +110,7 @@ theorem corner_color (p q : Equiv.Perm (Fin a)) (k : Fin 3) :
     color a b p q (corner a b k)=0 := by
   have ha := NeZero.pos a
   have hr0 : rail a b 0 0=0 := (rail_zero_iff a b 0 0).mpr (Or.inl (by omega))
-  have hr7 : rail a b 0 7=0 := (rail_zero_iff a b 0 7).mpr (Or.inl (by omega))
+  have hr7 : rail a b 0 5=0 := (rail_zero_iff a b 0 5).mpr (Or.inl (by omega))
   fin_cases k <;> simp [corner,color,widths,hr0,hr7]
 
 theorem origin_color (p q : Equiv.Perm (Fin a)) : color a b p q 0=0 := by simp [color]

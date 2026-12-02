@@ -1,5 +1,6 @@
 import TranslationTiling.FiniteCompiler.Effective.ReservedStack
 import TranslationTiling.FiniteCompiler.StripLift
+import TranslationTiling.Rails.CompactStrips
 
 namespace TranslationTiling.Compiler.StripLift
 open Rails Rails.Strips FiniteCompiler.Effective
@@ -64,11 +65,16 @@ private theorem samples (Q U : ℕ) (hU : U<2*Q) (P : ℕ → Prop)
     rw [min_def]
     split <;> omega
 
-theorem connected_forwardWith (d : CyclicTileData) (M : ℕ) (H W : ℕ → ℕ)
-    (hW : ∀ s, narrowWidth M s ≤ W s) (U : ℕ)
+private theorem connected_forwardUsing (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ)
+    (X : Tile 3) [NeZero X.length] (hX : SlotAssembly.Valid X)
+    (hpath : ∀ v∈X, FacePath {v | v∈X} v 0)
+    (hlocal : ∀ x y : ℤ, x.natAbs≤465 → y.natAbs≤400 → Rails.point x y 0∈X)
+    (hlong : ∀ s<17, ∀ x y : ℤ, x.natAbs≤radius (H s) →
+      (y+(s:ℤ)*x).natAbs≤narrowWidth M s →
+      (∃ k c : ℤ, c.natAbs≤3 ∧ x=201*k+c) → Rails.point x y 0∈X) (U : ℕ)
     (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)
     (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
-    FaceConnected (SlotAssembly.assemble (integerTile d) (slotsWith W H) (railHeight (U+1))) := by
+    FaceConnected (SlotAssembly.assemble (integerTile d) X (railHeight (U+1))) := by
   letI : NeZero d.1 := ⟨hQ.ne'⟩
   let f₀ := cyclicPoint d.1 (d.2.headD ((0,0),0))
   let P (z : ℕ) := (((0:Plane),(z:ZMod d.1)+f₀.2) : Plane × ZMod d.1)∈cyclicTileSet d.1 d.2
@@ -82,7 +88,7 @@ theorem connected_forwardWith (d : CyclicTileData) (M : ℕ) (H W : ℕ → ℕ)
     change ((0:Plane),_)∈_
     rwa [he]
   obtain ⟨a,ha,hstep,hnear⟩ := samples d.1 U hU P hP
-  apply connectedAtWith d M H W hW (U+1) hQ (2*d.1) (by omega) a (fun k => (ha k).1)
+  apply connectedAtUsing d M H X hX hpath hlocal hlong (U+1) hQ (2*d.1) (by omega) a (fun k => (ha k).1)
   · intro k
     let z := a k%d.1
     have hm : ((0:Plane),(z:ZMod d.1)+f₀.2)-f₀ ∈
@@ -105,6 +111,32 @@ theorem connected_forwardWith (d : CyclicTileData) (M : ℕ) (H W : ℕ → ℕ)
   · intro z hz
     exact ⟨⟨z,hz⟩,(hnear ⟨z,hz⟩).trans (by omega)⟩
   · exact hsup
+
+theorem connected_forwardWith (d : CyclicTileData) (M : ℕ) (H W : ℕ → ℕ)
+    (hW : ∀ s, narrowWidth M s ≤ W s) (U : ℕ)
+    (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)
+    (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
+    FaceConnected (SlotAssembly.assemble (integerTile d) (slotsWith W H) (railHeight (U+1))) := by
+  apply connected_forwardUsing d M H (slotsWith W H) (validWith W H)
+    (pathWith W H (fun s => (le_narrowWidth M s).trans (hW s))) _ _ U hQ hU hc hsup
+  · intro x y hx hy
+    apply (mem_slotsWith W H _).mpr
+    refine ⟨0,by decide,rfl,?_,?_⟩
+    · change x.natAbs ≤ radius (H 0)
+      exact hx.trans (by unfold radius; omega)
+    · have hw : 201*M+400≤W 0 := by simpa [narrowWidth] using hW 0
+      change (y+(0:ℤ)*x).natAbs ≤ W 0
+      simp only [zero_mul,add_zero]
+      exact hy.trans ((show 400≤201*M+400 by omega).trans hw)
+  · intro s hs x y hx hy _
+    exact (mem_slotsWith W H _).mpr ⟨s,hs,rfl,hx,hy.trans (hW s)⟩
+
+theorem connected_forwardCompact (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : ℕ)
+    (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)
+    (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
+    FaceConnected (SlotAssembly.assemble (integerTile d) (compactSlots M H) (railHeight (U+1))) :=
+  connected_forwardUsing d M H _ (validCompact M H) (pathCompact M H)
+    (compact_local M H) (compact_long M H) U hQ hU hc hsup
 
 theorem connected_forward (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : ℕ)
     (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)

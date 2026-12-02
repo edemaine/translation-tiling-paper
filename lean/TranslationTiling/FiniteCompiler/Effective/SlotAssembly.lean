@@ -141,8 +141,8 @@ theorem radius_pos (Q m : ℕ) : 1 ≤ slotRadius Q m := by
 
 /-- A numerical deck can be assembled directly when decoding its lists
 recovers the kernel and the required graph masks. -/
-private theorem slot_assembly_decodedWith (assemble : List CyclicTile → Tile 3) (W : ℕ → ℕ)
-    (K : CyclicTile) (Fs : List CyclicTile) {L : ℕ} {H : ℕ → ℕ}
+private theorem slot_assembly_decodedWith (assemble : List CyclicTile → Tile 3) (bound : ℕ → ℕ)
+    (K : CyclicTile) (Fs : List CyclicTile) {H : ℕ → ℕ}
     (hassemble : ∀ J, (∀ F ∈ K :: Fs, (cyclicTileSet (order s.layout) F).card ≤ J) →
       (∀ F ∈ K :: Fs, F ≠ []) → (∀ F ∈ K :: Fs, ∀ v ∈ F, TestSupportAt 35 H v.1) →
       (∀ j : ℤ, (((0 : Plane),((s.period : ℤ)*j : ℤ)) : Plane × ZMod (order s.layout)) ∈
@@ -152,7 +152,7 @@ private theorem slot_assembly_decodedWith (assemble : List CyclicTile → Tile 3
       ((∃ B : Set (Plane × ZMod (order s.layout)), ∀ i : Fin (K :: Fs).length,
         FiniteCompiler.Tiles (cyclicTileSet (order s.layout) ((K :: Fs).getD i.val [])) B) ↔
         TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCapWith W H s.period J L)
+      U.length ≤ bound J)
     (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
     (hs : ∀ F ∈ Fs, ∀ v ∈ F.toFinset.image (decodePoint s.layout),
       TestSupportAt 35 H v.1)
@@ -163,8 +163,7 @@ private theorem slot_assembly_decodedWith (assemble : List CyclicTile → Tile 3
     U ≠ [] ∧ FaceConnected U ∧
       ((∃ A : Set (SharedCoordinates.Ambient s.layout), ∀ F ∈ Cs,
         Tiles (F.toFinset.image (decodePoint s.layout)) A) ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCapWith W H s.period (order s.layout / s.period)
-        L := by
+      U.length ≤ bound (order s.layout / s.period) := by
   let Cs := K :: Fs
   have mass (F : CyclicTile) (hmem : F ∈ Cs) :
       (cyclicTileSet (order s.layout) F).card * s.period = order s.layout := by
@@ -243,7 +242,7 @@ theorem slot_assembly_decoded (K : CyclicTile) (Fs : List CyclicTile) {P H : ℕ
     simpa using Nat.mul_le_mul_left X (show 1 ≤ X by omega)
   have hP₂ := hPX.trans hXX
   exact s.slot_assembly_decodedWith (fun L => guardedAssembly (((order s.layout,P,X),s.period,H),L))
-    (Rails.Strips.widthAt 35) K Fs (L := reservedCap X P) (H := fun _ => H) (fun J hm hn ht hk =>
+    (fun J => reservedVolumeCap 35 (fun _ => H) s.period J (reservedCap X P)) K Fs (H := fun _ => H) (fun J hm hn ht hk =>
     guardedAssembly_facts (J := J) s.positive_order hP hX hPrime hP₂
       (by omega) s.period_pos (Nat.le_of_dvd s.positive_order s.period_dvd)
       (by simp) hcount hn hm ht hk) hK hs hF
@@ -261,7 +260,7 @@ theorem slot_assembly_decodedBySlope (K : CyclicTile) (Fs : List CyclicTile) {P 
     U ≠ [] ∧ FaceConnected U ∧
       ((∃ A : Set (SharedCoordinates.Ambient s.layout), ∀ F ∈ Cs,
         Tiles (F.toFinset.image (decodePoint s.layout)) A) ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCapWith (Rails.Strips.narrowWidth 35) (fun j => H.getD j 0) s.period (order s.layout / s.period)
+      U.length ≤ reservedSlotVolumeCap 35 (fun j => H.getD j 0) s.period (order s.layout / s.period)
         (reservedPrimeCap X P) := by
   dsimp only
   let X := slotStackTestCap P (K :: Fs).length
@@ -271,7 +270,7 @@ theorem slot_assembly_decodedBySlope (K : CyclicTile) (Fs : List CyclicTile) {P 
   have hP₂ : P ≤ X^2 := (Nat.lt_succ_sqrt' P).le.trans (Nat.pow_le_pow_left hroot _)
   have hX₂ : 3 ≤ X^2 := by nlinarith
   exact s.slot_assembly_decodedWith (fun L => guardedAssemblyBySlope (((order s.layout,P,X),s.period,H),L))
-    (Rails.Strips.narrowWidth 35) K Fs (L := reservedPrimeCap X P) (H := fun j => H.getD j 0) (fun J hm hn ht hk =>
+    (fun J => reservedSlotVolumeCap 35 (fun j => H.getD j 0) s.period J (reservedPrimeCap X P)) K Fs (H := fun j => H.getD j 0) (fun J hm hn ht hk =>
     guardedAssemblyBySlope_facts (J := J) s.positive_order hP hX hPrime hP₂
       (by omega) s.period_pos (Nat.le_of_dvd s.positive_order s.period_dvd)
       (by simp) hcount hn hm ht hk) hK hs hF

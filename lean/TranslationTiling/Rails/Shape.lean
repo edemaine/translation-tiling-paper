@@ -169,8 +169,8 @@ def shapeFinset (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) : Finset (Lat
     exact ⟨r.val,r.property,he⟩
 
 theorem shape_card_le (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) :
-    (shapeFinset a B X p q).card≤216*(lengthX a B)*(lengthY a) := by
-  have hbox : (boxFinset (scales a B)).card=216*(lengthX a B)*(lengthY a) := by
+    (shapeFinset a B X p q).card≤162*(lengthX a B)*(lengthY a) := by
+  have hbox : (boxFinset (scales a B)).card=162*(lengthX a B)*(lengthY a) := by
     unfold boxFinset
     rw [Fintype.card_piFinset]
     simp only [Int.card_Ico,sub_zero,Int.toNat_natCast]

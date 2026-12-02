@@ -217,13 +217,13 @@ theorem numericalGuardMasks_length (T : LeanWang.TileSet) (N k m w : ℕ) :
   (numericalGuardMasks_length_le_raw T N k m w).trans (rawGuardedMasks_length ..)
 
 theorem numericalSeedMasks_length (N k m : ℕ) :
-    (numericalSeedMasks N k m).length ≤ 180 := by
+    (numericalSeedMasks N k m).length ≤ 90 := by
   unfold numericalSeedMasks
   rw [List.length_flatMap]
   have hb := listSumMap_le (as := tailSeedTests 0)
     (f := fun xs => (numericalSlotCycle N k m xs).length) (g := fun _ => 1)
     (fun xs _ => numericalCycle_length N k m xs)
-  simpa using hb.trans (by simpa using tailSeedTests_length 0)
+  simpa using hb.trans (by simpa using (tailSeedTests_length_exact 0).le)
 
 noncomputable section
 open scoped Classical

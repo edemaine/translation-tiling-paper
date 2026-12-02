@@ -1,5 +1,5 @@
 import TranslationTiling.FiniteCompiler.Effective.FreshStack
-import TranslationTiling.Proofs.BlockDifferenceBound
+import TranslationTiling.Proofs.PathDifferenceBound
 
 namespace TranslationTiling.FiniteCompiler.Effective
 open Compiler Compiler.Effective
@@ -18,13 +18,31 @@ theorem reservedPrimeThreshold_le (X P : ℕ) :
   unfold reservedPrimeThreshold reservedThreshold
   split <;> gcongr <;> decide
 
-def reservedPrimeCap (X P : ℕ) : ℕ := primeAbove (reservedPrimeThreshold X P + 1)
+private def stackPrimeSize (X P q : ℕ) : Prop :=
+  reservedPrimeThreshold X P < q ∨ (P < q ∧ Stacking.PathPrimeSize X q)
+
+private theorem exists_stackPrime (z : ℕ × ℕ) :
+    ∃ q, q.Prime ∧ stackPrimeSize z.1 z.2 q := by
+  obtain ⟨q,hq,hlo,_⟩ := Nat.bertrand (reservedPrimeThreshold z.1 z.2)
+    (by unfold reservedPrimeThreshold; omega)
+  exact ⟨q,hq,Or.inl hlo⟩
+
+def reservedPrimeCap (X P : ℕ) : ℕ :=
+  leastWitness (fun z q => q.Prime ∧ stackPrimeSize z.1 z.2 q) exists_stackPrime (X,P)
+
+private theorem reservedPrimeCap_le {X P q : ℕ}
+    (hq : q.Prime) (h : stackPrimeSize X P q) : reservedPrimeCap X P ≤ q := by
+  unfold reservedPrimeCap leastWitness
+  exact @Nat.find_min' (fun q => q.Prime ∧ stackPrimeSize X P q)
+    (Classical.decPred _) (exists_stackPrime (X,P)) q ⟨hq,h⟩
 
 theorem reservedPrimeCap_le_of_prime {X P q : ℕ}
-    (hq : q.Prime) (h : reservedPrimeThreshold X P < q) : reservedPrimeCap X P ≤ q := by
-  unfold reservedPrimeCap primeAbove leastWitness
-  exact @Nat.find_min' (fun z => z.Prime ∧ reservedPrimeThreshold X P + 1 ≤ z)
-    (Classical.decPred _) _ q ⟨hq,h⟩
+    (hq : q.Prime) (h : reservedPrimeThreshold X P < q) : reservedPrimeCap X P ≤ q :=
+  reservedPrimeCap_le hq (Or.inl h)
+
+theorem reservedPrimeCap_le_of_pathPrime {X P q : ℕ} (hq : q.Prime) (hP : P < q)
+    (hsize : Stacking.PathPrimeSize X q) : reservedPrimeCap X P ≤ q :=
+  reservedPrimeCap_le hq (Or.inr ⟨hP,hsize⟩)
 
 theorem reservedPrimeCap_le_twice_threshold (X P : ℕ) :
     reservedPrimeCap X P ≤ 2*reservedPrimeThreshold X P := by
@@ -35,11 +53,14 @@ theorem reservedPrimeCap_le_twice_threshold (X P : ℕ) :
 theorem reservedPrimeCap_le_reservedCap (X P : ℕ) : reservedPrimeCap X P ≤ reservedCap X P :=
   (reservedPrimeCap_le_twice_threshold X P).trans (Nat.mul_le_mul_left 2 (reservedPrimeThreshold_le X P))
 
-theorem reservedPrimeCap_lt (X P : ℕ) : reservedPrimeThreshold X P < reservedPrimeCap X P :=
-  (primeAbove_spec _).2
+private theorem reservedPrimeCap_size (X P : ℕ) :
+    (reservedPrimeCap X P).Prime ∧ stackPrimeSize X P (reservedPrimeCap X P) := by
+  unfold reservedPrimeCap leastWitness
+  exact @Nat.find_spec (fun q => q.Prime ∧ stackPrimeSize X P q)
+    (Classical.decPred _) (exists_stackPrime (X,P))
 
 theorem reservedPrimeCap_prime (X P : ℕ) : (reservedPrimeCap X P).Prime :=
-  (primeAbove_spec _).1
+  (reservedPrimeCap_size X P).1
 
 abbrev ReserveData := FreshPartitionData × ℕ × ℕ
 
@@ -51,7 +72,7 @@ def Reserves (c : PartitionCertificate) (i R : ℕ) : Prop :=
   ∀ j ∈ List.range ((c.1+2)/3), c.2.getD ((R*(3*j))%c.1) 0=i
 
 private def ReserveReadyAt (d : ReserveData) (q : ℕ) : Prop :=
-  ReserveReady d ∧ q.Prime ∧ reservedPrimeThreshold d.1.2.2.2 d.1.2.2.1 < q ∧
+  ReserveReady d ∧ q.Prime ∧ stackPrimeSize d.1.2.2.2 d.1.2.2.1 q ∧
     q ≤ 2*reservedPrimeThreshold d.1.2.2.2 d.1.2.2.1
 
 private def ReservedValid (d : ReserveData × ℕ) (c : PartitionCertificate) : Prop :=
@@ -76,6 +97,19 @@ private def ReservedValid (d : ReserveData × ℕ) (c : PartitionCertificate) : 
   have hl := natLog_primrec 2 (by decide)
   fun_prop
 
+private theorem stackPrimeSize_primrec :
+    PrimrecPred (fun z : (ℕ × ℕ) × ℕ => stackPrimeSize z.1.1 z.1.2 z.2) := by
+  unfold stackPrimeSize Stacking.PathPrimeSize Stacking.pathLabelBits
+  have hl := natLog_primrec 2 (by decide)
+  exact (Primrec.nat_lt.comp (reservedPrimeThreshold_primrec.comp Primrec.fst) Primrec.snd).or
+    ((Primrec.nat_lt.comp (Primrec.snd.comp Primrec.fst) Primrec.snd).and
+      ((by fun_prop : PrimrecPred (fun z : (ℕ × ℕ) × ℕ => 7<z.2)).and (by fun_prop)))
+
+private theorem reservedPrimeCap_computable :
+    Computable (fun z : ℕ × ℕ => reservedPrimeCap z.1 z.2) :=
+  leastWitness_computable _ ((nat_prime_primrec.comp Primrec.snd).and
+    stackPrimeSize_primrec).computablePred _
+
 private theorem reserveReadyAt_primrec :
     PrimrecPred (fun d : ReserveData × ℕ => ReserveReadyAt d.1 d.2) := by
   have hr := reserveReady_primrec.comp (Primrec.fst : Primrec (Prod.fst : ReserveData × ℕ → ReserveData))
@@ -83,7 +117,9 @@ private theorem reserveReadyAt_primrec :
   have hM : Primrec (fun d : ReserveData × ℕ => reservedPrimeThreshold d.1.1.2.2.2 d.1.1.2.2.1) := by
     exact reservedPrimeThreshold_primrec.comp (show Primrec (fun d : ReserveData × ℕ => (d.1.1.2.2.2,d.1.1.2.2.1)) by fun_prop)
   unfold ReserveReadyAt
-  exact hr.and (hp.and ((Primrec.nat_lt.comp hM Primrec.snd).and
+  have hh := stackPrimeSize_primrec.comp (show Primrec (fun d : ReserveData × ℕ =>
+    ((d.1.1.2.2.2,d.1.1.2.2.1),d.2)) by fun_prop)
+  exact hr.and (hp.and (hh.and
     (Primrec.nat_le.comp Primrec.snd (Primrec.nat_mul.comp (Primrec.const 2) hM))))
 
 private theorem reservedValid_primrec :
@@ -105,15 +141,21 @@ private theorem reservedValid_primrec :
 
 private theorem exists_reserved_partition_at (s P X i R q : ℕ) (hs : s+1≤X) (hi : i<s+1)
     (hL : 5≤Stacking.differenceLog X) (hP : P+3≤2*X^2)
-    (hq : q.Prime) (hlo : reservedPrimeThreshold X P < q) (hhi : q ≤ 2*reservedPrimeThreshold X P) :
+    (hq : q.Prime) (hsize : stackPrimeSize X P q) (hhi : q ≤ 2*reservedPrimeThreshold X P) :
     ∃ c : PartitionCertificate, PartitionValid s P c ∧ c.1=q ∧ Reserves c i R := by
   letI : NeZero q := ⟨hq.ne_zero⟩
-  have hlarge : P<q := by unfold reservedPrimeThreshold at hlo; omega
+  have hlarge : P<q := by
+    rcases hsize with h|⟨h,_⟩
+    · unfold reservedPrimeThreshold at h; omega
+    · exact h
   let f (j : ℕ) : ZMod q := (R*(3*j):ℕ)
   let D := (Finset.range ((q+2)/3)).image f
   have hD : D.card≤(q+2)/3 := Finset.card_image_le.trans (by simp)
   have hpart : ∃ E : Fin (s+1) → Finset (ZMod q),
       Stacking.IsColorPartition E ∧ Stacking.HasFullDifferences E ∧ D⊆E ⟨i,hi⟩ := by
+    rcases hsize with hlo|⟨_,hpath⟩
+    swap
+    · exact Stacking.partition_reserved_paths (s+1) X q (by omega) hs hq hpath D hD ⟨i,hi⟩
     by_cases hX : 2313≤X
     · simp only [reservedPrimeThreshold,if_pos hX] at hlo hhi
       exact Stacking.partition_reserved_blocks (s+1) X P q (by omega) hs hX hP hq hlo hhi D hD ⟨i,hi⟩
@@ -130,7 +172,7 @@ theorem exists_reserved_partition (s P X i R : ℕ) (hs : s+1≤X) (hi : i<s+1)
     (hL : 5≤Stacking.differenceLog X) (hP : P+3≤2*X^2) :
     ∃ c : PartitionCertificate, PartitionValid s P c ∧ c.1≤reservedCap X P ∧ Reserves c i R := by
   obtain ⟨c,hc,hq,hres⟩ := exists_reserved_partition_at s P X i R (reservedPrimeCap X P)
-    hs hi hL hP (reservedPrimeCap_prime X P) (reservedPrimeCap_lt X P)
+    hs hi hL hP (reservedPrimeCap_prime X P) (reservedPrimeCap_size X P).2
     (reservedPrimeCap_le_twice_threshold X P)
   exact ⟨c,hc,hq.le.trans (reservedPrimeCap_le_reservedCap X P),hres⟩
 
@@ -153,12 +195,20 @@ def reservedPartition (d : ReserveData) : PartitionCertificate :=
     exists_reservedPartitionCode (reserveWithPrime d))
 
 theorem reservedPartition_computable : Computable reservedPartition := by
-  have h : Primrec (fun d : ReserveData => reservedPrimeThreshold d.1.2.2.2 d.1.2.2.1+1) := by
-    exact Primrec.succ.comp (reservedPrimeThreshold_primrec.comp (show Primrec (fun d : ReserveData => (d.1.2.2.2,d.1.2.2.1)) by fun_prop))
-  have hd : Computable reserveWithPrime := Computable.id.pair (primeAbove_computable.comp h.to_comp)
-  exact (decodePartitionCertificate_primrec.to_comp.comp
-    (leastWitness_computable _ ((reservedValid_primrec.comp
-      (Primrec.fst.pair (decodePartitionCertificate_primrec.comp Primrec.snd))).computablePred) _)).comp hd
+  let data (d : ReserveData) := (d.1.2.2.2,d.1.2.2.1)
+  have hdata : Primrec data := by unfold data; fun_prop
+  have hd : Computable reserveWithPrime :=
+    ((Computable.id : Computable (id : ReserveData → ReserveData)).pair
+      (reservedPrimeCap_computable.comp hdata.to_comp)).of_eq (fun _ => rfl)
+  let pred (d : ReserveData × ℕ) (n : ℕ) := ReservedValid d (decodePartitionCertificate n)
+  have hp : PrimrecPred (fun z : (ReserveData × ℕ) × ℕ => pred z.1 z.2) :=
+    reservedValid_primrec.comp (Primrec.fst.pair (decodePartitionCertificate_primrec.comp Primrec.snd))
+  have hcode : Computable (leastWitness pred exists_reservedPartitionCode) :=
+    leastWitness_computable pred hp.computablePred exists_reservedPartitionCode
+  have hc := Computable.comp
+    (f := decodePartitionCertificate) (g := leastWitness pred exists_reservedPartitionCode)
+    decodePartitionCertificate_primrec.to_comp hcode
+  exact (Computable.comp hc hd).of_eq (fun _ => rfl)
 
 theorem reservedPartition_prime_spec (d : ReserveData) (h : ReserveReady d) :
     PartitionValid d.1.1 d.1.2.2.1 (reservedPartition d) ∧
@@ -170,7 +220,7 @@ theorem reservedPartition_prime_spec (d : ReserveData) (h : ReserveReady d) :
     exact @Nat.find_spec (fun n => ReservedValid (reserveWithPrime d) (decodePartitionCertificate n))
       (Classical.decPred _) (exists_reservedPartitionCode (reserveWithPrime d))
   have hr : ReserveReadyAt (reserveWithPrime d).1 (reserveWithPrime d).2 :=
-    ⟨h,reservedPrimeCap_prime ..,reservedPrimeCap_lt ..,reservedPrimeCap_le_twice_threshold ..⟩
+    ⟨h,reservedPrimeCap_prime ..,(reservedPrimeCap_size ..).2,reservedPrimeCap_le_twice_threshold ..⟩
   simp only [ReservedValid] at hv
   rw [if_pos hr] at hv
   exact ⟨hv.1,coprime_of_primeBound h.1.1 h.1.2.2.2 hv.1.1 hv.1.2.1,hv.2.1.le,hv.2.2⟩

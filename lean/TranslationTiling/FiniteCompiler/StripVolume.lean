@@ -1,3 +1,4 @@
+import TranslationTiling.Rails.CompactStrips
 import TranslationTiling.FiniteCompiler.StripSupport
 import TranslationTiling.FiniteCompiler.StripStack
 
@@ -47,6 +48,18 @@ theorem reservedVolumeCapWith_mono {R J L L' : ℕ} {W H : ℕ → ℕ} (h : L �
     reservedVolumeCapWith W H R J L ≤ reservedVolumeCapWith W H R J L' := by
   unfold reservedVolumeCapWith
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h))
+
+def compactVolumeCap (M : ℕ) (H : ℕ → ℕ) (R J L : ℕ) : ℕ :=
+  let a := compactCountCap M H
+  let B := railHeight (3*R+1)
+  Size.mssPieceCap*(J*L)*(162*(4*a+2*(B+2)+1)*(2*a+1))
+
+theorem compactVolumeCap_mono {M : ℕ} {H : ℕ → ℕ} {R J L L' : ℕ} (h : L ≤ L') :
+    compactVolumeCap M H R J L ≤ compactVolumeCap M H R J L' :=
+  Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h))
+
+def reservedSlotVolumeCap (M : ℕ) (H : ℕ → ℕ) (R J L : ℕ) : ℕ :=
+  min (reservedVolumeCapWith (narrowWidth M) H R J L) (compactVolumeCap M H R J L)
 
 theorem narrowVolumeCap_le (M : ℕ) (H : ℕ → ℕ) (R J L : ℕ) :
     reservedVolumeCapWith (narrowWidth M) H R J L ≤ reservedVolumeCap M H R J L := by
