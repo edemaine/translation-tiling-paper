@@ -137,14 +137,10 @@ theorem compileSlot_computable : Computable compileSlot := by
 private theorem arithmeticBaseline_length_exact : arithmeticBaseline.length = 424 := by
   decide +kernel
 
-private theorem singletonStackPrime : Nat.Prime 690000011 := by
-  rw [Nat.prime_def_minFac]
-  decide +kernel
-
 private theorem emptyWord_volume :
     let nr := rankedSlotOrders 0 0
-    compactVolumeCap 35 (fun j => (slotAssemblyRadii 0 0 0).getD j 0) nr.2 (nr.1 / nr.2)
-      690000011 ≤ 2^2039 := by
+    shearVolumeCap (fun j => (slotAssemblyRadii 0 0 0).getD j 0) nr.2 (nr.1 / nr.2)
+      82920961 ≤ 2^2033 := by
   dsimp only
   rw [rankedSlotOrders_zero,show slotAssemblyRadii 0 0 0 = arithmeticStripRadii by
     simp only [slotAssemblyRadii, Nat.zero_min, pow_zero]
@@ -159,8 +155,8 @@ private theorem compileSlotWith_narrowVolume (T : LeanWang.TileSet) {k m w : ℕ
     let X := slotStackTestCap P (numericalSlotTests T nr.1 k m w).length.succ
     let U := compileSlotWith T k m w
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedSlotVolumeCap 35 (fun j => (slotAssemblyRadii k m w).getD j 0) nr.2 (nr.1 / nr.2)
-        (reservedPrimeCap X P) := by
+      U.length ≤ shearVolumeCap (fun j => (slotAssemblyRadii k m w).getD j 0) nr.2 (nr.1 / nr.2)
+        (reservedPrimeCapWith true X P) := by
   obtain ⟨s,hs,hA,hB,hR⟩ := exists_ranked_parameters k m
   let Q := slotPrimeCap k m
   let P := assemblyPrimeCap m Q
@@ -196,7 +192,8 @@ private theorem compileSlotWith_volume (T : LeanWang.TileSet) {k m w : ℕ}
       U.length ≤ reservedVolumeCap 35 (fun j => (slotAssemblyRadii k m w).getD j 0) nr.2 (nr.1 / nr.2)
         (reservedPrimeCap X P) := by
   obtain ⟨hne,hc,he,hv⟩ := compileSlotWith_narrowVolume T hn hwm hcap
-  exact ⟨hne,hc,he,(hv.trans (min_le_left ..)).trans (narrowVolumeCap_le 35 _ _ _ _)⟩
+  exact ⟨hne,hc,he,(((hv.trans (shearVolumeCap_mono (reservedPrimeCap_four_le _ _))).trans
+    (shearVolumeCap_le _ _ _ _)).trans (min_le_left ..)).trans (narrowVolumeCap_le 35 _ _ _ _)⟩
 
 private theorem reservedThreshold_mono {X Y : ℕ} (P : ℕ) (hXY : X ≤ Y) :
     reservedThreshold X P ≤ reservedThreshold Y P := by
@@ -348,28 +345,30 @@ theorem compileSlotWith_short (T : LeanWang.TileSet) {k m w : ℕ}
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _
     (Nat.mul_le_mul (Nat.mul_le_mul_left _ hN) (reservedCap_mono P hX))))
 
+set_option maxHeartbeats 8000000 in
 /-- A singleton alphabet uses the empty word. The Sudoku masks, arithmetic
 guards, and final geometric assembly are still those of the slot compiler. -/
 theorem compileSlotWith_emptyWord (T : LeanWang.TileSet) (hn : T.length = 1) :
     let U := compileSlotWith T 0 0 0
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ 2^2039 := by
+      U.length ≤ 2^2033 := by
   obtain ⟨hne,hcon,hiff,hvol⟩ := compileSlotWith_narrowVolume T (k := 0) (m := 0) (w := 0)
     (by omega) (by decide) (by simp [hn])
-  refine ⟨hne,hcon,hiff,hvol.trans ?_⟩
+  refine ⟨hne,hcon,hiff,?_⟩
   let nr := rankedSlotOrders 0 0
-  let P := slotBasePrimeCap
+  let P := assemblyPrimeCap 0 (slotPrimeCap 0 0)
+  have hP : P = slotBasePrimeCap := rfl
   let X := slotStackTestCap P (numericalSlotTests T nr.1 0 0 0).length.succ
-  have hXmin : 2 ≤ X := (by decide : 2≤2313).trans (le_max_left ..)
   have hXmax : X ≤ 2876 := by
     unfold X slotStackTestCap
-    have hsqrt : P.sqrt+1≤2876 :=
-      (Nat.add_le_add_right (Nat.sqrt_le_self P) 1).trans (by decide)
+    have hsqrt : P.sqrt+1≤2876 := by
+      rw [hP]
+      exact (Nat.add_le_add_right (Nat.sqrt_le_self slotBasePrimeCap) 1).trans (by decide)
     exact max_le (by decide) (max_le hsqrt (numericalSlotTests_length_emptyWord T nr.1))
-  have hprime : reservedPrimeCap X P ≤ 690000011 :=
-    reservedPrimeCap_le_of_pathPrime singletonStackPrime (by decide)
-      (Stacking.PathPrimeSize.of_le hXmin hXmax (by unfold Stacking.PathPrimeSize Stacking.pathLabelBits; decide))
-  exact ((min_le_right ..).trans (compactVolumeCap_mono hprime)).trans emptyWord_volume
+  have hprime : reservedPrimeCapWith true X P ≤ 82920961 :=
+    reservedPrimeCap_four_small (hXmax.trans (by decide)) (by rw [hP]; decide)
+  apply hvol.trans
+  exact (shearVolumeCap_mono hprime).trans emptyWord_volume
 
 theorem compileSlot_twoOrThree_pow (T : LeanWang.TileSet) (hlo : 2 ≤ T.length)
     (hhi : T.length ≤ 3) : (compileSlot T).length ^ 20 ≤ 2^43959 := by
@@ -988,7 +987,7 @@ theorem compileSlot_large_sharp (T : LeanWang.TileSet) (h : 28 ≤ T.length) :
 
 /-- The one-tile size estimate for the same compiler. -/
 theorem compileSlot_one (T : LeanWang.TileSet) (hn : T.length = 1) :
-    (compileSlot T).length ≤ 2^2039 := by
+    (compileSlot T).length ≤ 2^2033 := by
   simpa [compileSlot,slotDimensions,hn] using (compileSlotWith_emptyWord T hn).2.2.2
 
 theorem compileSlot_widthOneThree (T : LeanWang.TileSet) (hlo : 10 ≤ T.length) (hhi : T.length ≤ 27)

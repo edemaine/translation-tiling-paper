@@ -1,7 +1,7 @@
 import TranslationTiling.FourLayer.Partition
 import TranslationTiling.FourLayer.Rectangle
 
-/-! An six-layer partition with a short planar palette and a long rail. -/
+/-! A six-layer partition with a short planar palette and a long rail. -/
 namespace TranslationTiling.Rails
 open scoped Classical
 noncomputable section
@@ -10,8 +10,8 @@ set_option maxHeartbeats 2000000
 
 variable (a b : ℕ) [NeZero a] [NeZero b]
 
-def lengthX := 4*a+2*(b+1)+1
-def lengthY := 2*a+1
+def lengthX := 4*a+b+2
+def lengthY := 2*a+2
 def widths : Fin 3→ℕ := ![lengthX a b,lengthY a,6]
 def Box (v : Lattice 3) : Prop :=
   0≤v 0 ∧ v 0 < (lengthX a b:ℤ) ∧ 0≤v 1 ∧ v 1 < (lengthY a:ℤ) ∧ 0≤v 2 ∧ v 2≤5
@@ -19,11 +19,19 @@ def Box (v : Lattice 3) : Prop :=
 def railLabel (i : ℕ) := if i=0 then 0 else a+i
 
 def rail (x z : ℤ) : ℕ :=
-  let i := (x-4*a-min z 2)/2
+  let i := x-4*a-z
   if 0 < i ∧ i < (b:ℤ) then a+i.toNat else 0
 
+/-- The extra boundary row supplies the second rail lane. -/
+def rowBand (y : ℤ) : Fin a :=
+  if y=2*(a:ℤ)+1 then 0 else FourLayer.band a y
+
+def laneShift (x y z : ℤ) : ℤ :=
+  if z≤1 then 0 else if 4≤z then 1 else
+    if (x-4*a)%2 = y%2 then 0 else 1
+
 def small (p q : Equiv.Perm (Fin a)) (x y z : ℤ) : ℕ :=
-  if z=1 then (FourLayer.band a y).val
+  if z=1 then (rowBand a y).val
   else if z=2 then (FourLayer.band a x).val
   else if z=3 then
     if x < (a:ℤ) then (FourLayer.band a y).val else (p (FourLayer.band a y)).val
@@ -31,8 +39,8 @@ def small (p q : Equiv.Perm (Fin a)) (x y z : ℤ) : ℕ :=
 
 def color (p q : Equiv.Perm (Fin a)) (v : Lattice 3) : ℕ :=
   if v 2=0 then if v 1=0 then 0 else rail a b (v 0) 0
-  else if v 2=5 then rail a b (v 0) 5
-  else if 4*(a:ℤ)≤v 0 ∧ v 1=2*(a:ℤ) then rail a b (v 0) (v 2)
+  else if v 2=5 then rail a b (v 0) 1
+  else if 4*(a:ℤ)≤v 0 ∧ 2*(a:ℤ)≤v 1 then rail a b (v 0) (laneShift a (v 0) (v 1) (v 2))
   else small a p q (v 0) (v 1) (v 2)
 
 def Fiber (p q : Equiv.Perm (Fin a)) (i : ℕ) (v : Lattice 3) : Prop :=
@@ -46,9 +54,9 @@ theorem widths_pos (k : Fin 3) : 0 < widths a b k := by
   fin_cases k  <;> simp [widths,lengthX,lengthY]  <;> omega
 
 theorem rail_eq (i : Fin b) (x z : ℤ)
-    (hx : 4*(a:ℤ)+min z 2+2*i.val≤x) (hu : x < 4*(a:ℤ)+min z 2+2*(i.val+1)) :
+    (hx : x = 4*(a:ℤ)+z+i.val) :
     rail a b x z=railLabel a i.val := by
-  have hi : (x-4*a-min z 2)/2=(i.val:ℤ) := by omega
+  have hi : x-4*a-z=(i.val:ℤ) := by omega
   rw [rail,hi]
   simp only [Int.toNat_natCast,railLabel]
   by_cases h : i.val=0
@@ -56,7 +64,7 @@ theorem rail_eq (i : Fin b) (x z : ℤ)
   · rw [if_pos (by have := i.isLt; constructor  <;> omega),if_neg h]
 
 theorem rail_zero_iff (x z : ℤ) :
-    rail a b x z=0 ↔ x < 4*(a:ℤ)+min z 2+2 ∨ 4*(a:ℤ)+min z 2+2*b≤x := by
+    rail a b x z=0 ↔ x < 4*(a:ℤ)+z+1 ∨ 4*(a:ℤ)+z+b≤x := by
   have ha := NeZero.pos a
   dsimp only [rail]
   split_ifs with h
@@ -70,7 +78,7 @@ theorem rail_small (x z : ℤ) : rail a b x z < a → rail a b x z=0 := by
   split_ifs  <;> omega
 
 theorem rail_large (i : ℕ) (hi : 0 < i) (hb : i < b) (x z : ℤ) :
-    rail a b x z=a+i ↔ 4*(a:ℤ)+min z 2+2*i≤x ∧ x < 4*(a:ℤ)+min z 2+2*(i+1) := by
+    rail a b x z=a+i ↔ x=4*(a:ℤ)+z+i := by
   dsimp only [rail]
   split_ifs with h
   · constructor  <;> intro he  <;> omega

@@ -97,10 +97,16 @@ def localData (X : Fin m → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin m)) 
     · exact Or.inr ⟨1,rfl⟩
     · exact Or.inr ⟨2,rfl⟩
     · exact Or.inl ⟨r,rfl⟩
-  first_block := first_block m X hX p q
+  first_block := by
+    intro c hc
+    apply first_block m X hX p q
+    rw [Kim.mem_cube_iff] at hc ⊢
+    intro i
+    have h := hc i
+    omega
   dent_absent := dent_absent m X p q
   rim := rim_mem m X hX p q
-  blocks := fun _ hv => raw_blocks m X p q hv
+  raw_step := FourLayer.raw_step_of_blocks (m := 3) (by decide) (fun _ hv => raw_blocks m X p q hv)
   missing_close := by
     intro u hu v hv hun hvn hnear
     obtain ⟨i,hi⟩ := raw_missing m X hX p q hu hun

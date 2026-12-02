@@ -10,11 +10,11 @@ set_option maxHeartbeats 1000000
 
 variable (a B : ℕ) [NeZero a] [NeZero B]
 
-theorem small_not_dent (c : Lattice 3) (hc : c∈Kim.cube 3) (i : Fin 3) :
+theorem small_not_dent (c : Lattice 3) (hc : c∈Kim.cube 2) (i : Fin 3) :
     c≠dent (scales a B) i := by
   have ha := NeZero.pos a
   have hb := NeZero.pos B
-  have hi := (Kim.mem_cube_iff 3 _).mp hc i
+  have hi := (Kim.mem_cube_iff 2 _).mp hc i
   intro he
   have hh := congrFun he i
   fin_cases i <;> simp [dent,gridMap,scales,widths,lengthX,lengthY,Kim.bumpAt] at hh hi ⊢ <;> omega
@@ -39,18 +39,18 @@ theorem raw_missing (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin 
     exact ⟨r,by simp [modified,h0,h1,h2]⟩
 
 theorem first_block (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin a))
-    (c : Lattice 3) (hc : c∈Kim.cube 3) : c∈Shape a B X p q := by
+    (c : Lattice 3) (hc : c∈Kim.cube 2) : c∈Shape a B X p q := by
   have hr : Rect (scales a B) c := by
     intro i
-    have hi := (Kim.mem_cube_iff 3 _).mp hc i
+    have hi := (Kim.mem_cube_iff 2 _).mp hc i
     have hw := widths_pos a B i
     dsimp [scales]
     push_cast
     omega
   have hb : block c=0 := by
     ext i
-    have hi := (Kim.mem_cube_iff 3 _).mp hc i
-    change c i/3=0
+    have hi := (Kim.mem_cube_iff 2 _).mp hc i
+    change c i/2=0
     omega
   refine ⟨⟨c,hr⟩,?_⟩
   change modified a B X p q c=c
@@ -66,10 +66,16 @@ theorem rim_mem (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin a))
     intro k
     fin_cases i <;> fin_cases j <;> fin_cases k <;>
       simp_all [r,Rect,dent,gridMap,scales,widths,lengthX,lengthY,Kim.bumpAt] <;> omega
-  have hb : block r=corner a B i := by
-    ext k
-    fin_cases i <;> fin_cases j <;> fin_cases k <;>
-      simp_all [r,block,corner,dent,gridMap,scales,widths,lengthX,lengthY,Kim.bumpAt] <;> omega
+  have hcoord (k : Fin 3) : (block r) k =
+      if k=i then (widths a B k:ℤ)-1 else if k=j then (1+e)/2 else 0 := by
+    rcases he with rfl|rfl <;> fin_cases i <;> fin_cases j <;> fin_cases k <;>
+      simp_all [r,block,dent,gridMap,scales,widths,Kim.bumpAt,Nat.cast_mul] <;> omega
+  have hc : color a B p q (block r)=0 := by
+    rcases he with rfl|rfl <;> fin_cases i <;> fin_cases j <;> try contradiction
+    all_goals
+      have he : (2*(a:ℤ)+2-1)=2*a+1 := by omega
+      have hs : ¬4*(a:ℤ)≤0 := by omega
+      simp [color,hcoord,widths,lengthX,lengthY,rail,rowBand,small,FourLayer.band,ha,he,hs] <;> omega
   have hn (k : Fin 3) : r≠dent (scales a B) k := by
     intro hk
     have hi : i=k := dents_close_unique a B (by
@@ -85,8 +91,7 @@ theorem rim_mem (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin a))
     rcases he with rfl | rfl <;> omega
   refine ⟨⟨r,hr⟩,?_⟩
   change modified a B X p q r=r
-  simp only [modified,if_neg (hn 0),if_neg (hn 1),if_neg (hn 2)]
-  exact relocate_corner a B X hX p q hb
+  simp [modified,hn,relocate,hc,hX]
 
 def localData (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin a)) :
     LocalData (scales a B) (Shape a B X p q) where
@@ -103,7 +108,7 @@ def localData (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin a)) :
   first_block := first_block a B X hX p q
   dent_absent := dent_absent a B X p q
   rim := rim_mem a B X hX p q
-  blocks := fun _ hv => raw_blocks a B X p q hv
+  raw_step := FourLayer.raw_step_of_blocks (m := 2) (by decide) (fun _ hv => raw_blocks a B X p q hv)
   missing_close := by
     intro u hu v hv hun hvn hnear
     obtain ⟨i,hi⟩ := raw_missing a B X hX p q hu hun

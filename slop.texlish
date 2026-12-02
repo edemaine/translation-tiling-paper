@@ -3468,8 +3468,18 @@ that the last vertex has that color lies between
 $(s-1)/s^2$ and $1/s$. Each new retained edge multiplies the probability
 of continued avoidance by at most $1-(s-1)/s^3$. Considering cyclic
 differences up to sign halves the number of events in the union bound.
-We choose the least prime that passes either estimate and exceeds the
-prime cap. See \leanfile{Proofs/PathDifferenceBound.lean}.
+See \leanfile{Proofs/PathDifferenceBound.lean}.
+
+The slope-specific assembly reserves the layers at $4Rj$ modulo the
+stacking prime $q$ for the kernel column, where $R$ is its period before
+stacking. In the cyclic order of step $4R$, these layers form an
+interval. We can lay out the remaining interval in rows of width
+$\lceil5p/2\rceil$, with $p=2879$ available colors. In the first $p$
+columns the color is the column number $x$. In the other columns the
+color is $y-x^2$ modulo $p$. With enough complete rows, every cyclic
+difference has a pair of each color. We choose the least prime above
+the prime cap that passes a probabilistic estimate or this grid test.
+See \leanfile{Proofs/GridDifferenceBound.lean}.
 
 The test parameter $X$ is at least the square root of the prime cap.
 The deck includes at most $2313$ fixed guard-pattern tests, $90$ seed
@@ -3483,8 +3493,12 @@ where $s>0$. A long hop has horizontal displacement $201x+d$ with
 $|d|\leq3$, so the strips need their full width in only seven residue
 classes of columns modulo $201$. A staircase connects the other
 columns, and a central rectangle provides the short local hops.
-Before dilation, the rail at the edge of the box uses six layers,
-two columns per vertical slot, and width $2a+1$ for $a$ planar slots.
+Before the lattice lift, the shear $(x,y)\mapsto(x,y+3x)$
+brings the longest strips closer to horizontal and shortens their
+staircases. The six-layer rail alternates between two lanes so that
+each vertical slot takes one column. The dents and bumps work with
+$2\times2\times2$ blocks, giving shell volume
+$48(4a+b+2)(2a+2)$ for $a$ planar slots and $b$ vertical slots.
 See \leanfile{Rails/CompactStrips.lean} and
 \leanfile{Rails/Partition.lean}.
 We also choose the primes for the fixed arithmetic rows to reduce the
@@ -3492,7 +3506,7 @@ cyclic order.
 
 A one-tile alphabet needs zero digits in the same construction.
 It needs at most $2876$ tests, and its stacking prime is at most
-$690{,}000{,}011$, giving at most $2^{2039}$ unit cubes.
+$82{,}920{,}961$, giving at most $2^{2033}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3551,7 +3565,7 @@ $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{2039}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{2033}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

@@ -1,5 +1,5 @@
 import TranslationTiling.FiniteCompiler.StripVolume
-import TranslationTiling.FiniteCompiler.ReservedStripLift
+import TranslationTiling.FiniteCompiler.ShearedCyclicTile
 
 namespace TranslationTiling.FiniteCompiler.Effective
 
@@ -32,7 +32,10 @@ private def withUniformData (z : GuardedAssemblyBySlopeData) : GuardedAssemblyDa
   ((z.1.1,z.1.2.1,0),z.2)
 
 def guardedAssemblyBySlope (z : GuardedAssemblyBySlopeData) : Tile 3 :=
-  guardedAssemblyWith (fun s => z.1.2.2.getD s 0) (withUniformData z)
+  let c := reservedPartitionWith true (guardedReserveData (withUniformData z))
+  let data := shearData (z.1.1.1*c.1, stackCodes (z.1.1.1,c,z.2))
+  Rails.SlotAssembly.assemble (integerTile data)
+    (shearSlots 35 (fun s => z.1.2.2.getD s 0)) (Rails.Strips.railHeight (4*z.1.2.1+1))
 
 theorem guardedAssembly_computable : Computable guardedAssembly := by
   have hc := reservedPartition_computable.comp guardedReserveData_primrec.to_comp
@@ -48,18 +51,18 @@ theorem guardedAssembly_computable : Computable guardedAssembly := by
   exact (Rails.SlotAssembly.assemble_computable.comp (htile.pair hrest.to_comp)).of_eq (fun _ => rfl)
 
 theorem guardedAssemblyBySlope_computable : Computable guardedAssemblyBySlope := by
-  have hc := reservedPartition_computable.comp (guardedReserveData_primrec.comp
+  have hc := (reservedPartitionWith_computable true).comp (guardedReserveData_primrec.comp
     (show Primrec withUniformData by unfold withUniformData; fun_prop)).to_comp
   have hdata : Primrec (fun z : GuardedAssemblyBySlopeData × PartitionCertificate =>
       (z.1.1.1.1*z.2.1, stackCodes (z.1.1.1.1,z.2,z.1.2))) :=
     (by fun_prop : Primrec (fun z : GuardedAssemblyBySlopeData × PartitionCertificate => z.1.1.1.1*z.2.1)).pair
       (stackCodes_primrec.comp (by fun_prop))
-  have htile := integerTile_primrec.to_comp.comp (hdata.to_comp.comp (Computable.id.pair hc))
+  have htile := (integerTile_primrec.comp (shearData_primrec.comp hdata)).to_comp.comp (Computable.id.pair hc)
   have hrest : Primrec (fun z : GuardedAssemblyBySlopeData =>
-      (compactSlots 35 (fun s => z.1.2.2.getD s 0), Rails.Strips.railHeight (3*z.1.2.1+1))) := by
+      (shearSlots 35 (fun s => z.1.2.2.getD s 0), Rails.Strips.railHeight (4*z.1.2.1+1))) := by
     unfold Rails.Strips.railHeight
     have hh : Primrec (fun z : GuardedAssemblyBySlopeData => ((35 : ℕ),z.1.2.2)) := by fun_prop
-    exact (compactSlots_primrec.comp hh).pair (by fun_prop)
+    exact (shearSlots_primrec.comp hh).pair (by fun_prop)
   exact (Rails.SlotAssembly.assemble_computable.comp (htile.pair hrest.to_comp)).of_eq (fun _ => rfl)
 
 private theorem guardedAssemblyWith_facts {N P X R J : ℕ} {H : ℕ → ℕ} {Fs : List CyclicTile}
@@ -145,6 +148,68 @@ theorem guardedAssembly_facts {N P X R H J : ℕ} {Fs : List CyclicTile}
   exact ⟨hne,hc,he,(hv.trans (min_le_left ..)).trans ((narrowVolumeCap_le 35 _ _ _ _).trans
     (reservedVolumeCap_mono (reservedPrimeCap_le_reservedCap X P)))⟩
 
+theorem guardedAssemblyBySlope_precise {N P X R J : ℕ} {H : List ℕ} {Fs : List CyclicTile}
+    (hN : 0 < N) (hP : 3 < P) (hX : 2313 ≤ X) (hpr : PrimeBound N P)
+    (hP₁ : P ≤ X^2) (hP₂ : P+3 ≤ 2*X^2)
+    (hR : 0 < R) (hRN : R ≤ N) (hs : 0 < Fs.length) (hsX : Fs.length ≤ X)
+    (hne : ∀ F ∈ Fs, F ≠ [])
+    (hmass : ∀ F ∈ Fs, (cyclicTileSet N F).card ≤ J)
+    (hstrip : ∀ F ∈ Fs, ∀ f ∈ F, TestSupportAt 35 (fun s => H.getD s 0) f.1)
+    (hker : ∀ k : ℤ, (((0:Plane),((R:ℤ)*k:ℤ)) : Plane × ZMod N)∈
+      cyclicTileSet N (Fs.getD 0 [])) :
+    let U := guardedAssemblyBySlope (((N,P,X),R,H),Fs)
+    U ≠ [] ∧ FaceConnected U ∧
+      ((∃ B : Set (Plane × ZMod N),
+        ∀ i : Fin Fs.length, FiniteCompiler.Tiles (cyclicTileSet N (Fs.getD i.val [])) B) ↔
+        TranslationTiling.Tiles U) ∧
+      U.length ≤ shearVolumeCap (fun s => H.getD s 0) R J (reservedPrimeCapWith true X P) := by
+  let z : GuardedAssemblyBySlopeData := (((N,P,X),R,H),Fs)
+  let d := guardedReserveData (withUniformData z)
+  have hl : 5 ≤ Stacking.differenceLog X := by
+    unfold Stacking.differenceLog
+    have hh := (Nat.le_log_iff_pow_le (by decide : 1<2) (by omega : 2*X≠0)).mpr
+      (show 2^4 ≤ 2*X by omega)
+    omega
+  have hd : ReserveReady d :=
+    ⟨⟨hN,by change Fs.length-1+1 ≤ X; omega,hP₁,hpr⟩,
+      by change 0 < Fs.length-1+1; omega,hl,hP₂⟩
+  let c := reservedPartitionWith true d
+  let data := (N*c.1, stackCodes (N,c,Fs))
+  let S := shearData data
+  obtain ⟨hc,hcop,hbound,hres⟩ := reservedPartitionWith_prime_spec true d hd
+  have hq : P < c.1 := hc.2.1
+  have hpos : 0 < S.1 := Nat.mul_pos hN hc.1.pos
+  have hnq : 4*R < 2*S.1 := by
+    have h₁ := Nat.mul_le_mul_right c.1 hRN
+    have h₂ := Nat.mul_lt_mul_of_pos_left (show 4 < 2*c.1 by omega) hR
+    change _ < 2*(N*c.1)
+    nlinarith only [h₁,h₂]
+  have hbase : S.2 ≠ [] := by
+    have hh := stackCodes_nonempty N c Fs hs hc hne
+    simpa [S,shearData,data] using hh
+  have hcol : HasForwardColumn S (4*R) :=
+    shearData_column data _ (stack_hasForwardColumnWith true N P Fs c hc hcop hN ⟨0,hs⟩ R hR hres hker)
+  let slots := shearSlots 35 (fun s => H.getD s 0)
+  let height := railHeight (4*R+1)
+  have hU := Rails.SlotAssembly.correct slots (validShear ..) (integerTile S) height
+  refine ⟨Rails.SlotAssembly.nonempty slots (validShear ..) _ _
+      (integerTile_nonempty S hbase),
+    connected_forwardShear S 35 (fun s => H.getD s 0) (4*R) hpos hnq hcol
+      (shearData_support data _ _ (stack_support N c Fs _ hstrip)),?_,?_⟩
+  · exact (stackCodes_correct_coprime N P hN Fs hs c hc hcop).trans
+      ((shearData_tiling data).trans ((integerTile_correct MSS.rigidity S hpos hbase).trans hU.symm))
+  · have hm := stack_mass N P hN Fs hs c hc hcop _ hmass
+    have hr := (Size.integerTile_cubeCount_sharp S hpos).trans
+      (Nat.mul_le_mul_left _ ((show (cyclicTileSet S.1 S.2).card ≤ J*c.1 by
+        rw [shearData_card data]; exact hm).trans (Nat.mul_le_mul_left _ hbound)))
+    have he : (integerTile S).dedup.length=Size.cubeCount (integerTile S) := by
+      rw [←List.card_toFinset]
+      rfl
+    have hh := Rails.SlotAssembly.length_le_twoLane slots (validShear ..) (integerTile S)
+      height _ (length_shear 35 (fun s => H.getD s 0))
+    rw [he] at hh
+    exact hh.trans (Nat.mul_le_mul_right _ hr)
+
 theorem guardedAssemblyBySlope_facts {N P X R J : ℕ} {H : List ℕ} {Fs : List CyclicTile}
     (hN : 0 < N) (hP : 3 < P) (hX : 2313 ≤ X) (hpr : PrimeBound N P)
     (hP₁ : P ≤ X^2) (hP₂ : P+3 ≤ 2*X^2)
@@ -159,8 +224,11 @@ theorem guardedAssemblyBySlope_facts {N P X R J : ℕ} {H : List ℕ} {Fs : List
       ((∃ B : Set (Plane × ZMod N),
         ∀ i : Fin Fs.length, FiniteCompiler.Tiles (cyclicTileSet N (Fs.getD i.val [])) B) ↔
         TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedSlotVolumeCap 35 (fun s => H.getD s 0) R J (reservedPrimeCap X P) := guardedAssemblyWith_facts (H := fun s => H.getD s 0) hN hP hX hpr hP₁ hP₂
+      U.length ≤ reservedSlotVolumeCap 35 (fun s => H.getD s 0) R J (reservedPrimeCap X P) := by
+  obtain ⟨hu,hconn,he,hv⟩ := guardedAssemblyBySlope_precise hN hP hX hpr hP₁ hP₂
     hR hRN hs hsX hne hmass hstrip hker
+  exact ⟨hu,hconn,he,(hv.trans (shearVolumeCap_mono (reservedPrimeCap_four_le X P))).trans
+    (shearVolumeCap_le _ _ _ _)⟩
 
 end
 end TranslationTiling.FiniteCompiler.Effective

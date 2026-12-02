@@ -53,21 +53,21 @@ theorem step_z (p q : Equiv.Perm (Fin a)) (i : ℕ) (x y z : ℤ)
   ext k; fin_cases k <;> simp [point]
 
 theorem small_at (p q : Equiv.Perm (Fin a)) (x y z : ℤ) (hz : 1≤z ∧ z≤4)
-    (hc : x<4*(a:ℤ) ∨ y≠2*(a:ℤ)) :
+    (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ)) :
     color a b p q (point x y z)=small a p q x y z := by
-  have hn : ¬ (4*(a:ℤ)≤x ∧ y=2*(a:ℤ)) := by omega
+  have hn : ¬ (4*(a:ℤ)≤x ∧ 2*(a:ℤ)≤y) := by omega
   simp [color,point,show z≠0 by omega,show z≠5 by omega,hn]
 
 theorem small_point (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y z : ℤ)
     (hb : Box a b (point x y z)) (hz : 1≤z ∧ z≤4)
-    (hc : x<4*(a:ℤ) ∨ y≠2*(a:ℤ)) (he : small a p q x y z=j.val) :
+    (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ)) (he : small a p q x y z=j.val) :
     Fiber a b p q j.val (point x y z) := ⟨hb,(small_at a b p q x y z hz hc).trans he⟩
 
 def hub (j : Fin a) := point j.val j.val 2
 
 theorem row_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y : ℤ)
-    (hb : Box a b (point x y 1)) (hc : x<4*(a:ℤ) ∨ y≠2*(a:ℤ))
-    (he : FourLayer.band a y=j) :
+    (hb : Box a b (point x y 1)) (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ))
+    (he : rowBand a y=j) :
     FacePath (Fiber a b p q j.val) (point x y 1) (hub a j) := by
   have ha := NeZero.pos a
   have hbp := NeZero.pos b
@@ -106,7 +106,7 @@ theorem row_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y : ℤ)
   exact (hr.trans hv).trans hy
 
 theorem column_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y : ℤ)
-    (hb : Box a b (point x y 2)) (hc : x<4*(a:ℤ) ∨ y≠2*(a:ℤ))
+    (hb : Box a b (point x y 2)) (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ))
     (he : FourLayer.band a x=j) :
     FacePath (Fiber a b p q j.val) (point x y 2) (hub a j) := by
   have ha := NeZero.pos a
@@ -117,8 +117,10 @@ theorem column_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y : ℤ)
   let c : ℤ := j.val
   have hcb : 0≤c ∧ c<(lengthY a:ℤ) := by
     simp [c,lengthY]; omega
-  have hcc : x<4*(a:ℤ) ∨ c≠2*(a:ℤ) := by dsimp [c]; omega
-  have hband : FourLayer.band a c=j := FourLayer.band_val a j
+  have hcc : x<4*(a:ℤ) ∨ c<2*(a:ℤ) := by dsimp [c]; omega
+  have hband : rowBand a c=j := by
+    rw [rowBand,if_neg (by dsimp [c]; omega)]
+    exact FourLayer.band_val a j
   have hy : FacePath (Fiber a b p q j.val) (point x y 2) (point x c 2) := by
     apply axis_y
     intro t ht hu
@@ -143,7 +145,7 @@ theorem column_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y : ℤ)
     (row_to_hub a b p q j x c (by simp only [box_point]; omega) hcc hband)
 
 theorem third_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y : ℤ)
-    (hb : Box a b (point x y 3)) (hc : x<4*(a:ℤ) ∨ y≠2*(a:ℤ))
+    (hb : Box a b (point x y 3)) (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ))
     (he : small a p q x y 3=j.val) :
     FacePath (Fiber a b p q j.val) (point x y 3) (hub a j) := by
   have ha := NeZero.pos a
@@ -185,7 +187,7 @@ theorem third_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y : ℤ)
 
 theorem upper_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y z : ℤ)
     (hb : Box a b (point x y z)) (hz : 4≤z ∧ z≤4)
-    (hc : x<4*(a:ℤ) ∨ y≠2*(a:ℤ)) (he : small a p q x y 4=j.val) :
+    (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ)) (he : small a p q x y 4=j.val) :
     FacePath (Fiber a b p q j.val) (point x y z) (hub a j) := by
   have ha := NeZero.pos a
   have hbp := NeZero.pos b
@@ -198,7 +200,7 @@ theorem upper_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y z : ℤ)
   have hcb : 0≤c ∧ c<(lengthY a:ℤ) := by
     dsimp [c]; split_ifs <;> simp [lengthY] <;> omega
   have hphase : c<(a:ℤ) ↔ y<(a:ℤ) := by dsimp [c]; split_ifs <;> omega
-  have hcc : x<4*(a:ℤ) ∨ c≠2*(a:ℤ) := by dsimp [c]; split_ifs <;> omega
+  have hcc : x<4*(a:ℤ) ∨ c<2*(a:ℤ) := by dsimp [c]; split_ifs <;> omega
   have hband : FourLayer.band a c=k := by
     dsimp [c]; split_ifs
     · exact FourLayer.band_val a k
@@ -243,7 +245,7 @@ theorem upper_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y z : ℤ)
 
 theorem small_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (v : Lattice 3)
     (hv : Fiber a b p q j.val v) (hz : 1≤v 2 ∧ v 2≤4)
-    (hc : v 0<4*(a:ℤ) ∨ v 1≠2*(a:ℤ)) :
+    (hc : v 0<4*(a:ℤ) ∨ v 1<2*(a:ℤ)) :
     FacePath (Fiber a b p q j.val) v (hub a j) := by
   have hvv : v=point (v 0) (v 1) (v 2) := by ext k; fin_cases k <;> rfl
   have he : small a p q (v 0) (v 1) (v 2)=j.val := by
@@ -251,7 +253,7 @@ theorem small_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (v : Lattice 3)
   have hB : Box a b (point (v 0) (v 1) (v 2)) := by rw [←hvv]; exact hv.1
   rw [hvv]
   rcases (show v 2=1 ∨ v 2=2 ∨ v 2=3 ∨ 4≤v 2 by omega) with h | h | h | h
-  · have hrow : FourLayer.band a (v 1)=j := Fin.ext (by simpa [small,h] using he)
+  · have hrow : rowBand a (v 1)=j := Fin.ext (by simpa [small,h] using he)
     simpa only [h] using row_to_hub a b p q j (v 0) (v 1) (by simpa only [h] using hB) hc hrow
   · have hcol : FourLayer.band a (v 0)=j := Fin.ext (by simpa [small,h] using he)
     simpa only [h] using column_to_hub a b p q j (v 0) (v 1) (by simpa only [h] using hB) hc hcol

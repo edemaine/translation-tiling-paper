@@ -503,7 +503,7 @@ A logarithmic number of encoding channels and sparse tests give the
 quasipolynomial dependence, and further optimizations improve the constants
 in the bound (see “Quantitative Size Bounds” in the
 [technical overview](https://edemaine.github.io/translation-tiling-paper/slop.pdf)).
-For $n=1$, the same construction uses at most $B(1)=2^{2039}$ unit cubes.
+For $n=1$, the same construction uses at most $B(1)=2^{2033}$ unit cubes.
 Allowing rotations and/or reflections gives bounds of $64{,}000B(n)$ in 3D
 and $2^{10(d+1)^2}B(n)$ in $d$D.
 
@@ -586,7 +586,7 @@ Here `LeanWang.TileSet` is a list of Wang tiles, and `LeanWang.TilesPlane`
 asserts that they tile the whole plane.
 List lengths count the input tiles and output cubes,
 and `Real.logb 2` denotes the base-2 logarithm $\lg$.
-The Lean bound `cubeBound` uses $2^{2039}$
+The Lean bound `cubeBound` uses $2^{2033}$
 for inputs with at most one tile.
 
 \leansnippet{cubeBound,tiling_reduction}

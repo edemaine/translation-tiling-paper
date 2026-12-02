@@ -70,16 +70,16 @@ private theorem extraColumns_length (H : ℕ) :
 private def stairOffsets (s : ℕ) (x : ℤ) : List ℤ :=
   (List.range (s+1)).map fun (j : ℕ) => if x<0 then (j:ℤ) else (j:ℤ)-s
 
-private def compactStrip (M H s : ℕ) : List (ℤ × ℤ) :=
+private def compactStrip (W H s : ℕ) : List (ℤ × ℤ) :=
   ((List.range (columnCount H)).flatMap fun (i : ℕ) =>
     let x := column H i
     (stairOffsets s x).map fun y => (x,y-(s:ℤ)*x)) ++
   ((extraColumns H).flatMap fun x =>
-    (List.range (2*narrowWidth M s+1)).map fun (j : ℕ) =>
-      (x,(j:ℤ)-narrowWidth M s-(s:ℤ)*x))
+    (List.range (2*W+1)).map fun (j : ℕ) =>
+      (x,(j:ℤ)-W-(s:ℤ)*x))
 
 private def compactSupport (M : ℕ) (H : ℕ → ℕ) : List (ℤ × ℤ) :=
-  central M (H 0) ++ (List.range 17).flatMap (fun s => compactStrip M (H s) s)
+  central M (H 0) ++ (List.range 17).flatMap (fun s => compactStrip (narrowWidth M s) (H s) s)
 
 def compactSlots (M : ℕ) (H : ℕ → ℕ) : Tile 3 :=
   0 :: ((compactSupport M H).map fun (x,y) => point x y 0).dedup.filter (· ≠ 0)
@@ -87,10 +87,10 @@ def compactSlots (M : ℕ) (H : ℕ → ℕ) : Tile 3 :=
 private def Stair (s : ℕ) (x y : ℤ) : Prop :=
   if x<0 then 0≤y ∧ y≤s else -(s:ℤ)≤y ∧ y≤0
 
-private def CompactBand (M H s : ℕ) (x y : ℤ) : Prop :=
+private def CompactBand (W H s : ℕ) (x y : ℤ) : Prop :=
   x.natAbs≤radius H ∧
     (Stair s x (y+s*x) ∨
-      ((∃ k c : ℤ, c.natAbs≤3 ∧ x=201*k+c) ∧ (y+s*x).natAbs≤narrowWidth M s))
+      ((∃ k c : ℤ, c.natAbs≤3 ∧ x=201*k+c) ∧ (y+s*x).natAbs≤W))
 
 private theorem mem_stairOffsets (s : ℕ) (x y : ℤ) :
     y ∈ stairOffsets s x ↔ Stair s x y := by
@@ -105,8 +105,8 @@ private theorem mem_stairOffsets (s : ℕ) (x y : ℤ) :
       refine ⟨(y+s).toNat,by omega,?_⟩
       omega
 
-private theorem mem_compactStrip (M H s : ℕ) (x y : ℤ) :
-    (x,y) ∈ compactStrip M H s ↔ CompactBand M H s x y := by
+private theorem mem_compactStrip (W H s : ℕ) (x y : ℤ) :
+    (x,y) ∈ compactStrip W H s ↔ CompactBand W H s x y := by
   simp only [compactStrip,List.mem_append,List.mem_flatMap,List.mem_range,List.mem_map,
     Prod.mk.injEq,mem_stairOffsets,CompactBand]
   constructor
@@ -120,7 +120,7 @@ private theorem mem_compactStrip (M H s : ℕ) (x y : ℤ) :
       subst y
       obtain ⟨h,hm⟩ := (mem_extraColumns H x).mp ht
       refine ⟨h,Or.inr ⟨hm,?_⟩⟩
-      rw [show (j:ℤ)-narrowWidth M s-(s:ℤ)*x+s*x=j-narrowWidth M s by ring]
+      rw [show (j:ℤ)-W-(s:ℤ)*x+s*x=j-W by ring]
       omega
   · rintro ⟨hx,hy|⟨hm,hy⟩⟩
     · left
@@ -128,25 +128,26 @@ private theorem mem_compactStrip (M H s : ℕ) (x y : ℤ) :
       have hi : column H i=x := by unfold i column; omega
       exact ⟨i,by unfold i columnCount; omega,y+s*x,by simpa only [hi] using hy,hi,by rw [hi]; ring⟩
     · right
-      refine ⟨x,(mem_extraColumns H x).mpr ⟨hx,hm⟩,(y+s*x+narrowWidth M s).toNat,by omega,rfl,?_⟩
-      have he := Int.toNat_of_nonneg (show 0≤y+s*x+narrowWidth M s by omega)
+      refine ⟨x,(mem_extraColumns H x).mpr ⟨hx,hm⟩,(y+s*x+W).toNat,by omega,rfl,?_⟩
+      have he := Int.toNat_of_nonneg (show 0≤y+s*x+W by omega)
       rw [he]
       ring
 
-theorem mem_compactSlots (M : ℕ) (H : ℕ → ℕ) (x y : ℤ) :
-    point x y 0 ∈ compactSlots M H ↔
-      (x.natAbs≤465 ∧ y.natAbs≤400+M) ∨ ∃ s<17, CompactBand M (H s) s x y := by
-  have hcentral (x y : ℤ) : (x,y) ∈ central M (H 0) ↔ x.natAbs≤465 ∧ y.natAbs≤400+M := by
-    have hr : min (radius (H 0)) 465=465 := min_eq_right (by unfold radius; omega)
+private theorem mem_central (M H : ℕ) (x y : ℤ) : (x,y) ∈ central M H ↔ x.natAbs≤465 ∧ y.natAbs≤400+M := by
+    have hr : min (radius H) 465=465 := min_eq_right (by unfold radius; omega)
     simp only [central,hr,Nat.reduceMul,Nat.reduceAdd,List.mem_flatMap,List.mem_range,List.mem_map,Prod.mk.injEq]
     constructor
     · rintro ⟨i,hi,j,hj,he₁,he₂⟩
       omega
     · intro h
       exact ⟨(x+465).toNat,by omega,(y+(400+M:ℕ)).toNat,by omega,by omega,by omega⟩
+
+theorem mem_compactSlots (M : ℕ) (H : ℕ → ℕ) (x y : ℤ) :
+    point x y 0 ∈ compactSlots M H ↔
+      (x.natAbs≤465 ∧ y.natAbs≤400+M) ∨ ∃ s<17, CompactBand (narrowWidth M s) (H s) s x y := by
   have he (x y : ℤ) : (x,y) ∈ compactSupport M H ↔
-      (x.natAbs≤465 ∧ y.natAbs≤400+M) ∨ ∃ s<17, CompactBand M (H s) s x y := by
-    simp only [compactSupport,List.mem_append,hcentral,List.mem_flatMap,List.mem_range,mem_compactStrip]
+      (x.natAbs≤465 ∧ y.natAbs≤400+M) ∨ ∃ s<17, CompactBand (narrowWidth M s) (H s) s x y := by
+    simp only [compactSupport,List.mem_append,mem_central,List.mem_flatMap,List.mem_range,mem_compactStrip]
   have hp (x y : ℤ) : point x y 0 ∈ (compactSupport M H).map (fun (x,y) => point x y 0) ↔
       (x,y) ∈ compactSupport M H := by
     rw [List.mem_map]
@@ -195,16 +196,17 @@ theorem compact_long (M : ℕ) (H : ℕ → ℕ) (s : ℕ) (hs : s<17) (x y : �
     (hmod : ∃ k c : ℤ, c.natAbs≤3 ∧ x=201*k+c) : point x y 0 ∈ compactSlots M H :=
   (mem_compactSlots M H x y).mpr (Or.inr ⟨s,hs,hx,Or.inr ⟨hmod,hy⟩⟩)
 
-private theorem center_mem_compact (M : ℕ) (H : ℕ → ℕ) (s : ℕ) (hs : s<17)
-    (x : ℤ) (hx : x.natAbs≤radius (H s)) : point x (-(s:ℤ)*x) 0 ∈ compactSlots M H := by
-  refine (mem_compactSlots M H x _).mpr (Or.inr ⟨s,hs,hx,Or.inl ?_⟩)
+private theorem center_mem_band (W H s : ℕ) (x : ℤ) (hx : x.natAbs≤radius H) :
+    CompactBand W H s x (-(s:ℤ)*x) := by
+  refine ⟨hx,Or.inl ?_⟩
   rw [show -(s:ℤ)*x+s*x=0 by ring]
   unfold Stair
   split <;> omega
 
-private theorem compact_columnPath (M : ℕ) (H : ℕ → ℕ) (s : ℕ) (hs : s<17)
-    (x y : ℤ) (h : CompactBand M (H s) s x y) :
-    FacePath {v | v∈compactSlots M H} (point x y 0) (point x (-(s:ℤ)*x) 0) := by
+private theorem band_columnPath (P : Lattice 3 → Prop) (W H s : ℕ)
+    (hP : ∀ x y, CompactBand W H s x y → P (point x y 0))
+    (x y : ℤ) (h : CompactBand W H s x y) :
+    FacePath P (point x y 0) (point x (-(s:ℤ)*x) 0) := by
   apply FacePath.box3 _ (point x (min y (-(s:ℤ)*x)) 0) (point x (max y (-(s:ℤ)*x)) 0)
   · intro i; fin_cases i <;> simp [point]
   · intro i; fin_cases i <;> simp [point]
@@ -213,8 +215,7 @@ private theorem compact_columnPath (M : ℕ) (H : ℕ → ℕ) (s : ℕ) (hs : s
     simp [point] at h0 h1 h2
     have hv' : v = point x (v 1) 0 := by ext i; fin_cases i <;> simp [point] <;> omega
     rw [hv']
-    apply (mem_compactSlots M H x _).mpr
-    refine Or.inr ⟨s,hs,h.1,?_⟩
+    refine hP x _ ⟨h.1,?_⟩
     change _ ∨ _
     rcases h.2 with hst|⟨hm,hy⟩
     · left
@@ -222,24 +223,25 @@ private theorem compact_columnPath (M : ℕ) (H : ℕ → ℕ) (s : ℕ) (hs : s
       split_ifs at * <;> omega
     · exact Or.inr ⟨hm,by omega⟩
 
-private theorem compact_centerPath (M : ℕ) (H : ℕ → ℕ) (s : ℕ) (hs : s<17)
-    (x : ℤ) (hx : x.natAbs≤radius (H s)) :
-    FacePath {v | v∈compactSlots M H} (point x (-(s:ℤ)*x) 0) 0 := by
+private theorem band_centerPath (P : Lattice 3 → Prop) (W H s : ℕ) (hW : s≤W)
+    (hP : ∀ x y, CompactBand W H s x y → P (point x y 0))
+    (x : ℤ) (hx : x.natAbs≤radius H) :
+    FacePath P (point x (-(s:ℤ)*x) 0) 0 := by
   induction he : x.natAbs using Nat.strong_induction_on generalizing x with
   | h n ih =>
     by_cases hz : x=0
     · subst x
       have hz' : point 0 0 0 = (0 : Lattice 3) := by ext i; fin_cases i <;> rfl
       simpa [hz'] using (Relation.ReflTransGen.refl (a:=(0:Lattice 3)) :
-        FacePath {v | v∈compactSlots M H} 0 0)
+        FacePath P 0 0)
     let x' := if 0<x then x-1 else x+1
     have hlt : x'.natAbs<n := by dsimp [x']; split <;> omega
-    have hx' : x'.natAbs≤radius (H s) := by omega
-    have hc : CompactBand M (H s) s x' (-(s:ℤ)*x) := by
+    have hx' : x'.natAbs≤radius H := by omega
+    have hc : CompactBand W H s x' (-(s:ℤ)*x) := by
       refine ⟨hx',?_⟩
       by_cases hzero : x'=0
       · refine Or.inr ⟨⟨0,0,by decide,by simp [hzero]⟩,?_⟩
-        have hu : s ≤ narrowWidth M s := le_narrowWidth M s
+        have hu : s ≤ W := hW
         by_cases hp : 0<x
         · have hxx : x=1 := by simp [x',hp] at hzero; omega
           simpa [hxx,hzero] using hu
@@ -258,9 +260,9 @@ private theorem compact_centerPath (M : ℕ) (H : ℕ → ℕ) (s : ℕ) (hs : s
       by_cases hp : 0<x
       · right; ext i; fin_cases i <;> simp [point,x',hp]
       · left; ext i; fin_cases i <;> simp [point,x',hp]
-    exact (FacePath.step (center_mem_compact M H s hs x hx)
-      ((mem_compactSlots M H x' _).mpr (Or.inr ⟨s,hs,hc⟩)) hadj).trans
-      ((compact_columnPath M H s hs x' _ hc).trans (ih _ hlt x' hx' rfl))
+    exact (FacePath.step (hP _ _ (center_mem_band W H s x hx))
+      (hP _ _ hc) hadj).trans
+      ((band_columnPath P W H s hP x' _ hc).trans (ih _ hlt x' hx' rfl))
 
 theorem pathCompact (M : ℕ) (H : ℕ → ℕ) (v : Lattice 3) (hv : v∈compactSlots M H) :
     FacePath {v | v∈compactSlots M H} v 0 := by
@@ -277,7 +279,10 @@ theorem pathCompact (M : ℕ) (H : ℕ → ℕ) (v : Lattice 3) (hv : v∈compac
       have hw' : point (w 0) (w 1) 0 = w := by ext i; fin_cases i <;> simp [point] <;> omega
       rw [←hw']
       exact (mem_compactSlots M H _ _).mpr (Or.inl ⟨by omega,by omega⟩)
-  · exact (compact_columnPath M H s hs _ _ h).trans (compact_centerPath M H s hs _ h.1)
+  · have hP (x y : ℤ) (h : CompactBand (narrowWidth M s) (H s) s x y) :
+        point x y 0 ∈ compactSlots M H := (mem_compactSlots M H x y).mpr (Or.inr ⟨s,hs,h⟩)
+    exact (band_columnPath _ _ _ _ hP _ _ h).trans
+      (band_centerPath _ _ _ _ (le_narrowWidth M s) hP _ h.1)
 
 def compactCountCap (M : ℕ) (H : ℕ → ℕ) : ℕ :=
   (931*(2*(400+M)+1) + ((List.range 17).map fun s =>
@@ -385,14 +390,243 @@ theorem compactUniformSlots_primrec :
   exact (compactSlots_primrec.comp h).of_eq (by
     intro z
     have he : (List.range 17).flatMap
-        (fun s => compactStrip z.1 ((List.replicate 17 z.2).getD s 0) s) =
-        (List.range 17).flatMap (fun s => compactStrip z.1 z.2 s) := by
+        (fun s => compactStrip (narrowWidth z.1 s) ((List.replicate 17 z.2).getD s 0) s) =
+        (List.range 17).flatMap (fun s => compactStrip (narrowWidth z.1 s) z.2 s) := by
       apply List.flatMap_congr
       intro s hs
       rw [List.getD_replicate _ (List.mem_range.mp hs)]
     unfold compactSlots compactSupport
     rw [he]
     simp only [Prod.fst, Prod.snd, List.getD_replicate _ (by decide : (0:ℕ)<17)])
+
+def shearSlope (s : ℕ) : ℤ := (s:ℤ)-3
+
+def stripSign (s : ℕ) : ℤ := if s<3 then -1 else 1
+
+def shearWidth (M s : ℕ) : ℕ :=
+  let t := (shearSlope s).natAbs
+  max t (3*t-9) + if s=0 then 201*M else 0
+
+theorem stripSign_mul (s : ℕ) : stripSign s * (shearSlope s).natAbs = shearSlope s := by
+  unfold stripSign shearSlope
+  split_ifs <;> simp only [neg_one_mul,one_mul] <;> omega
+
+theorem stripSign_abs (s : ℕ) : (stripSign s).natAbs=1 := by
+  unfold stripSign
+  split <;> decide
+
+theorem stripSign_sq (s : ℕ) : stripSign s * stripSign s=1 := by
+  unfold stripSign
+  split <;> decide
+
+private def reflectSlot (s : ℕ) (v : Lattice 3) : Lattice 3 :=
+  point (v 0) (stripSign s * v 1) (v 2)
+
+private theorem reflect_adjacent (s : ℕ) {v w : Lattice 3} (h : FaceAdjacent v w) :
+    FaceAdjacent (reflectSlot s v) (reflectSlot s w) := by
+  have forward (v : Lattice 3) (i : Fin 3) :
+      FaceAdjacent (reflectSlot s v) (reflectSlot s (v+Pi.single i 1)) := by
+    refine ⟨i,?_⟩
+    by_cases hs : s<3
+    · fin_cases i
+      · left
+        ext j; fin_cases j <;> simp [reflectSlot,stripSign,hs,point,Pi.single_apply]
+      · right
+        ext j; fin_cases j <;> simp [reflectSlot,stripSign,hs,point,Pi.single_apply] <;> ring
+      · left
+        ext j; fin_cases j <;> simp [reflectSlot,stripSign,hs,point,Pi.single_apply]
+    · left
+      ext j; fin_cases j <;> simp [reflectSlot,stripSign,hs,point,Pi.single_apply]
+  obtain ⟨i,hi|hi⟩ := h
+  · rw [hi]
+    exact forward v i
+  · rw [hi]
+    exact FacePath.adjacent_symm (forward w i)
+
+private def shearSupport (M : ℕ) (H : ℕ → ℕ) : List (ℤ × ℤ) :=
+  central M (H 0) ++ (List.range 17).flatMap fun s =>
+    (compactStrip (shearWidth M s) (H s) (shearSlope s).natAbs).map fun (x,y) => (x,stripSign s*y)
+
+def shearSlots (M : ℕ) (H : ℕ → ℕ) : Tile 3 :=
+  0 :: ((shearSupport M H).map fun (x,y) => point x y 0).dedup.filter (· ≠ 0)
+
+instance (M : ℕ) (H : ℕ → ℕ) : NeZero (shearSlots M H).length :=
+  cons_length_neZero (0 : Lattice 3) _
+
+theorem validShear (M : ℕ) (H : ℕ → ℕ) : SlotAssembly.Valid (shearSlots M H) := by
+  refine ⟨rfl,by unfold shearSlots; exact List.mem_cons_self,?_,?_⟩
+  · unfold shearSlots
+    exact List.nodup_cons.mpr ⟨by simp,(List.nodup_dedup _).filter _⟩
+  · intro v hv
+    simp only [shearSlots,List.mem_cons,List.mem_filter,List.mem_dedup,List.mem_map] at hv
+    rcases hv with rfl|⟨⟨⟨x,y⟩,_,rfl⟩,_⟩ <;> rfl
+
+private theorem shear_of_support {M : ℕ} {H : ℕ → ℕ} {x y : ℤ}
+    (h : (x,y)∈shearSupport M H) : point x y 0∈shearSlots M H := by
+  by_cases hz : point x y 0=0
+  · simp [shearSlots,hz]
+  · simp only [shearSlots,List.mem_cons,List.mem_filter,List.mem_dedup,List.mem_map,decide_eq_true_eq]
+    exact Or.inr ⟨⟨(x,y),h,rfl⟩,hz⟩
+
+theorem shear_local (M : ℕ) (H : ℕ → ℕ) (x y : ℤ)
+    (hx : x.natAbs≤465) (hy : y.natAbs≤400) : point x y 0∈shearSlots M H :=
+  shear_of_support (List.mem_append_left _ ((mem_central M _ x y).mpr ⟨hx,by omega⟩))
+
+private theorem reflect_band_mem (M : ℕ) (H : ℕ → ℕ) {s : ℕ} (hs : s<17) (x y : ℤ)
+    (h : CompactBand (shearWidth M s) (H s) (shearSlope s).natAbs x y) :
+    point x (stripSign s*y) 0∈shearSlots M H := by
+  apply shear_of_support
+  apply List.mem_append_right
+  refine List.mem_flatMap.mpr ⟨s,List.mem_range.mpr hs,List.mem_map.mpr ⟨(x,y),?_,rfl⟩⟩
+  exact (mem_compactStrip _ _ _ _ _).mpr h
+
+theorem shear_long (M : ℕ) (H : ℕ → ℕ) (s : ℕ) (hs : s<17) (x y : ℤ)
+    (hx : x.natAbs≤radius (H s)) (hy : (y+shearSlope s*x).natAbs≤shearWidth M s)
+    (hmod : ∃ k c : ℤ, c.natAbs≤3 ∧ x=201*k+c) : point x y 0∈shearSlots M H := by
+  have he := stripSign_sq s
+  have hnorm : stripSign s*y+((shearSlope s).natAbs:ℤ)*x = stripSign s*(y+shearSlope s*x) := by
+    have hsigma := stripSign_mul s
+    linear_combination (stripSign s*x)*hsigma - (x*((shearSlope s).natAbs:ℤ))*he
+  have hb : CompactBand (shearWidth M s) (H s) (shearSlope s).natAbs x (stripSign s*y) := by
+    refine ⟨hx,Or.inr ⟨hmod,?_⟩⟩
+    rw [hnorm,Int.natAbs_mul,stripSign_abs,one_mul]
+    exact hy
+  simpa only [←mul_assoc,he,one_mul] using reflect_band_mem M H hs x (stripSign s*y) hb
+
+theorem pathShear (M : ℕ) (H : ℕ → ℕ) (v : Lattice 3) (hv : v∈shearSlots M H) :
+    FacePath {u | u∈shearSlots M H} v 0 := by
+  simp only [shearSlots,List.mem_cons,List.mem_filter,List.mem_dedup,List.mem_map] at hv
+  rcases hv with rfl|⟨⟨⟨x,y⟩,h,rfl⟩,_⟩
+  · exact Relation.ReflTransGen.refl
+  rcases List.mem_append.mp h with h|h
+  · have hc := (mem_central M _ x y).mp h
+    apply FacePath.box3 _ (point (-465) (-(400+M:ℕ)) 0) (point 465 (400+M:ℕ) 0)
+    · intro j; fin_cases j <;> simp [point] <;> omega
+    · intro j; fin_cases j <;> simp [point] <;> omega
+    · intro u hu
+      have h0 := hu 0; have h1 := hu 1; have h2 := hu 2
+      simp [point] at h0 h1 h2
+      have he : point (u 0) (u 1) 0=u := by ext j; fin_cases j <;> simp [point] <;> omega
+      rw [←he]
+      exact shear_of_support (List.mem_append_left _ ((mem_central M _ _ _).mpr ⟨by omega,by omega⟩))
+  · obtain ⟨s,hs,hd⟩ := List.mem_flatMap.mp h
+    obtain ⟨⟨u,w⟩,hw,he⟩ := List.mem_map.mp hd
+    have hx : u=x := congrArg Prod.fst he
+    have hy : stripSign s*w=y := congrArg Prod.snd he
+    subst x
+    subst y
+    have ht := List.mem_range.mp hs
+    let t := (shearSlope s).natAbs
+    have hb : CompactBand (shearWidth M s) (H s) t u w := (mem_compactStrip ..).mp hw
+    let P (v : Lattice 3) := reflectSlot s v ∈ shearSlots M H
+    have hP (x y : ℤ) (h : CompactBand (shearWidth M s) (H s) t x y) : P (point x y 0) :=
+      reflect_band_mem M H ht x y h
+    have hW : t≤shearWidth M s := (le_max_left ..).trans (Nat.le_add_right ..)
+    have hpath := (band_columnPath P _ _ _ hP _ _ hb).trans
+      (band_centerPath P _ _ _ hW hP u hb.1)
+    have hr : reflectSlot s (0:Lattice 3)=0 := by ext j; fin_cases j <;> simp [reflectSlot,point]
+    have hp' : FacePath {u | u∈shearSlots M H} (reflectSlot s (point u w 0)) (reflectSlot s 0) :=
+      Relation.ReflTransGen.lift (reflectSlot s)
+        (fun _ _ h => ⟨h.1,h.2.1,reflect_adjacent s h.2.2⟩) _ _ hpath
+    have he : reflectSlot s (point u w 0)=point u (stripSign s*w) 0 := by
+      ext j; fin_cases j <;> simp [reflectSlot,point]
+    simpa only [hr,he] using hp'
+
+def shearCountCap (M : ℕ) (H : ℕ → ℕ) : ℕ :=
+  (931*(2*(400+M)+1) + ((List.range 17).map fun s =>
+    columnCount (H s)*((shearSlope s).natAbs+1) +
+      7*((columnCount (H s)+200)/201)*(2*shearWidth M s+1)).sum)+1
+
+theorem length_shear (M : ℕ) (H : ℕ → ℕ) : (shearSlots M H).length≤shearCountCap M H := by
+  apply (filtered_length_le ..).trans
+  rw [List.length_map,shearSupport,List.length_append,central_length]
+  unfold shearCountCap
+  refine Nat.add_le_add_right (Nat.add_le_add_left ?_ _) _
+  rw [List.length_flatMap]
+  generalize List.range 17 = xs
+  induction xs with
+  | nil => simp
+  | cons s xs ih =>
+    simp only [List.map_cons,List.sum_cons,List.length_map] at ih ⊢
+    refine Nat.add_le_add ?_ ih
+    unfold compactStrip
+    simp only [List.length_append,List.length_flatMap,List.length_map,stairOffsets,List.length_range]
+    simpa using Nat.add_le_add_left (Nat.mul_le_mul_right (2*shearWidth M s+1) (extraColumns_length (H s)))
+      (columnCount (H s)*((shearSlope s).natAbs+1))
+
+theorem shearSlots_primrec :
+    Primrec (fun z : ℕ × List ℕ => shearSlots z.1 (fun s => z.2.getD s 0)) := by
+  unfold shearSlots
+  refine Primrec.list_cons.comp (Primrec.const 0) (filterList (dedup_primrec.comp ?_) (by fun_prop))
+  apply mapList _ (by fun_prop)
+  unfold shearSupport
+  have hc : Primrec (fun z : ℕ × ℕ => central z.1 z.2) := by
+    unfold central radius
+    simp only [Nat.min_def]
+    fun_prop
+  have hH : Primrec (fun z : ℕ × List ℕ => z.2.getD 0 0) :=
+    (Primrec.list_getD (0:ℕ)).comp Primrec.snd (Primrec.const 0)
+  refine appendList (hc.comp (Primrec.fst.pair hH)) ?_
+  apply flatMapList (Primrec.const (List.range 17))
+  apply mapList
+  · unfold compactStrip extraColumns stairOffsets column columnCount radius shearWidth shearSlope
+    have hm : Primrec (fun x : ℤ => x%201) :=
+      int_emod_nat_primrec.comp Primrec.id (Primrec.const 201)
+    have habs := natAbs_primrec
+    have hmax : ∀ a b : ℕ, max a b = a+(b-a) := by omega
+    simp only [hmax]
+    apply appendList <;> fun_prop
+  · unfold stripSign
+    fun_prop
+
+private theorem line_sum_le (f g : ℕ → ℕ) (L : List ℕ) (h : ∀ s∈L, f s≤g s) :
+    (L.map f).sum≤(L.map g).sum := by
+  induction L with
+  | nil => rfl
+  | cons s L ih =>
+    simp only [List.map_cons,List.sum_cons]
+    exact Nat.add_le_add (h _ List.mem_cons_self) (ih (fun n hn => h _ (List.mem_cons_of_mem _ hn)))
+
+theorem shearCount_le_compact (H : ℕ → ℕ) :
+    3*shearCountCap 35 H ≤ 5*compactCountCap 35 H := by
+  have h (s : ℕ) (hs : s∈List.range 17) :
+      3*(columnCount (H s)*((shearSlope s).natAbs+1) +
+        7*((columnCount (H s)+200)/201)*(2*shearWidth 35 s+1)) ≤
+      5*(columnCount (H s)*(s+1) +
+        7*((columnCount (H s)+200)/201)*(2*narrowWidth 35 s+1)) := by
+    have hs' := List.mem_range.mp hs
+    have hle : columnCount (H s) ≤ 201*((columnCount (H s)+200)/201) := by omega
+    generalize columnCount (H s) = m at *
+    generalize (m+200)/201 = e at *
+    interval_cases s <;> norm_num [shearSlope,shearWidth,narrowWidth] <;> omega
+  unfold shearCountCap compactCountCap
+  have hs := line_sum_le _ _ _ h
+  simp only [List.sum_map_mul_left] at hs
+  omega
+
+theorem shearCount_le_narrow (H : ℕ → ℕ) :
+    3*shearCountCap 35 H ≤ 5*countCapWith (narrowWidth 35) H := by
+  let center := 931*(2*(400+35)+1)+1
+  have h (s : ℕ) (hs : s∈List.range 17) :
+      3*((if s=0 then center else 0) +
+        (columnCount (H s)*((shearSlope s).natAbs+1) +
+          7*((columnCount (H s)+200)/201)*(2*shearWidth 35 s+1))) ≤
+      5*(columnCount (H s)*(2*narrowWidth 35 s+1)) := by
+    have hs' := List.mem_range.mp hs
+    have hle : 201*((columnCount (H s)+200)/201) ≤ columnCount (H s)+200 := by omega
+    have hm : 931≤columnCount (H s) := by unfold columnCount radius; omega
+    generalize columnCount (H s) = m at *
+    generalize (m+200)/201 = e at *
+    interval_cases s <;> norm_num [shearSlope,shearWidth,narrowWidth,center] <;> omega
+  unfold shearCountCap countCapWith
+  have hs := line_sum_le _ _ _ h
+  simp only [List.sum_map_mul_left,List.sum_map_add] at hs
+  have hzero : ((List.range 17).map (fun s : ℕ => if s=0 then center else 0)).sum = center := by
+    decide
+  rw [hzero] at hs
+  simp only [columnCount,List.sum_map_add] at hs ⊢
+  dsimp [center] at hs
+  omega
 
 end
 end TranslationTiling.Rails.Strips

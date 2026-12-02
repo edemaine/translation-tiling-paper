@@ -76,8 +76,8 @@ theorem slot_polycube_related (hwm : w ≤ m) {P : ℕ}
     let X := slotStackTestCap P (K :: Fs).length
     let U := guardedAssemblyBySlope (((order s.layout,P,X),s.period,H),K :: Fs)
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedSlotVolumeCap 35 (fun j => H.getD j 0) s.period (order s.layout / s.period)
-        (reservedPrimeCap X P) := by
+      U.length ≤ shearVolumeCap (fun j => H.getD j 0) s.period (order s.layout / s.period)
+        (reservedPrimeCapWith true X P) := by
   let decMask (A : CyclicTile) := A.toFinset.image (decodePoint s.layout)
   let graph (o : SharedCoordinates.Outputs s.layout) := Set.range (SharedCoordinates.point s.layout o)
   have hstrip (A : CyclicTile) (hmem : A ∈ Fs) (x : SharedCoordinates.Ambient s.layout) (hx : x ∈ decMask A) :

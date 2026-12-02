@@ -22,13 +22,34 @@ def dent (s : Fin 3 → ℕ) (i : Fin 3) : Lattice 3 :=
 structure LocalData (s : Fin 3 → ℕ) (S : Set (Lattice 3)) where
   raw : Set (Lattice 3)
   raw_or_bump : ∀ v ∈ S, v∈raw ∨ ∃ i : Fin 3, v=Kim.bumpAt i
-  first_block : ∀ c ∈ Kim.cube 3, c∈S
+  first_block : ∀ c ∈ Kim.cube 2, c∈S
   dent_absent : ∀ i, dent s i∉S
   rim : ∀ i j : Fin 3, j≠i → ∀ e : ℤ, e=1 ∨ e=-1 → dent s i+Pi.single j e∈S
-  blocks : ∀ v∈raw, ∃ q c : Lattice 3, c∈Kim.cube 3 ∧ v=3 • q+c ∧
-    ∀ d∈Kim.cube 3, 3 • q+d∈raw
+  raw_step : ∀ v∈raw, ∀ i : Fin 3, ∃ e : ℤ, (e=1 ∨ e=-1) ∧ v+Pi.single i e∈raw
   missing_close : ∀ u∈raw, ∀ v∈raw, u∉S → v∉S →
     (∀ i, -2≤v i-u i ∧ v i-u i≤2) → u=v
+
+theorem raw_step_of_blocks {D : Set (Lattice 3)} {m : ℕ} (hm : 2 ≤ m)
+    (hblock : ∀ v∈D, ∃ q c : Lattice 3, c∈Kim.cube m ∧ v=(m : ℤ) • q+c ∧
+      ∀ d∈Kim.cube m, (m : ℤ) • q+d∈D) :
+    ∀ v∈D, ∀ i : Fin 3, ∃ e : ℤ, (e=1 ∨ e=-1) ∧ v+Pi.single i e∈D := by
+  intro v hv i
+  obtain ⟨q,c,hc,rfl,h⟩ := hblock v hv
+  let e : ℤ := if c i = 0 then 1 else -1
+  have he : e=1 ∨ e=-1 := by dsimp [e]; split_ifs <;> simp
+  have hstep : c+Pi.single i e∈Kim.cube m := by
+    apply (Kim.mem_cube_iff _ _).mpr
+    intro j
+    by_cases hj : j=i
+    · subst j
+      simp only [Pi.add_apply,Pi.single_eq_same]
+      have hi := (Kim.mem_cube_iff _ _).mp hc i
+      dsimp [e]
+      split_ifs <;> omega
+    · simpa [Pi.single_apply,hj] using (Kim.mem_cube_iff _ _).mp hc j
+  refine ⟨e,he,?_⟩
+  rw [add_assoc]
+  exact h _ hstep
 
 variable {s : Fin 3 → ℕ} {S : Set (Lattice 3)}
 
@@ -40,18 +61,11 @@ theorem raw_cannot_cover_dent (D : LocalData s S) {A : Set (Lattice 3)}
     · exact ⟨1,2,by decide,by decide,by decide⟩
     · exact ⟨0,2,by decide,by decide,by decide⟩
     · exact ⟨0,1,by decide,by decide,by decide⟩
-  obtain ⟨q,c,hc,hvc,hblock⟩ := D.blocks v hv
-  let e : Fin 3 → ℤ := fun r => if c r≤1 then 1 else -1
-  have hes (r) : e r=1 ∨ e r=-1 := by dsimp [e]; split_ifs <;> simp
-  have hstep (r : Fin 3) : c+Pi.single r (e r)∈Kim.cube 3 := by
-    apply Kim.coordinate_step_cube hc
-    have := (Kim.mem_cube_iff 3 _).mp hc r
-    dsimp [e]; split_ifs <;> omega
-  have hraw (r) : v+Pi.single r (e r)∈D.raw := by
-    have hh := hblock _ (hstep r)
-    rw [hvc]
-    convert hh using 1
-    abel
+  let e (r : Fin 3) := Classical.choose (D.raw_step v hv r)
+  have hes (r : Fin 3) : e r=1 ∨ e r=-1 :=
+    (Classical.choose_spec (D.raw_step v hv r)).1
+  have hraw (r : Fin 3) : v+Pi.single r (e r)∈D.raw :=
+    (Classical.choose_spec (D.raw_step v hv r)).2
   have missing (r) (hri : r≠i) : v+Pi.single r (e r)∉S := by
     intro hh
     apply hne
@@ -87,8 +101,8 @@ theorem forward_step (D : LocalData s S) {A : Set (Lattice 3)} (hA : ExactTiling
   · have hji : j=i := by
       by_contra hji
       let c := Kim.bumpAt j+Pi.single j 1
-      have hc : c∈Kim.cube 3 := by
-        apply (Kim.mem_cube_iff 3 _).mpr
+      have hc : c∈Kim.cube 2 := by
+        apply (Kim.mem_cube_iff 2 _).mpr
         intro r
         by_cases hr : r=j
         · subst r; simp [c,Kim.bumpAt] <;> omega

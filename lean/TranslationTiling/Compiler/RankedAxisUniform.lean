@@ -7,7 +7,7 @@ open FiniteCompiler.Packed FiniteCompiler.Effective Compiler.Effective
 noncomputable section
 
 def rankedPublicBound (n : ℕ) : ℝ :=
-  if n ≤ 1 then 2^2039 else
+  if n ≤ 1 then 2^2033 else
     (n + 2) ^ (4.607245 * (Real.logb 2 (Real.logb 2 (n + 2)) +
       Real.logb 2 (Real.logb 2 (Real.logb 2 (n + 2)))) + 169) * (2 : ℝ) ^ 1852
 

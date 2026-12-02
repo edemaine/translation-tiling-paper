@@ -58,8 +58,53 @@ theorem compactVolumeCap_mono {M : ℕ} {H : ℕ → ℕ} {R J L L' : ℕ} (h : 
     compactVolumeCap M H R J L ≤ compactVolumeCap M H R J L' :=
   Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h))
 
+def shearVolumeCap (H : ℕ → ℕ) (R J L : ℕ) : ℕ :=
+  let a := shearCountCap 35 H
+  let B := railHeight (4*R+1)
+  Size.mssPieceCap*(J*L)*(48*(4*a+B+3)*(2*a+2))
+
+theorem shearVolumeCap_mono {R J L L' : ℕ} {H : ℕ → ℕ} (h : L ≤ L') :
+    shearVolumeCap H R J L ≤ shearVolumeCap H R J L' :=
+  Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h))
+
 def reservedSlotVolumeCap (M : ℕ) (H : ℕ → ℕ) (R J L : ℕ) : ℕ :=
   min (reservedVolumeCapWith (narrowWidth M) H R J L) (compactVolumeCap M H R J L)
+
+theorem shearVolumeCap_le (H : ℕ → ℕ) (R J L : ℕ) :
+    shearVolumeCap H R J L ≤ reservedSlotVolumeCap 35 H R J L := by
+  let a := shearCountCap 35 H
+  let A := compactCountCap 35 H
+  let A' := countCapWith (narrowWidth 35) H
+  let B := railHeight (4*R+1)
+  let C := railHeight (3*R+1)
+  have hB : B ≤ 2*C := by unfold B C railHeight; omega
+  have hA : 3*a ≤ 5*A := shearCount_le_compact H
+  have hA' : 3*a≤5*A' := shearCount_le_narrow H
+  unfold shearVolumeCap reservedSlotVolumeCap reservedVolumeCapWith compactVolumeCap
+  apply le_min
+  · apply Nat.mul_le_mul_left
+    have hx : 3*(4*a+B+3) ≤ 5*(4*A'+7*(C+2)+1) := by omega
+    have hy : 48*(2*a+2) ≤ 96*(4*A'+1) := by omega
+    have hbound : 3*(48*(4*a+B+3)*(2*a+2)) ≤ 3*(216*(4*A'+7*(C+2)+1)*(4*A'+1)) := by
+      calc
+        _ = (3*(4*a+B+3))*(48*(2*a+2)) := by ring
+        _ ≤ (5*(4*A'+7*(C+2)+1))*(96*(4*A'+1)) := Nat.mul_le_mul hx hy
+        _ ≤ _ := by
+          have h₀ := Nat.mul_le_mul_right ((4*A'+7*(C+2)+1)*(4*A'+1)) (by decide : 5*96≤3*216)
+          simpa only [Nat.mul_left_comm,Nat.mul_assoc,Nat.mul_comm] using h₀
+    exact Nat.le_of_mul_le_mul_left hbound (by decide)
+  · apply Nat.mul_le_mul_left
+    have hx : 3*(4*a+B+3) ≤ 5*(4*A+2*(C+2)+1) := by omega
+    have hy : 48*(2*a+2) ≤ 96*(2*A+1) := by omega
+    have hm := Nat.mul_le_mul hx hy
+    have hbound : 3*(48*(4*a+B+3)*(2*a+2)) ≤ 3*(162*(4*A+2*(C+2)+1)*(2*A+1)) := by
+      calc
+        _ = (3*(4*a+B+3))*(48*(2*a+2)) := by ring
+        _ ≤ (5*(4*A+2*(C+2)+1))*(96*(2*A+1)) := hm
+        _ ≤ _ := by
+          have h₀ := Nat.mul_le_mul_right ((4*A+2*(C+2)+1)*(2*A+1)) (by decide : 5*96≤3*162)
+          simpa only [Nat.mul_left_comm,Nat.mul_assoc,Nat.mul_comm] using h₀
+    exact Nat.le_of_mul_le_mul_left hbound (by decide)
 
 theorem narrowVolumeCap_le (M : ℕ) (H : ℕ → ℕ) (R J L : ℕ) :
     reservedVolumeCapWith (narrowWidth M) H R J L ≤ reservedVolumeCap M H R J L := by

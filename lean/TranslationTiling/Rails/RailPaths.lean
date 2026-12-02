@@ -7,99 +7,180 @@ set_option maxRecDepth 10000
 set_option maxHeartbeats 2000000
 variable (a b : ℕ) [NeZero a] [NeZero b]
 
-theorem positive_point_iff (p q : Equiv.Perm (Fin a)) (i : ℕ) (hi : 0 < i) (hib : i < b)
-    (x y z : ℤ) : Fiber a b p q (a+i) (point x y z) ↔
-    Box a b (point x y z) ∧
-    (4*(a:ℤ)+min z 2+2*i≤x ∧ x < 4*(a:ℤ)+min z 2+2*(i+1)) ∧
-    (z=0 → y≠0) ∧ (z=0 ∨ z=5 ∨ y=2*(a:ℤ)) := by
+private theorem shift_bounds (x y z : ℤ) : laneShift a x y z = 0 ∨ laneShift a x y z = 1 := by
+  unfold laneShift
+  split_ifs <;> simp
+
+private theorem shift_lower (x y z t : ℤ) (ht : t≤z)
+    (h : laneShift a x y z=0) : laneShift a x y t=0 := by
+  unfold laneShift at *
+  split_ifs at h ⊢ <;> omega
+
+private theorem shift_upper (x y z t : ℤ) (ht : z≤t)
+    (h : laneShift a x y z=1) : laneShift a x y t=1 := by
+  unfold laneShift at *
+  split_ifs at h ⊢ <;> omega
+
+private theorem lane_mem (p q : Equiv.Perm (Fin a)) (x y z : ℤ)
+    (hb : Box a b (point x y z)) (hx : 4*(a:ℤ)≤x) (hy : 2*(a:ℤ)≤y)
+    (i : ℕ) (hr : rail a b x (laneShift a x y z)=i) :
+    Fiber a b p q i (point x y z) := by
   have ha := NeZero.pos a
-  constructor
-  · rintro ⟨hb,hc⟩
-    change (if z=0 then (if y=0 then 0 else rail a b x 0)
-      else if z=5 then rail a b x 5
-      else if 4*(a:ℤ)≤x ∧ y=2*(a:ℤ) then rail a b x z
-      else small a p q x y z)=a+i at hc
-    split_ifs at hc with h0 hy h7 hline
-    · omega
-    · have hh := (rail_large a b i hi hib x 0).mp hc
-      refine ⟨hb,?_,?_,?_⟩ <;> omega
-    · have hh := (rail_large a b i hi hib x 5).mp hc
-      refine ⟨hb,?_,?_,?_⟩ <;> omega
-    · have hh := (rail_large a b i hi hib x z).mp hc
-      refine ⟨hb,?_,?_,?_⟩ <;> omega
-    · have hh := small_lt a p q x y z
-      omega
-  · rintro ⟨hb,hx,hzero,hmode⟩
-    refine ⟨hb,?_⟩
-    have hri := (rail_large a b i hi hib x z).mpr hx
-    have hbox := hb
-    simp only [box_point] at hbox
-    dsimp only [color,point]
-    by_cases h0 : z=0
-    · simp only [h0] at hri
-      simp [h0,hzero h0,hri]
-    · by_cases h7 : z=5
-      · simp only [h7] at hri
-        simp [h0,h7,hri]
-      · have hline : 4*(a:ℤ)≤x ∧ y=2*(a:ℤ) := by omega
-        simp [h0,h7,hline,hri]
+  refine ⟨hb,?_⟩
+  by_cases h0 : z=0
+  · subst z
+    simpa [color,point,laneShift,show y≠0 by omega] using hr
+  by_cases h5 : z=5
+  · subst z
+    simpa [color,point,laneShift] using hr
+  simpa [color,point,h0,h5,hx,hy] using hr
+
+private theorem lane_path (p q : Equiv.Perm (Fin a)) (x y z : ℤ)
+    (hb : Box a b (point x y z)) (hx : 4*(a:ℤ)≤x) (hy : 2*(a:ℤ)≤y)
+    (i : ℕ) (hr : rail a b x (laneShift a x y z)=i) :
+    FacePath (Fiber a b p q i) (point x y z)
+      (point x y (if laneShift a x y z=0 then 0 else 5)) := by
+  simp only [box_point] at hb
+  rcases shift_bounds a x y z with h|h
+  · rw [if_pos h]
+    apply axis_z
+    intro t ht hu
+    apply lane_mem a b p q x y t (by simp only [box_point]; omega) hx hy i
+    rw [shift_lower a x y z t (by omega) h,←h]
+    exact hr
+  · rw [if_neg (by omega : laneShift a x y z≠0)]
+    apply axis_z
+    intro t ht hu
+    apply lane_mem a b p q x y t (by simp only [box_point]; omega) hx hy i
+    rw [shift_upper a x y z t (by omega) h,←h]
+    exact hr
+
+private theorem bottom_mem (p q : Equiv.Perm (Fin a)) (x y : ℤ)
+    (hb : Box a b (point x y 0)) (hy : y≠0) (i : ℕ) (h : rail a b x 0=i) :
+    Fiber a b p q i (point x y 0) := ⟨hb,by simpa [color,point,hy] using h⟩
+
+private theorem top_mem (p q : Equiv.Perm (Fin a)) (x y : ℤ)
+    (hb : Box a b (point x y 5)) (i : ℕ) (h : rail a b x 1=i) :
+    Fiber a b p q i (point x y 5) := ⟨hb,by simpa [color,point] using h⟩
+
+private def track (i : ℕ) : ℤ := 2*a+(i:ℤ)%2
+
+private theorem bottom_route (p q : Equiv.Perm (Fin a)) (i : ℕ) (hi : 0 < i) (hib : i < b)
+    (y : ℤ) (hy : 0<y ∧ y < lengthY a) :
+    FacePath (Fiber a b p q (a+i)) (point (4*a+i) y 0) (point (4*a+i) (track a i) 0) := by
+  have ha := NeZero.pos a
+  apply axis_y
+  intro t ht hu
+  apply bottom_mem
+  · simp [box_point,lengthX,lengthY,track] at *; omega
+  · unfold track at *; omega
+  exact (rail_large a b i hi hib _ 0).mpr (by omega)
+
+private theorem across_track (p q : Equiv.Perm (Fin a)) (i : ℕ) (hi : 0 < i) (hib : i < b) :
+    FacePath (Fiber a b p q (a+i)) (point (4*a+i) (track a i) 0)
+      (point (4*a+i+1) (track a i) 5) := by
+  let x : ℤ := 4*a+i
+  let y := track a i
+  have ha := NeZero.pos a
+  have hel : x-4*a=(i:ℤ) := by dsimp [x]; omega
+  have her : x+1-4*a=(i:ℤ)+1 := by dsimp [x]; omega
+  have hpar : y%2=(i:ℤ)%2 := by dsimp [y,track]; omega
+  have hleft : FacePath (Fiber a b p q (a+i)) (point x y 0) (point x y 2) := by
+    apply axis_z
+    intro t ht hu
+    apply lane_mem a b p q
+    · simp [box_point,lengthX,lengthY,x,y,track] at *; omega
+    · dsimp [x]; omega
+    · dsimp [y,track]; omega
+    have hs : laneShift a x y t=0 := by
+      unfold laneShift
+      rw [hel,hpar]
+      split_ifs <;> omega
+    rw [hs]
+    exact (rail_large a b i hi hib _ 0).mpr (by dsimp [x]; omega)
+  have hright : FacePath (Fiber a b p q (a+i)) (point (x+1) y 2) (point (x+1) y 5) := by
+    apply axis_z
+    intro t ht hu
+    apply lane_mem a b p q
+    · simp [box_point,lengthX,lengthY,x,y,track] at *; omega
+    · dsimp [x]; omega
+    · dsimp [y,track]; omega
+    have hs : laneShift a (x+1) y t=1 := by
+      unfold laneShift
+      rw [her,hpar]
+      split_ifs <;> omega
+    rw [hs]
+    exact (rail_large a b i hi hib _ 1).mpr (by dsimp [x]; omega)
+  have hm₁ : Fiber a b p q (a+i) (point x y 2) := by
+    apply lane_mem a b p q
+    · simp [box_point,lengthX,lengthY,x,y,track]; omega
+    · dsimp [x]; omega
+    · dsimp [y,track]; omega
+    have hshift : laneShift a x y 2=0 := by simp [laneShift,hel,hpar]
+    rw [hshift]
+    exact (rail_large a b i hi hib _ 0).mpr (by dsimp [x]; omega)
+  have hm₂ : Fiber a b p q (a+i) (point (x+1) y 2) := by
+    apply lane_mem a b p q
+    · simp [box_point,lengthX,lengthY,x,y,track]; omega
+    · dsimp [x]; omega
+    · dsimp [y,track]; omega
+    have hshift : laneShift a (x+1) y 2=1 := by
+      have hdiff : ((i:ℤ)+1)%2 ≠ (i:ℤ)%2 := by omega
+      simp [laneShift,her,hpar,hdiff]
+    rw [hshift]
+    exact (rail_large a b i hi hib _ 1).mpr (by dsimp [x]; omega)
+  refine hleft.trans ((FacePath.step hm₁ hm₂ ?_).trans hright)
+  refine ⟨0,Or.inl ?_⟩
+  ext j
+  fin_cases j <;> simp [point]
 
 theorem positive_to_root (p q : Equiv.Perm (Fin a)) (i : ℕ) (hi : 0 < i) (hib : i < b)
     (x y z : ℤ) (hv : Fiber a b p q (a+i) (point x y z)) :
-    FacePath (Fiber a b p q (a+i)) (point x y z) (point (4*(a:ℤ)+2*i+1) (2*a) 0) := by
+    FacePath (Fiber a b p q (a+i)) (point x y z) (point (4*a+i) (2*a) 0) := by
   have ha := NeZero.pos a
-  have hb := NeZero.pos b
-  obtain ⟨hbox,hx,hzero,hmode⟩ := (positive_point_iff a b p q i hi hib x y z).mp hv
-  simp only [box_point] at hbox
-  have hy : FacePath (Fiber a b p q (a+i)) (point x y z) (point x (2*a) z) := by
-    apply axis_y
-    intro t ht hu
-    apply (positive_point_iff a b p q i hi hib x t z).mpr
-    simp [box_point,lengthX,lengthY] at *
-    constructor
-    · omega
-    constructor
-    · exact hx
-    constructor <;> omega
-  let c : ℤ := 4*a+2*i+(if 2≤z then 2 else 1)
-  have hxc : FacePath (Fiber a b p q (a+i)) (point x (2*a) z) (point c (2*a) z) := by
-    apply axis_x
-    intro t ht hu
-    apply (positive_point_iff a b p q i hi hib t (2*a) z).mpr
-    dsimp [c] at ht hu
-    split_ifs at ht hu <;> simp [box_point,lengthX,lengthY,min_def] <;> omega
-  by_cases hz7 : 2≤z
-  · have hd : FacePath (Fiber a b p q (a+i)) (point c (2*a) z) (point c (2*a) 1) := by
-      apply axis_z
-      intro t ht hu
-      apply (positive_point_iff a b p q i hi hib c (2*a) t).mpr
-      have ht₁ : 1≤t := by omega
-      have ht₂ : t≤5 := by omega
-      simp [c,hz7,box_point,lengthX,lengthY,min_def]
-      split_ifs <;> omega
-    have hm : FacePath (Fiber a b p q (a+i)) (point c (2*a) 1)
-        (point (4*(a:ℤ)+2*i+1) (2*a) 1) := by
-      apply axis_x
-      intro t ht hu
-      apply (positive_point_iff a b p q i hi hib t (2*a) 1).mpr
-      simp [c,hz7,box_point,lengthX,lengthY,min_def] at *
+  have hb := hv.1
+  simp only [box_point] at hb
+  have bot (x y : ℤ) (hy : 0<y ∧ y < lengthY a) (hr : rail a b x 0=a+i) :
+      FacePath (Fiber a b p q (a+i)) (point x y 0) (point (4*a+i) (2*a) 0) := by
+    rw [(rail_large a b i hi hib _ 0).mp hr,add_zero]
+    exact (bottom_route a b p q i hi hib _ hy).trans
+      (FacePath.reverse (bottom_route a b p q i hi hib (2*(a:ℤ)) (by unfold lengthY; omega)))
+  have top (x y : ℤ) (hy : 0≤y ∧ y < lengthY a) (hr : rail a b x 1=a+i) :
+      FacePath (Fiber a b p q (a+i)) (point x y 5) (point (4*a+i) (2*a) 0) := by
+    have he : x=4*(a:ℤ)+i+1 := by
+      have hh := (rail_large a b i hi hib _ 1).mp hr
       omega
-    have hf : FacePath (Fiber a b p q (a+i)) (point (4*(a:ℤ)+2*i+1) (2*a) 1)
-        (point (4*(a:ℤ)+2*i+1) (2*a) 0) := by
-      apply axis_z
+    have path : FacePath (Fiber a b p q (a+i)) (point x y 5) (point x (track a i) 5) := by
+      apply axis_y
       intro t ht hu
-      apply (positive_point_iff a b p q i hi hib _ (2*a) t).mpr
-      simp [box_point,lengthX,lengthY] at *
+      apply top_mem
+      · simp [box_point,lengthX,lengthY,track] at *; omega
+      exact hr
+    rw [he] at path ⊢
+    exact (path.trans (FacePath.reverse (across_track a b p q i hi hib))).trans
+      (FacePath.reverse (bottom_route a b p q i hi hib (2*(a:ℤ)) (by unfold lengthY; omega)))
+  have hcol := hv.2
+  by_cases hz : z=0
+  · subst z
+    by_cases hy : y=0
+    · simp [color,point,hy] at hcol
       omega
-    exact (((hy.trans hxc).trans hd).trans hm).trans hf
-  · have hz6 : z≤1 := by omega
-    have hd : FacePath (Fiber a b p q (a+i)) (point c (2*a) z) (point c (2*a) 0) := by
-      apply axis_z
-      intro t ht hu
-      apply (positive_point_iff a b p q i hi hib c (2*a) t).mpr
-      simp [c,hz7,box_point,lengthX,lengthY,min_def] at *
-      omega
-    simpa only [c,if_neg hz7] using (hy.trans hxc).trans hd
+    exact bot x y (by omega) (by simpa [color,point,hy] using hcol)
+  by_cases hz' : z=5
+  · subst z
+    exact top x y (by omega) (by simpa [color,point] using hcol)
+  by_cases hm : 4*(a:ℤ)≤x ∧ 2*(a:ℤ)≤y
+  · have hr : rail a b x (laneShift a x y z)=a+i := by
+      simpa [color,point,hz,hz',hm] using hcol
+    have hp := lane_path a b p q x y z hv.1 hm.1 hm.2 _ hr
+    rcases shift_bounds a x y z with h|h
+    · rw [if_pos h] at hp
+      exact hp.trans (bot x y (by omega) (by simpa [h] using hr))
+    · rw [if_neg (by omega : laneShift a x y z≠0)] at hp
+      exact hp.trans (top x y (by omega) (by simpa [h] using hr))
+  · have hc := small_lt a p q x y z
+    simp [color,point,hz,hz',hm] at hcol
+    omega
 
 theorem bottom_zero (p q : Equiv.Perm (Fin a)) (x y : ℤ)
     (hv : Fiber a b p q 0 (point x y 0)) :
@@ -129,58 +210,6 @@ theorem bottom_zero (p q : Equiv.Perm (Fin a)) (x y : ℤ)
     refine ⟨by simp [box_point,lengthX,lengthY] at *; omega,by simp [color,point]⟩
   exact hy.trans hx
 
-theorem zero_lane_mem (p q : Equiv.Perm (Fin a)) (x z : ℤ) (hz : 0≤z ∧ z≤5)
-    (hx : 0≤x ∧ x < (lengthX a b:ℤ)) (hbase : 4*(a:ℤ)≤x)
-    (hr : rail a b x z=0) : Fiber a b p q 0 (point x (2*a) z) := by
-  have ha := NeZero.pos a
-  refine ⟨by simp [box_point,lengthY]; omega,?_⟩
-  have hy : 2*(a:ℤ)≠0 := by omega
-  by_cases h0 : z=0
-  · subst z
-    simpa [color,point,hy] using hr
-  · by_cases h7 : z=5
-    · subst z
-      simpa [color,point] using hr
-    · simp [color,point,h0,h7,hbase,hr]
-
-theorem lane_zero (p q : Equiv.Perm (Fin a)) (x z : ℤ)
-    (hz : 0≤z ∧ z≤5) (hx : 4*(a:ℤ)≤x ∧ x < (lengthX a b:ℤ)) (hr : rail a b x z=0) :
-    FacePath (Fiber a b p q 0) (point x (2*a) z) (point 0 0 0) := by
-  have ha := NeZero.pos a
-  have hb := NeZero.pos b
-  obtain hleft | hright := (rail_zero_iff a b x z).mp hr
-  · have hm : FacePath (Fiber a b p q 0) (point x (2*a) z) (point (4*a) (2*a) z) := by
-      apply axis_x
-      intro t ht hu
-      apply zero_lane_mem a b p q t z hz (by simp [lengthX] at *; omega) (by omega)
-      apply (rail_zero_iff a b t z).mpr
-      left; omega
-    have hd : FacePath (Fiber a b p q 0) (point (4*a) (2*a) z) (point (4*a) (2*a) 0) := by
-      apply axis_z
-      intro t ht hu
-      apply zero_lane_mem a b p q _ t (by omega) (by simp [lengthX] <;> omega) (by omega)
-      apply (rail_zero_iff a b _ t).mpr
-      left; omega
-    exact (hm.trans hd).trans (bottom_zero a b p q _ _ (by
-      apply zero_lane_mem a b p q _ 0 (by omega) (by simp [lengthX] <;> omega) (by omega)
-      apply (rail_zero_iff a b _ 0).mpr; left; omega))
-  · let c : ℤ := (lengthX a b:ℤ)-1
-    have hm : FacePath (Fiber a b p q 0) (point x (2*a) z) (point c (2*a) z) := by
-      apply axis_x
-      intro t ht hu
-      apply zero_lane_mem a b p q t z hz (by dsimp [c] at *; simp [lengthX] at *; omega) (by dsimp [c] at *; simp [lengthX] at *; omega)
-      apply (rail_zero_iff a b t z).mpr
-      right; dsimp [c] at *; simp [lengthX] at *; omega
-    have hd : FacePath (Fiber a b p q 0) (point c (2*a) z) (point c (2*a) 0) := by
-      apply axis_z
-      intro t ht hu
-      apply zero_lane_mem a b p q c t (by omega) (by dsimp [c]; simp [lengthX] <;> omega) (by dsimp [c]; simp [lengthX] <;> omega)
-      apply (rail_zero_iff a b c t).mpr
-      right; dsimp [c]; simp [lengthX] <;> omega
-    exact (hm.trans hd).trans (bottom_zero a b p q _ _ (by
-      apply zero_lane_mem a b p q c 0 (by omega) (by dsimp [c]; simp [lengthX] <;> omega) (by dsimp [c]; simp [lengthX] <;> omega)
-      apply (rail_zero_iff a b c 0).mpr; right; dsimp [c]; simp [lengthX] <;> omega))
-
 theorem origin_mem (p q : Equiv.Perm (Fin a)) (z : ℤ) (hz : 0≤z ∧ z≤5) :
     Fiber a b p q 0 (point 0 0 z) := by
   have ha := NeZero.pos a
@@ -188,8 +217,8 @@ theorem origin_mem (p q : Equiv.Perm (Fin a)) (z : ℤ) (hz : 0≤z ∧ z≤5) :
   have hr (t : ℤ) (ht : 0≤t) : rail a b 0 t=0 :=
     (rail_zero_iff a b 0 t).mpr (Or.inl (by omega))
   refine ⟨by simp [box_point,lengthX,lengthY]; omega,?_⟩
-  simp [color,point,small,show ¬4*(a:ℤ)≤0 by omega,
-    show (0:ℤ)<a by exact_mod_cast ha,FourLayer.band,ha,hr 0 (by omega),hr 5 (by omega)]
+  simp [color,point,small,rowBand,show (0:ℤ)≠2*(a:ℤ)+1 by omega,show ¬4*(a:ℤ)≤0 by omega,
+    show (0:ℤ)<a by exact_mod_cast ha,FourLayer.band,ha,hr 0 (by omega),hr 1 (by omega)]
 
 theorem top_zero (p q : Equiv.Perm (Fin a)) (x y : ℤ)
     (hv : Fiber a b p q 0 (point x y 5)) :
@@ -198,19 +227,19 @@ theorem top_zero (p q : Equiv.Perm (Fin a)) (x y : ℤ)
   have hb := NeZero.pos b
   have hbox := hv.1
   simp only [box_point] at hbox
-  have hr : rail a b x 5=0 := by simpa [color,point] using hv.2
-  obtain hl | hu := (rail_zero_iff a b x 5).mp hr
+  have hr : rail a b x 1=0 := by simpa [color,point] using hv.2
+  obtain hl | hu := (rail_zero_iff a b x 1).mp hr
   · have hx : FacePath (Fiber a b p q 0) (point x y 5) (point 0 y 5) := by
       apply axis_x
       intro t ht hu
       refine ⟨by simp [box_point,lengthX,lengthY] at *; omega,?_⟩
-      have ht0 : rail a b t 5=0 := (rail_zero_iff a b t 5).mpr (Or.inl (by omega))
+      have ht0 : rail a b t 1=0 := (rail_zero_iff a b t 1).mpr (Or.inl (by omega))
       simpa [color,point] using ht0
     have hy : FacePath (Fiber a b p q 0) (point 0 y 5) (point 0 0 5) := by
       apply axis_y
       intro t ht hu
       refine ⟨by simp [box_point,lengthX,lengthY] at *; omega,?_⟩
-      have ht0 : rail a b 0 5=0 := (rail_zero_iff a b 0 5).mpr (Or.inl (by omega))
+      have ht0 : rail a b 0 1=0 := (rail_zero_iff a b 0 1).mpr (Or.inl (by omega))
       simpa [color,point] using ht0
     have hz : FacePath (Fiber a b p q 0) (point 0 0 5) (point 0 0 0) := by
       apply axis_z
@@ -223,62 +252,78 @@ theorem top_zero (p q : Equiv.Perm (Fin a)) (x y : ℤ)
       apply axis_x
       intro t ht hu'
       refine ⟨by dsimp [c] at *; simp [box_point,lengthX,lengthY] at *; omega,?_⟩
-      have ht0 : rail a b t 5=0 := (rail_zero_iff a b t 5).mpr (Or.inr (by dsimp [c] at *; simp [lengthX] at *; omega))
+      have ht0 : rail a b t 1=0 := (rail_zero_iff a b t 1).mpr (Or.inr (by dsimp [c] at *; simp [lengthX] at *; omega))
       simpa [color,point] using ht0
-    have hc : 4*(a:ℤ)≤c ∧ c < (lengthX a b:ℤ) := by dsimp [c]; simp [lengthX]; omega
-    have hrc : rail a b c 5=0 := (rail_zero_iff a b c 5).mpr (Or.inr (by dsimp [c]; simp [lengthX]; omega))
     have hy : FacePath (Fiber a b p q 0) (point c y 5) (point c (2*a) 5) := by
       apply axis_y
-      intro t ht hu'
-      refine ⟨by dsimp [c] at *; simp [box_point,lengthX,lengthY] at *; omega,?_⟩
-      simpa [color,point] using hrc
-    exact (hx.trans hy).trans (lane_zero a b p q c 5 (by omega) hc hrc)
-
-theorem zero_to_origin (p q : Equiv.Perm (Fin a)) (v : Lattice 3)
-    (hv : Fiber a b p q 0 v) : FacePath (Fiber a b p q 0) v (point 0 0 0) := by
-  have ha := NeZero.pos a
-  have hvv : v=point (v 0) (v 1) (v 2) := by ext k; fin_cases k <;> rfl
-  have hbox := hv.1
-  dsimp [Box] at hbox
-  by_cases h0 : v 2=0
-  · have hh := bottom_zero a b p q (v 0) (v 1) (by rw [←h0,←hvv]; exact hv)
-    have hp : point (v 0) (v 1) 0=v := by rw [←h0]; exact hvv.symm
-    rw [hp] at hh
-    exact hh
-  by_cases h7 : v 2=5
-  · have hh := top_zero a b p q (v 0) (v 1) (by rw [←h7,←hvv]; exact hv)
-    have hp : point (v 0) (v 1) 5=v := by rw [←h7]; exact hvv.symm
-    rw [hp] at hh
-    exact hh
-  have hz : 1≤v 2 ∧ v 2≤4 := by omega
-  by_cases hline : 4*(a:ℤ)≤v 0 ∧ v 1=2*(a:ℤ)
-  · have hr : rail a b (v 0) (v 2)=0 := by simpa [color,h0,h7,hline] using hv.2
-    have hh := lane_zero a b p q (v 0) (v 2) (by omega) ⟨hline.1,hbox.2.1⟩ hr
-    rw [←hline.2,←hvv] at hh
-    exact hh
-  · have hc : v 0<4*(a:ℤ) ∨ v 1≠2*(a:ℤ) := by omega
-    have hh := small_to_hub a b p q (0 : Fin a) v hv hz hc
-    have hc0 : FacePath (Fiber a b p q 0) (point 0 0 0) (hub a (0 : Fin a)) := by
+      intro t ht hu
+      apply top_mem
+      · simp [c,box_point,lengthX,lengthY] at *; omega
+      exact (rail_zero_iff a b c 1).mpr (Or.inr (by simp [c,lengthX]; omega))
+    have hz : FacePath (Fiber a b p q 0) (point c (2*a) 5) (point c (2*a) 0) := by
       apply axis_z
       intro t ht hu
-      apply origin_mem a b p q t
-      omega
-    exact hh.trans (FacePath.reverse hc0)
+      apply lane_mem a b p q
+      · simp [c,box_point,lengthX,lengthY] at *; omega
+      · simp [c,lengthX]; omega
+      · exact le_rfl
+      · apply (rail_zero_iff a b c _).mpr
+        have hs := shift_bounds a c (2*a) t
+        right
+        rcases hs with hs|hs <;> rw [hs] <;> dsimp [c,lengthX] <;> omega
+    exact ((hx.trans hy).trans hz).trans (bottom_zero a b p q _ _ (by
+      apply bottom_mem
+      · simp [c,box_point,lengthX,lengthY]; omega
+      · omega
+      apply (rail_zero_iff a b c 0).mpr
+      right
+      simp [c,lengthX]
+      omega))
 
-theorem rail_cases (x z : ℤ) : rail a b x z=0 ∨
-    ∃ i : ℕ, 0 < i ∧ i < b ∧ rail a b x z=a+i := by
-  dsimp only [rail]
-  split_ifs with h
-  · right
-    refine ⟨((x-4*a-min z 2)/2).toNat,?_,?_,rfl⟩ <;> omega
-  · exact Or.inl rfl
+theorem zero_to_origin (p q : Equiv.Perm (Fin a)) (v : Lattice 3)
+    (hv : Fiber a b p q 0 v) : FacePath (Fiber a b p q 0) v 0 := by
+  have ha := NeZero.pos a
+  have hvv : v=point (v 0) (v 1) (v 2) := by ext k; fin_cases k <;> rfl
+  rw [hvv] at hv ⊢
+  rw [←show point 0 0 0=(0:Lattice 3) by ext j; fin_cases j <;> rfl]
+  generalize hx : v 0 = x at *
+  generalize hy : v 1 = y at *
+  generalize hz : v 2 = z at *
+  have hb := hv.1
+  simp only [box_point] at hb
+  by_cases h0 : z=0
+  · rw [h0] at hv ⊢
+    exact bottom_zero a b p q x y hv
+  by_cases h5 : z=5
+  · rw [h5] at hv ⊢
+    exact top_zero a b p q x y hv
+  by_cases hm : 4*(a:ℤ)≤x ∧ 2*(a:ℤ)≤y
+  · have hr : rail a b x (laneShift a x y z)=0 := by simpa [color,point,h0,h5,hm] using hv.2
+    have hp := lane_path a b p q x y z hv.1 hm.1 hm.2 0 hr
+    rcases shift_bounds a x y z with h|h
+    · rw [if_pos h] at hp
+      exact hp.trans (bottom_zero a b p q x y (bottom_mem a b p q x y
+        (by simp only [box_point]; omega) (by omega) 0 (by simpa [h] using hr)))
+    · rw [if_neg (by omega : laneShift a x y z≠0)] at hp
+      exact hp.trans (top_zero a b p q x y (top_mem a b p q x y
+        (by simp only [box_point]; omega) 0 (by simpa [h] using hr)))
+  · let j : Fin a := 0
+    have hp := small_to_hub a b p q j (point x y z) hv
+      (by simp [point]; omega) (by simp [point]; omega)
+    have hp' : FacePath (Fiber a b p q 0) (point x y z) (point 0 0 2) := by
+      simpa [hub,j] using hp
+    refine hp'.trans (axis_z a b p q 0 0 0 2 0 fun t ht hu => ?_)
+    exact origin_mem a b p q t (by omega)
 
 theorem color_cases (p q : Equiv.Perm (Fin a)) (v : Lattice 3) :
     color a b p q v < a ∨ ∃ i : ℕ, 0 < i ∧ i < b ∧ color a b p q v=a+i := by
   have hrail (x z : ℤ) : rail a b x z < a ∨ ∃ i : ℕ, 0 < i ∧ i < b ∧ rail a b x z=a+i := by
-    rcases rail_cases a b x z with hh | hh
-    · left; rw [hh]; exact NeZero.pos a
-    · exact Or.inr hh
+    dsimp only [rail]
+    split_ifs with h
+    · right
+      refine ⟨_,by omega,by omega,rfl⟩
+    · left
+      exact NeZero.pos a
   unfold color
   split_ifs
   · left; exact NeZero.pos a
@@ -289,7 +334,7 @@ theorem color_cases (p q : Equiv.Perm (Fin a)) (v : Lattice 3) :
 
 theorem small_nonzero_position (p q : Equiv.Perm (Fin a)) (j : Fin a) (hj : j.val≠0)
     (v : Lattice 3) (hv : Fiber a b p q j.val v) :
-    (1≤v 2 ∧ v 2≤4) ∧ (v 0<4*(a:ℤ) ∨ v 1≠2*(a:ℤ)) := by
+    (1≤v 2 ∧ v 2≤4) ∧ (v 0<4*(a:ℤ) ∨ v 1<2*(a:ℤ)) := by
   have hc := hv.2
   have hbox := hv.1
   dsimp [Box] at hbox

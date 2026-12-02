@@ -65,15 +65,19 @@ private theorem samples (Q U : ℕ) (hU : U<2*Q) (P : ℕ → Prop)
     rw [min_def]
     split <;> omega
 
-private theorem connected_forwardUsing (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ)
+private theorem connected_forwardOriented (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ)
+    (slope : ℕ → ℤ) (W : ℕ → ℕ)
+    (hS : ∀ s<17, (slope s).natAbs<17)
+    (hW : ∀ s<17, max (slope s).natAbs (3*(slope s).natAbs-9) +
+      201*(if s=0 then M else 0) ≤ W s)
     (X : Tile 3) [NeZero X.length] (hX : SlotAssembly.Valid X)
     (hpath : ∀ v∈X, FacePath {v | v∈X} v 0)
     (hlocal : ∀ x y : ℤ, x.natAbs≤465 → y.natAbs≤400 → Rails.point x y 0∈X)
     (hlong : ∀ s<17, ∀ x y : ℤ, x.natAbs≤radius (H s) →
-      (y+(s:ℤ)*x).natAbs≤narrowWidth M s →
+      (y+slope s*x).natAbs≤W s →
       (∃ k c : ℤ, c.natAbs≤3 ∧ x=201*k+c) → Rails.point x y 0∈X) (U : ℕ)
     (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)
-    (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
+    (hsup : ∀ f∈d.2, OrientedSupport M H slope f.1) :
     FaceConnected (SlotAssembly.assemble (integerTile d) X (railHeight (U+1))) := by
   letI : NeZero d.1 := ⟨hQ.ne'⟩
   let f₀ := cyclicPoint d.1 (d.2.headD ((0,0),0))
@@ -88,7 +92,7 @@ private theorem connected_forwardUsing (d : CyclicTileData) (M : ℕ) (H : ℕ �
     change ((0:Plane),_)∈_
     rwa [he]
   obtain ⟨a,ha,hstep,hnear⟩ := samples d.1 U hU P hP
-  apply connectedAtUsing d M H X hX hpath hlocal hlong (U+1) hQ (2*d.1) (by omega) a (fun k => (ha k).1)
+  apply connectedAtOriented d M H slope W hS hW X hX hpath hlocal hlong (U+1) hQ (2*d.1) (by omega) a (fun k => (ha k).1)
   · intro k
     let z := a k%d.1
     have hm : ((0:Plane),(z:ZMod d.1)+f₀.2)-f₀ ∈
@@ -111,6 +115,36 @@ private theorem connected_forwardUsing (d : CyclicTileData) (M : ℕ) (H : ℕ �
   · intro z hz
     exact ⟨⟨z,hz⟩,(hnear ⟨z,hz⟩).trans (by omega)⟩
   · exact hsup
+
+private theorem connected_forwardUsing (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ)
+    (X : Tile 3) [NeZero X.length] (hX : SlotAssembly.Valid X)
+    (hpath : ∀ v∈X, FacePath {v | v∈X} v 0)
+    (hlocal : ∀ x y : ℤ, x.natAbs≤465 → y.natAbs≤400 → Rails.point x y 0∈X)
+    (hlong : ∀ s<17, ∀ x y : ℤ, x.natAbs≤radius (H s) →
+      (y+(s:ℤ)*x).natAbs≤narrowWidth M s →
+      (∃ k c : ℤ, c.natAbs≤3 ∧ x=201*k+c) → Rails.point x y 0∈X) (U : ℕ)
+    (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)
+    (hsup : ∀ f∈d.2, TestSupportAt M H f.1) :
+    FaceConnected (SlotAssembly.assemble (integerTile d) X (railHeight (U+1))) := by
+  have hW (s : ℕ) (_ : s<17) :
+      max ((s:ℤ).natAbs) (3*(s:ℤ).natAbs-9) + 201*(if s=0 then M else 0) ≤ narrowWidth M s := by
+    by_cases hs : s=0 <;> simp [narrowWidth,hs]
+  exact connected_forwardOriented d M H (fun s => s) (narrowWidth M) (by simpa)
+    hW X hX hpath hlocal hlong U hQ hU hc (fun f hf => orientedSupport_standard (hsup f hf))
+
+theorem connected_forwardShear (d : CyclicTileData) (M : ℕ) (H : ℕ → ℕ) (U : ℕ)
+    (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)
+    (hsup : ∀ f∈d.2, OrientedSupport M H shearSlope f.1) :
+    FaceConnected (SlotAssembly.assemble (integerTile d) (shearSlots M H) (railHeight (U+1))) := by
+  refine connected_forwardOriented d M H shearSlope (shearWidth M) ?_ ?_
+    (shearSlots M H) (validShear M H) (pathShear M H) (shear_local M H)
+    (shear_long M H) U hQ hU hc hsup
+  · intro s hs
+    unfold shearSlope
+    omega
+  · intro s hs
+    unfold shearWidth
+    by_cases he : s=0 <;> simp [he]
 
 theorem connected_forwardWith (d : CyclicTileData) (M : ℕ) (H W : ℕ → ℕ)
     (hW : ∀ s, narrowWidth M s ≤ W s) (U : ℕ)

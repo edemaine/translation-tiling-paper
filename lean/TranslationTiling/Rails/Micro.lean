@@ -13,7 +13,7 @@ variable (a B : ℕ) [NeZero a] [NeZero B]
 def MicroFiber (p q : Equiv.Perm (Fin a)) (i : ℕ) (r : Lattice 3) : Prop :=
   Rect (scales a B) r ∧ color a B p q (block r)=i ∧ ∀ j, r≠dent (scales a B) j
 
-def center (b : Lattice 3) : Lattice 3 := 3 • b+![1,1,1]
+def center (b : Lattice 3) : Lattice 3 := 2 • b+(0:Lattice 3)
 
 theorem corner_injective : Function.Injective (corner a B) := by
   have ha := NeZero.pos a
@@ -23,146 +23,110 @@ theorem corner_injective : Function.Injective (corner a B) := by
   have h := congrFun he i
   fin_cases i <;> fin_cases j <;> simp_all [corner,widths,lengthX,lengthY] <;> omega
 
-theorem micro_box (b c : Lattice 3) (hb : Box a B b) (hc : c∈Kim.cube 3) :
-    Rect (scales a B) (3 • b+c) ∧ block (3 • b+c)=b := by
+theorem micro_box (b c : Lattice 3) (hb : Box a B b) (hc : c∈Kim.cube 2) :
+    Rect (scales a B) (2 • b+c) ∧ block (2 • b+c)=b := by
   constructor
   · intro i
-    have hi := (Kim.mem_cube_iff 3 _).mp hc i
+    have hi := (Kim.mem_cube_iff 2 _).mp hc i
     have hh : 0≤b i ∧ b i<(widths a B i:ℤ) := by
       fin_cases i <;> simp [Box,widths,lengthX,lengthY] at hb ⊢ <;> omega
-    change 0≤3*b i+c i ∧ 3*b i+c i<(scales a B i:ℤ)
+    change 0≤2*b i+c i ∧ 2*b i+c i<(scales a B i:ℤ)
     simp only [scales,Nat.cast_mul,Nat.cast_ofNat]
     omega
   · ext i
-    have hi := (Kim.mem_cube_iff 3 _).mp hc i
-    change (3*b i+c i)/3=b i
+    have hi := (Kim.mem_cube_iff 2 _).mp hc i
+    change (2*b i+c i)/2=b i
     omega
 
 theorem dent_as_block (i : Fin 3) :
-    dent (scales a B) i=3 • corner a B i+Kim.defectOffset i := by
+    dent (scales a B) i=2 • corner a B i+(![1,1,1] : Lattice 3) := by
   ext j
   fin_cases i <;> fin_cases j <;> simp [dent,gridMap,scales,widths,lengthX,lengthY,corner,Kim.defectOffset,Kim.bumpAt] <;> ring
 
 private theorem lift_micro_path (p q : Equiv.Perm (Fin a)) (i : ℕ) (b : Lattice 3)
     (hb : Fiber a B p q i b) {c d : Lattice 3}
-    (h : FacePath (fun z => z∈Kim.cube 3 ∧ ∀ j, 3 • b+z≠dent (scales a B) j) c d) :
-    FacePath (MicroFiber a B p q i) (3 • b+c) (3 • b+d) := by
-  have mem (z) (hz : z∈Kim.cube 3 ∧ ∀ j, 3 • b+z≠dent (scales a B) j) :
-      MicroFiber a B p q i (3 • b+z) := by
+    (h : FacePath (fun z => z∈Kim.cube 2 ∧ ∀ j, 2 • b+z≠dent (scales a B) j) c d) :
+    FacePath (MicroFiber a B p q i) (2 • b+c) (2 • b+d) := by
+  have mem (z) (hz : z∈Kim.cube 2 ∧ ∀ j, 2 • b+z≠dent (scales a B) j) :
+      MicroFiber a B p q i (2 • b+z) := by
     have hh := micro_box a B b z hb.1 hz.1
     exact ⟨hh.1,by rw [hh.2]; exact hb.2,hz.2⟩
-  apply Relation.ReflTransGen.lift (fun z => 3 • b+z) _ c d h
+  apply Relation.ReflTransGen.lift (fun z => 2 • b+z) _ c d h
   intro x y hxy
   exact ⟨mem x hxy.1,mem y hxy.2.1,Kim.adjacent_add_left _ hxy.2.2⟩
 
 theorem block_path_center (p q : Equiv.Perm (Fin a)) (i : ℕ) (b c : Lattice 3)
-    (hb : Fiber a B p q i b) (hc : c∈Kim.cube 3)
-    (hn : ∀ j, 3 • b+c≠dent (scales a B) j) :
-    FacePath (MicroFiber a B p q i) (3 • b+c) (center b) := by
+    (hb : Fiber a B p q i b) (hc : c∈Kim.cube 2)
+    (hn : ∀ j, 2 • b+c≠dent (scales a B) j) :
+    FacePath (MicroFiber a B p q i) (2 • b+c) (center b) := by
   apply lift_micro_path a B p q i b hb
-  by_cases hcorner : ∃ k, b=corner a B k
-  · obtain ⟨k,hk⟩ := hcorner
-    have hne : c≠(![1,1,1] : Lattice 3)+Pi.single k 1 := by
-      intro he
-      apply hn k
-      rw [hk,dent_as_block,he]
-      congr 1
-      ext j
-      fin_cases k <;> fin_cases j <;> simp [Kim.defectOffset]
-    apply FacePath.mono (Kim.punctured_block_path k c hc hne)
-    intro z hz
-    refine ⟨hz.1,fun j hj => ?_⟩
+  apply FacePath.box3 _ (0 : Lattice 3) c c (0 : Lattice 3)
+  · intro j
+    have hj := (Kim.mem_cube_iff 2 _).mp hc j
+    exact ⟨hj.1,le_rfl⟩
+  · intro j
+    exact ⟨le_rfl,((Kim.mem_cube_iff 2 _).mp hc j).1⟩
+  · intro z hz
+    have hzc : z∈Kim.cube 2 := (Kim.mem_cube_iff 2 _).mpr (fun j =>
+      ⟨(hz j).1,lt_of_le_of_lt (hz j).2 ((Kim.mem_cube_iff 2 _).mp hc j).2⟩)
+    refine ⟨hzc,fun j hj => ?_⟩
     have hh := congrArg block hj
-    rw [(micro_box a B b z hb.1 hz.1).2,dent_block] at hh
-    have hkj : k=j := corner_injective a B (hk.symm.trans hh)
-    subst j
-    apply hz.2
-    rw [dent_as_block,hk] at hj
-    have he : z=Kim.defectOffset k := add_left_cancel hj
-    rw [he]
-    ext j
-    fin_cases k <;> fin_cases j <;> simp [Kim.defectOffset]
-  · apply FacePath.box3 _ (0 : Lattice 3) (fun _ => 2) c ![1,1,1]
-    · intro j
-      change 0≤c j ∧ c j≤2
-      have hh := (Kim.mem_cube_iff 3 _).mp hc j
-      omega
-    · intro j; fin_cases j <;> simp
-    · intro z hz
-      have hzc : z∈Kim.cube 3 := (Kim.mem_cube_iff 3 _).mpr (fun j => by have hh := hz j; change 0≤z j ∧ z j≤2 at hh; omega)
-      refine ⟨hzc,fun j hj => ?_⟩
-      have hh := congrArg block hj
-      rw [(micro_box a B b z hb.1 hzc).2,dent_block] at hh
-      exact hcorner ⟨j,hh⟩
+    rw [(micro_box a B b z hb.1 hzc).2,dent_block] at hh
+    have he : z=(![1,1,1] : Lattice 3) := by
+      rw [dent_as_block,←hh] at hj
+      exact add_left_cancel hj
+    have hce : c=(![1,1,1] : Lattice 3) := by
+      ext l
+      have hl := (hz l).2
+      rw [he] at hl
+      have hi := ((Kim.mem_cube_iff 2 _).mp hc l).2
+      fin_cases l <;> simp at hi hl ⊢ <;> omega
+    exact hn j (by rw [hce,hh,←dent_as_block])
 
 theorem micro_path_center (p q : Equiv.Perm (Fin a)) (i : ℕ) (r : Lattice 3)
     (hr : MicroFiber a B p q i r) : FacePath (MicroFiber a B p q i) r (center (block r)) := by
-  let c : Lattice 3 := fun j => r j%3
-  have hc : c∈Kim.cube 3 := (Kim.mem_cube_iff 3 _).mpr (fun j =>
+  let c : Lattice 3 := fun j => r j%2
+  have hc : c∈Kim.cube 2 := (Kim.mem_cube_iff 2 _).mpr (fun j =>
     ⟨Int.emod_nonneg _ (by norm_num),Int.emod_lt_of_pos _ (by norm_num)⟩)
-  have he : 3 • block r+c=r := by
+  have he : 2 • block r+c=r := by
     ext j
-    exact Int.mul_ediv_add_emod (r j) 3
+    exact Int.mul_ediv_add_emod (r j) 2
   have h := block_path_center a B p q i (block r) c ⟨block_mem a B hr.1,hr.2.1⟩ hc
     (fun j => by simpa only [he] using hr.2.2 j)
   simpa only [he] using h
 
+theorem zero_offset_safe (v : Lattice 3) (k : Fin 3) :
+    ∀ j, 2 • v+Pi.single k 1≠dent (scales a B) j := by
+  intro j he
+  have hh := congrFun he (if k=0 then 1 else 0)
+  fin_cases k <;> fin_cases j <;>
+    simp [dent,gridMap,scales,widths,Kim.bumpAt] at hh <;> omega
+
+theorem all_zero_safe (v : Lattice 3) :
+    ∀ j, 2 • v+(0 : Lattice 3)≠dent (scales a B) j := by
+  intro j he
+  have hh := congrFun he 0
+  fin_cases j <;> simp [dent,gridMap,scales,widths,Kim.bumpAt] at hh <;> omega
+
 theorem center_mem (p q : Equiv.Perm (Fin a)) (i : ℕ) (b : Lattice 3)
     (hb : Fiber a B p q i b) : MicroFiber a B p q i (center b) := by
-  have hc : (![1,1,1] : Lattice 3)∈Kim.cube 3 := by decide
-  have hh := micro_box a B b _ hb.1 hc
-  refine ⟨hh.1,by simpa only [center,hh.2] using hb.2,fun j hj => ?_⟩
-  have h := congrFun hj j
-  fin_cases j <;> simp [center,dent,gridMap,scales,widths,lengthX,lengthY,Kim.bumpAt] at h <;> omega
+  have hh := micro_box a B b 0 hb.1 (by decide)
+  exact ⟨hh.1,by simpa only [center,hh.2] using hb.2,all_zero_safe a B b⟩
 
 theorem centers_edge (p q : Equiv.Perm (Fin a)) (i : ℕ) {b d : Lattice 3}
     (hb : Fiber a B p q i b) (hd : Fiber a B p q i d) (k : Fin 3) (he : d=b+Pi.single k 1) :
     FacePath (MicroFiber a B p q i) (center b) (center d) := by
-  let c2 := Function.update (![1,1,1] : Lattice 3) k 2
-  let c0 := Function.update (![1,1,1] : Lattice 3) k 0
-  have h2 : c2∈Kim.cube 3 := by fin_cases k <;> decide
-  have h0 : c0∈Kim.cube 3 := by fin_cases k <;> decide
-  have hn2 (j : Fin 3) : 3 • b+c2≠dent (scales a B) j := by
-    intro h
-    have hh := congrArg block h
-    rw [(micro_box a B b c2 hb.1 h2).2,dent_block] at hh
-    by_cases hj : j=k
-    · subst j
-      have hdk : 0≤d k ∧ d k<(widths a B k:ℤ) := by
-        have hbox := hd.1
-        fin_cases k <;> simp [Box,widths,lengthX,lengthY] at hbox ⊢ <;> omega
-      have hek := congrFun he k
-      have hbk := congrFun hh k
-      simp [corner] at hbk
-      simp at hek
-      omega
-    · have hcoord := congrFun h k
-      have hne : k.val≠j.val := fun h => hj (Fin.ext h).symm
-      simp [c2,dent,gridMap,Pi.single_apply,Kim.bumpAt,hne,Ne.symm hj] at hcoord
-      omega
-  have hn0 (j : Fin 3) : 3 • d+c0≠dent (scales a B) j := by
-    intro h
-    have hh := congrFun h k
-    by_cases hj : k=j
-    · subst j
-      simp [c0,dent,gridMap,Kim.bumpAt,scales] at hh
-      omega
-    · have hne : k.val≠j.val := fun h => hj (Fin.ext h)
-      simp [c0,dent,gridMap,Pi.single_apply,Kim.bumpAt,hne,hj] at hh
-      omega
-  have hm2 : MicroFiber a B p q i (3 • b+c2) := by
-    have hh := micro_box a B b c2 hb.1 h2
-    exact ⟨hh.1,by rw [hh.2]; exact hb.2,hn2⟩
-  have hm0 : MicroFiber a B p q i (3 • d+c0) := by
-    have hh := micro_box a B d c0 hd.1 h0
-    exact ⟨hh.1,by rw [hh.2]; exact hd.2,hn0⟩
-  have hstep : FaceAdjacent (3 • b+c2) (3 • d+c0) := by
-    refine ⟨k,Or.inl ?_⟩
-    rw [he]
-    ext j
-    by_cases hj : j=k <;> simp [c2,c0,Pi.single_apply,hj,Pi.smul_apply,nsmul_eq_mul] <;> ring
-  exact ((FacePath.reverse (block_path_center a B p q i b c2 hb h2 hn2)).trans
-    (FacePath.step hm2 hm0 hstep)).trans (block_path_center a B p q i d c0 hd h0 hn0)
+  have hc : Pi.single k (1:ℤ)∈Kim.cube 2 := by fin_cases k <;> decide
+  have hm := micro_box a B b _ hb.1 hc
+  have hmem : MicroFiber a B p q i (2 • b+Pi.single k 1) :=
+    ⟨hm.1,by rw [hm.2]; exact hb.2,zero_offset_safe a B b k⟩
+  apply (FacePath.reverse (block_path_center a B p q i b _ hb hc
+    (zero_offset_safe a B b k))).trans
+  apply FacePath.step hmem (center_mem a B p q i d hd)
+  refine ⟨k,Or.inl ?_⟩
+  rw [he]
+  ext j
+  by_cases hj : j=k <;> simp [center,Pi.single_apply,hj,Pi.smul_apply,nsmul_eq_mul] <;> ring
 
 theorem centers_path (p q : Equiv.Perm (Fin a)) (i : ℕ) {b d : Lattice 3}
     (h : FacePath (Fiber a B p q i) b d) :

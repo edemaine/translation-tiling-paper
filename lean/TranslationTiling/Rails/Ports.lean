@@ -53,16 +53,16 @@ theorem z_contact (p q : Equiv.Perm (Fin a)) (i : Fin b) (hi : i.val+1<b) :
   have ha := NeZero.pos a
   have hb := NeZero.pos b
   have hib := i.isLt
-  let x : ℤ := 4*a+2*(i.val+1)
+  let x : ℤ := 4*a+(i.val+1)
   refine ⟨point x 1 5,point x 1 0,?_,?_,?_⟩
   · refine ⟨by simp [box_point,x,lengthX,lengthY]; omega,?_⟩
     simp only [color,point,Matrix.cons_val_two,Matrix.cons_val_one,Matrix.cons_val_zero,
       show (5:ℤ)≠0 by decide,ite_false,ite_true]
-    exact rail_eq a b i x 5 (by dsimp [x]; norm_num <;> omega) (by dsimp [x]; norm_num <;> omega)
+    exact rail_eq a b i x 1 (by dsimp [x]; omega)
   · refine ⟨by simp [box_point,x,lengthX,lengthY]; omega,?_⟩
     simp only [color,point,Matrix.cons_val_two,Matrix.cons_val_one,Matrix.cons_val_zero,
       ite_true,show (1:ℤ)≠0 by decide,ite_false]
-    exact rail_eq a b ⟨i.val+1,hi⟩ x 0 (by dsimp [x]; norm_num <;> omega) (by dsimp [x]; norm_num <;> omega)
+    exact rail_eq a b ⟨i.val+1,hi⟩ x 0 (by dsimp [x]; omega)
   · ext k; fin_cases k <;> simp [point,FourLayer.gridMap,widths] <;> omega
 
 theorem internal_contact (p q : Equiv.Perm (Fin a)) (i : Fin b) (j : Fin a) :
@@ -72,9 +72,9 @@ theorem internal_contact (p q : Equiv.Perm (Fin a)) (i : Fin b) (j : Fin a) :
   have hb := NeZero.pos b
   have hi := i.isLt
   have hj := j.isLt
-  let x : ℤ := if i.val=0 then 0 else 4*a+2*i.val
+  let x : ℤ := if i.val=0 then 0 else 4*a+i.val
   let y : ℤ := if j.val=0 then a else j.val
-  have hy : 0<y ∧ y<(lengthY a:ℤ) ∧ y≠2*(a:ℤ) := by
+  have hy : 0<y ∧ y<(lengthY a:ℤ) ∧ y<2*(a:ℤ) := by
     dsimp [y]
     split_ifs with hj0
     · dsimp [lengthY]; omega
@@ -82,7 +82,8 @@ theorem internal_contact (p q : Equiv.Perm (Fin a)) (i : Fin b) (j : Fin a) :
       dsimp [lengthY]; omega
   have hx : 0≤x ∧ x<(lengthX a b:ℤ) := by
     dsimp [x]; split_ifs <;> simp [lengthX] <;> omega
-  have hband : FourLayer.band a y=j := by
+  have hband : rowBand a y=j := by
+    rw [rowBand,if_neg (by omega)]
     dsimp [y]
     split_ifs with hj0
     · have hh := FourLayer.band_add a (0 : Fin a)
@@ -96,7 +97,7 @@ theorem internal_contact (p q : Equiv.Perm (Fin a)) (i : Fin b) (j : Fin a) :
     by_cases hi0 : i.val=0
     · simp only [x,if_pos hi0,railLabel,hi0,ite_true]
       apply (rail_zero_iff a b 0 0).mpr; left; omega
-    · exact rail_eq a b i x 0 (by simp [x,hi0] <;> omega) (by simp [x,hi0] <;> omega)
+    · exact rail_eq a b i x 0 (by simp [x,hi0])
   · apply small_point
     · simp only [box_point]; omega
     · omega
@@ -110,7 +111,7 @@ theorem corner_color (p q : Equiv.Perm (Fin a)) (k : Fin 3) :
     color a b p q (corner a b k)=0 := by
   have ha := NeZero.pos a
   have hr0 : rail a b 0 0=0 := (rail_zero_iff a b 0 0).mpr (Or.inl (by omega))
-  have hr7 : rail a b 0 5=0 := (rail_zero_iff a b 0 5).mpr (Or.inl (by omega))
+  have hr7 : rail a b 0 1=0 := (rail_zero_iff a b 0 1).mpr (Or.inl (by omega))
   fin_cases k <;> simp [corner,color,widths,hr0,hr7]
 
 theorem origin_color (p q : Equiv.Perm (Fin a)) : color a b p q 0=0 := by simp [color]

@@ -88,7 +88,7 @@ theorem shell_length_le (A B : ℕ) (hA : 0<A) (hAB : A^2≤B) :
   have hx : lengthX (planeList A).length (B+1)≤62*B := by unfold lengthX; omega
   have hy : lengthY (planeList A).length≤41*A^2 := by unfold lengthY; nlinarith
   calc
-    _ ≤ 162*(lengthX (planeList A).length (B+1))*(lengthY (planeList A).length) := hlen
+    _ ≤ 48*(lengthX (planeList A).length (B+1))*(lengthY (planeList A).length) := hlen
     _ ≤ 216*(62*B)*(41*A^2) := Nat.mul_le_mul (Nat.mul_le_mul (by decide) hx) hy
     _ = _ := by ring
 

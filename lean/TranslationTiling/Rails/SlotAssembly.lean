@@ -224,19 +224,28 @@ theorem nonempty (E : Tile 3) (B : ℕ) (hne : E≠[]) : assemble E X B≠[] := 
   rw [he] at hv
   exact List.not_mem_nil hv
 
-theorem length_le_compact (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
-    (assemble E X B).length≤E.dedup.length*(162*(4*a+2*(B+2)+1)*(2*a+1)) := by
+theorem length_le_twoLane (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
+    (assemble E X B).length≤E.dedup.length*(48*(4*a+B+3)*(2*a+2)) := by
   have hm := matching_spec X (required X hX)
   have hs := shapeList_length_le X (B+1) (matching X).1 (matching X).2 hm.1 hm.2.1
-  have ht : (shell X B).length≤162*(4*a+2*(B+2)+1)*(2*a+1) := by
+  have ht : (shell X B).length≤48*(4*a+B+3)*(2*a+2) := by
     apply hs.trans
     unfold lengthX lengthY
-    gcongr
+    exact Nat.mul_le_mul (Nat.mul_le_mul_left _ (by omega)) (by omega)
   unfold assemble
   rw [←List.card_toFinset]
   apply (List.toFinset_card_le _).trans
   simp [List.length_flatMap,Function.comp_def,List.map_const,List.sum_replicate]
   exact Nat.mul_le_mul_left _ ht
+
+theorem length_le_compact (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
+    (assemble E X B).length≤E.dedup.length*(162*(4*a+2*(B+2)+1)*(2*a+1)) := by
+  apply (length_le_twoLane X hX E B a ha).trans
+  have hx : 4*a+B+3 ≤ 4*a+2*(B+2)+1 := by omega
+  have hy : 48*(2*a+2) ≤ 162*(2*a+1) := by omega
+  apply Nat.mul_le_mul_left
+  rw [Nat.mul_assoc 48,Nat.mul_left_comm 48,Nat.mul_assoc 162,Nat.mul_left_comm 162]
+  exact Nat.mul_le_mul hx hy
 
 /-! The permitted jumps are the differences represented by a horizontal and a vertical slot. -/
 def Hop (B : ℕ) (u v : Lattice 3) : Prop :=

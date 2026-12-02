@@ -11,11 +11,11 @@ set_option maxHeartbeats 1000000
 
 variable (a B : ℕ) [NeZero a] [NeZero B]
 
-def scales (i : Fin 3) : ℕ := 3*widths a B i
+def scales (i : Fin 3) : ℕ := 2*widths a B i
 
 theorem scales_pos (i : Fin 3) : 0<scales a B i := by exact Nat.mul_pos (by decide) (widths_pos a B i)
 
-def block (r : Lattice 3) : Lattice 3 := fun i => r i/3
+def block (r : Lattice 3) : Lattice 3 := fun i => r i/2
 
 theorem block_mem {r : Lattice 3} (hr : Rect (scales a B) r) : Box a B (block r) := by
   have h0 := hr 0; have h1 := hr 1; have h2 := hr 2
@@ -113,43 +113,43 @@ theorem dent_absent (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) (i : Fin 
   omega
 
 theorem raw_blocks (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) {v : Lattice 3}
-    (hv : v∈Raw a B X p q) : ∃ b c : Lattice 3, c∈Kim.cube 3 ∧ v=3 • b+c ∧
-      ∀ d∈Kim.cube 3, 3 • b+d∈Raw a B X p q := by
+    (hv : v∈Raw a B X p q) : ∃ b c : Lattice 3, c∈Kim.cube 2 ∧ v=2 • b+c ∧
+      ∀ d∈Kim.cube 2, 2 • b+d∈Raw a B X p q := by
   obtain ⟨r,rfl⟩ := hv
   let b := block r.val
-  let c : Lattice 3 := fun i => r.val i%3
+  let c : Lattice 3 := fun i => r.val i%2
   have hb := block_mem a B r.property
   change Box a B b at hb
-  have hc : c∈Kim.cube 3 := (Kim.mem_cube_iff 3 _).mpr (fun i => ⟨Int.emod_nonneg _ (by norm_num),Int.emod_lt_of_pos _ (by norm_num)⟩)
-  have he : r.val=3 • b+c := by
+  have hc : c∈Kim.cube 2 := (Kim.mem_cube_iff 2 _).mpr (fun i => ⟨Int.emod_nonneg _ (by norm_num),Int.emod_lt_of_pos _ (by norm_num)⟩)
+  have he : r.val=2 • b+c := by
     ext i
-    exact (Int.mul_ediv_add_emod (r.val i) 3).symm
+    exact (Int.mul_ediv_add_emod (r.val i) 2).symm
   let b' := gridMap (widths a B) (X (color a B p q b))+b
-  have hscale : gridMap (scales a B) (X (color a B p q b))=3 • gridMap (widths a B) (X (color a B p q b)) := by
+  have hscale : gridMap (scales a B) (X (color a B p q b))=2 • gridMap (widths a B) (X (color a B p q b)) := by
     ext i
     simp [gridMap,scales]; ring
   refine ⟨b',c,hc,?_,?_⟩
-  · change gridMap (scales a B) (X (color a B p q b))+r.val=3 • (gridMap (widths a B) (X (color a B p q b))+b)+c
+  · change gridMap (scales a B) (X (color a B p q b))+r.val=2 • (gridMap (widths a B) (X (color a B p q b))+b)+c
     rw [he,hscale,smul_add]
     abel
   · intro d hd
-    let r' : Lattice 3 := 3 • b+d
+    let r' : Lattice 3 := 2 • b+d
     have hr' : Rect (scales a B) r' := by
       intro i
-      have hi := (Kim.mem_cube_iff 3 _).mp hd i
+      have hi := (Kim.mem_cube_iff 2 _).mp hd i
       have hh : 0≤b i ∧ b i<(widths a B i:ℤ) := by
         fin_cases i <;> simp [widths,Box,lengthX,lengthY] at hb ⊢ <;> omega
       dsimp [r',scales]
       push_cast
-      change 0≤3*b i+d i ∧ 3*b i+d i<3*(widths a B i:ℤ)
+      change 0≤2*b i+d i ∧ 2*b i+d i<2*(widths a B i:ℤ)
       omega
     have hblock : block r'=b := by
       ext i
-      have hi := (Kim.mem_cube_iff 3 _).mp hd i
+      have hi := (Kim.mem_cube_iff 2 _).mp hd i
       simp [block,r']
       omega
     refine ⟨⟨r',hr'⟩,?_⟩
-    change relocate a B X p q r'=3 • b'+d
+    change relocate a B X p q r'=2 • b'+d
     unfold relocate
     rw [hblock,hscale]
     dsimp [r',b']
@@ -169,8 +169,8 @@ def shapeFinset (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) : Finset (Lat
     exact ⟨r.val,r.property,he⟩
 
 theorem shape_card_le (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) :
-    (shapeFinset a B X p q).card≤162*(lengthX a B)*(lengthY a) := by
-  have hbox : (boxFinset (scales a B)).card=162*(lengthX a B)*(lengthY a) := by
+    (shapeFinset a B X p q).card≤48*(lengthX a B)*(lengthY a) := by
+  have hbox : (boxFinset (scales a B)).card=48*(lengthX a B)*(lengthY a) := by
     unfold boxFinset
     rw [Fintype.card_piFinset]
     simp only [Int.card_Ico,sub_zero,Int.toNat_natCast]

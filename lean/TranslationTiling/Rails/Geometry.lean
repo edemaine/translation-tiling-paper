@@ -12,7 +12,7 @@ variable (a B : ℕ) [NeZero a] [NeZero B]
 def Used (i : ℕ) : Prop := i<a ∨ ∃ k, 0<k ∧ k<B ∧ i=a+k
 
 def root (B i : ℕ) : Lattice 3 :=
-  if i<a then point i i 2 else point (4*a+2*(i-a)+1) (2*a) 0
+  if i<a then point i i 2 else point (4*a+(i-a)) (2*a) 0
 
 theorem root_mem (p q : Equiv.Perm (Fin a)) (i : ℕ) (hi : Used a B i) :
     Fiber a B p q i (root a B i) := by
@@ -28,8 +28,10 @@ theorem root_mem (p q : Equiv.Perm (Fin a)) (i : ℕ) (hi : Used a B i) :
     · simpa [small] using congrArg Fin.val (FourLayer.band_val a ⟨i,hi⟩)
   · have hna : ¬a+k<a := by omega
     simp only [root,if_neg hna,Nat.add_sub_cancel_left]
-    apply (positive_point_iff a B p q k hk hkb _ _ _).mpr
-    refine ⟨by simp [box_point,lengthX,lengthY]; omega,?_,?_,?_⟩ <;> norm_num <;> omega
+    refine ⟨by simp [box_point,lengthX,lengthY]; omega,?_⟩
+    have h : rail a B (4*(a:ℤ)+k) 0=a+k :=
+      (rail_large a B k hk hkb _ 0).mpr (by omega)
+    simpa [color,point,show (2*(a:ℤ))≠0 by omega] using h
 
 def At (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) (i : ℕ) (v : Lattice 3) : Prop :=
   (∃ r, MicroFiber a B p q i r ∧ v=gridMap (scales a B) (X i)+r) ∨
@@ -72,19 +74,19 @@ theorem micro_path_in_shape (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) (
   exact ⟨at_mem a B X p q (Or.inl ⟨u,hab.1,rfl⟩),at_mem a B X p q (Or.inl ⟨v,hab.2.1,rfl⟩),
     Kim.adjacent_add_left _ hab.2.2⟩
 
-theorem first_micro (p q : Equiv.Perm (Fin a)) (c : Lattice 3) (hc : c∈Kim.cube 3) :
+theorem first_micro (p q : Equiv.Perm (Fin a)) (c : Lattice 3) (hc : c∈Kim.cube 2) :
     MicroFiber a B p q 0 c := by
   have hr : Rect (scales a B) c := by
     intro i
-    have hi := (Kim.mem_cube_iff 3 _).mp hc i
+    have hi := (Kim.mem_cube_iff 2 _).mp hc i
     have hw := widths_pos a B i
     dsimp [scales]
     push_cast
     omega
   have hb : block c=0 := by
     ext i
-    have hi := (Kim.mem_cube_iff 3 _).mp hc i
-    change c i/3=0
+    have hi := (Kim.mem_cube_iff 2 _).mp hc i
+    change c i/2=0
     omega
   exact ⟨hr,by simp [hb,color],small_not_dent a B c hc⟩
 
@@ -94,8 +96,8 @@ theorem at_path_core (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin
   rcases hv with ⟨r,hr,rfl⟩ | ⟨rfl,k,rfl⟩
   · exact micro_path_in_shape a B X p q i hr (center_mem a B p q i _ (root_mem a B p q i hi))
   · let c := Kim.bumpAt k+Pi.single k 1
-    have hc : c∈Kim.cube 3 := by
-      apply (Kim.mem_cube_iff 3 _).mpr
+    have hc : c∈Kim.cube 2 := by
+      apply (Kim.mem_cube_iff 2 _).mpr
       intro j
       by_cases hj : j=k
       · subst j; simp [c,Kim.bumpAt]
