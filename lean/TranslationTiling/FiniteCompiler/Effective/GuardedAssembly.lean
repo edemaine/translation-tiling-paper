@@ -1,3 +1,5 @@
+import TranslationTiling.FiniteCompiler.RectangularLift
+import TranslationTiling.Rails.RectangularStripsComputable
 import TranslationTiling.FiniteCompiler.StripVolume
 import TranslationTiling.FiniteCompiler.ShearedCyclicTile
 
@@ -34,8 +36,8 @@ private def withUniformData (z : GuardedAssemblyBySlopeData) : GuardedAssemblyDa
 def guardedAssemblyBySlope (z : GuardedAssemblyBySlopeData) : Tile 3 :=
   let c := reservedPartitionWith true (guardedReserveData (withUniformData z))
   let data := shearData (z.1.1.1*c.1, stackCodes (z.1.1.1,c,z.2))
-  Rails.SlotAssembly.assemble (integerTile data)
-    (shearSlots 35 (fun s => z.1.2.2.getD s 0)) (Rails.Strips.railHeight (4*z.1.2.1+1))
+  Rails.SlotAssembly.assemble (RectangularLattice.integerTile data)
+    (Rails.RectangularStrips.slots (fun s => z.1.2.2.getD s 0)) (RectangularLattice.height (4*z.1.2.1+1))
 
 theorem guardedAssembly_computable : Computable guardedAssembly := by
   have hc := reservedPartition_computable.comp guardedReserveData_primrec.to_comp
@@ -57,12 +59,12 @@ theorem guardedAssemblyBySlope_computable : Computable guardedAssemblyBySlope :=
       (z.1.1.1.1*z.2.1, stackCodes (z.1.1.1.1,z.2,z.1.2))) :=
     (by fun_prop : Primrec (fun z : GuardedAssemblyBySlopeData × PartitionCertificate => z.1.1.1.1*z.2.1)).pair
       (stackCodes_primrec.comp (by fun_prop))
-  have htile := (integerTile_primrec.comp (shearData_primrec.comp hdata)).to_comp.comp (Computable.id.pair hc)
+  have htile := (RectangularLattice.integerTile_primrec.comp (shearData_primrec.comp hdata)).to_comp.comp (Computable.id.pair hc)
   have hrest : Primrec (fun z : GuardedAssemblyBySlopeData =>
-      (shearSlots 35 (fun s => z.1.2.2.getD s 0), Rails.Strips.railHeight (4*z.1.2.1+1))) := by
-    unfold Rails.Strips.railHeight
-    have hh : Primrec (fun z : GuardedAssemblyBySlopeData => ((35 : ℕ),z.1.2.2)) := by fun_prop
-    exact (shearSlots_primrec.comp hh).pair (by fun_prop)
+      (Rails.RectangularStrips.slots (fun s => z.1.2.2.getD s 0), RectangularLattice.height (4*z.1.2.1+1))) := by
+    unfold RectangularLattice.height
+    have hh : Primrec (fun z : GuardedAssemblyBySlopeData => z.1.2.2) := by fun_prop
+    exact (Rails.RectangularStrips.slots_primrec.comp hh).pair (by fun_prop)
   exact (Rails.SlotAssembly.assemble_computable.comp (htile.pair hrest.to_comp)).of_eq (fun _ => rfl)
 
 private theorem guardedAssemblyWith_facts {N P X R J : ℕ} {H : ℕ → ℕ} {Fs : List CyclicTile}
@@ -162,7 +164,7 @@ theorem guardedAssemblyBySlope_precise {N P X R J : ℕ} {H : List ℕ} {Fs : Li
       ((∃ B : Set (Plane × ZMod N),
         ∀ i : Fin Fs.length, FiniteCompiler.Tiles (cyclicTileSet N (Fs.getD i.val [])) B) ↔
         TranslationTiling.Tiles U) ∧
-      U.length ≤ shearVolumeCap (fun s => H.getD s 0) R J (reservedPrimeCapWith true X P) := by
+      U.length ≤ rectangularVolumeCap (fun s => H.getD s 0) R J (reservedPrimeCapWith true X P) := by
   let z : GuardedAssemblyBySlopeData := (((N,P,X),R,H),Fs)
   let d := guardedReserveData (withUniformData z)
   have hl : 5 ≤ Stacking.differenceLog X := by
@@ -189,25 +191,21 @@ theorem guardedAssemblyBySlope_precise {N P X R J : ℕ} {H : List ℕ} {Fs : Li
     simpa [S,shearData,data] using hh
   have hcol : HasForwardColumn S (4*R) :=
     shearData_column data _ (stack_hasForwardColumnWith true N P Fs c hc hcop hN ⟨0,hs⟩ R hR hres hker)
-  let slots := shearSlots 35 (fun s => H.getD s 0)
-  let height := railHeight (4*R+1)
-  have hU := Rails.SlotAssembly.correct slots (validShear ..) (integerTile S) height
-  refine ⟨Rails.SlotAssembly.nonempty slots (validShear ..) _ _
-      (integerTile_nonempty S hbase),
-    connected_forwardShear S 35 (fun s => H.getD s 0) (4*R) hpos hnq hcol
+  let slots := Rails.RectangularStrips.slots (fun s => H.getD s 0)
+  let height := RectangularLattice.height (4*R+1)
+  have hU := Rails.SlotAssembly.correct slots (Rails.RectangularStrips.valid _) (RectangularLattice.integerTile S) height
+  refine ⟨Rails.SlotAssembly.nonempty slots (Rails.RectangularStrips.valid _) _ _
+      (RectangularLattice.integerTile_nonempty S hbase),
+    RectangularLattice.connected_forward S (fun s => H.getD s 0) (4*R) hpos hnq hcol
       (shearData_support data _ _ (stack_support N c Fs _ hstrip)),?_,?_⟩
   · exact (stackCodes_correct_coprime N P hN Fs hs c hc hcop).trans
-      ((shearData_tiling data).trans ((integerTile_correct MSS.rigidity S hpos hbase).trans hU.symm))
+      ((shearData_tiling data).trans ((RectangularLattice.integerTile_correct S hpos hbase).trans hU.symm))
   · have hm := stack_mass N P hN Fs hs c hc hcop _ hmass
-    have hr := (Size.integerTile_cubeCount_sharp S hpos).trans
+    have hr := (RectangularLattice.integerTile_card S hpos).trans
       (Nat.mul_le_mul_left _ ((show (cyclicTileSet S.1 S.2).card ≤ J*c.1 by
         rw [shearData_card data]; exact hm).trans (Nat.mul_le_mul_left _ hbound)))
-    have he : (integerTile S).dedup.length=Size.cubeCount (integerTile S) := by
-      rw [←List.card_toFinset]
-      rfl
-    have hh := Rails.SlotAssembly.length_le_twoLane slots (validShear ..) (integerTile S)
-      height _ (length_shear 35 (fun s => H.getD s 0))
-    rw [he] at hh
+    have hh := Rails.SlotAssembly.length_le_twoLane slots (Rails.RectangularStrips.valid _) (RectangularLattice.integerTile S)
+      height _ (Rails.RectangularStrips.length_le (fun s => H.getD s 0))
     exact hh.trans (Nat.mul_le_mul_right _ hr)
 
 theorem guardedAssemblyBySlope_facts {N P X R J : ℕ} {H : List ℕ} {Fs : List CyclicTile}
@@ -227,8 +225,8 @@ theorem guardedAssemblyBySlope_facts {N P X R J : ℕ} {H : List ℕ} {Fs : List
       U.length ≤ reservedSlotVolumeCap 35 (fun s => H.getD s 0) R J (reservedPrimeCap X P) := by
   obtain ⟨hu,hconn,he,hv⟩ := guardedAssemblyBySlope_precise hN hP hX hpr hP₁ hP₂
     hR hRN hs hsX hne hmass hstrip hker
-  exact ⟨hu,hconn,he,(hv.trans (shearVolumeCap_mono (reservedPrimeCap_four_le X P))).trans
-    (shearVolumeCap_le _ _ _ _)⟩
+  exact ⟨hu,hconn,he,(((hv.trans (rectangularVolumeCap_mono (reservedPrimeCap_four_le X P))).trans
+    (rectangularVolumeCap_le _ _ _ _)).trans (shearVolumeCap_le _ _ _ _))⟩
 
 end
 end TranslationTiling.FiniteCompiler.Effective

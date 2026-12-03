@@ -260,7 +260,7 @@ theorem slot_assembly_decodedBySlope (K : CyclicTile) (Fs : List CyclicTile) {P 
     U ≠ [] ∧ FaceConnected U ∧
       ((∃ A : Set (SharedCoordinates.Ambient s.layout), ∀ F ∈ Cs,
         Tiles (F.toFinset.image (decodePoint s.layout)) A) ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ shearVolumeCap (fun j => H.getD j 0) s.period (order s.layout / s.period)
+      U.length ≤ rectangularVolumeCap (fun j => H.getD j 0) s.period (order s.layout / s.period)
         (reservedPrimeCapWith true X P) := by
   dsimp only
   let X := slotStackTestCap P (K :: Fs).length
@@ -270,7 +270,7 @@ theorem slot_assembly_decodedBySlope (K : CyclicTile) (Fs : List CyclicTile) {P 
   have hP₂ : P ≤ X^2 := (Nat.lt_succ_sqrt' P).le.trans (Nat.pow_le_pow_left hroot _)
   have hX₂ : 3 ≤ X^2 := by nlinarith
   exact s.slot_assembly_decodedWith (fun L => guardedAssemblyBySlope (((order s.layout,P,X),s.period,H),L))
-    (fun J => shearVolumeCap (fun j => H.getD j 0) s.period J (reservedPrimeCapWith true X P)) K Fs (H := fun j => H.getD j 0) (fun J hm hn ht hk =>
+    (fun J => rectangularVolumeCap (fun j => H.getD j 0) s.period J (reservedPrimeCapWith true X P)) K Fs (H := fun j => H.getD j 0) (fun J hm hn ht hk =>
     guardedAssemblyBySlope_precise (J := J) s.positive_order hP hX hPrime hP₂
       (by omega) s.period_pos (Nat.le_of_dvd s.positive_order s.period_dvd)
       (by simp) hcount hn hm ht hk) hK hs hF

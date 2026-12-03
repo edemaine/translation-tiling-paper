@@ -7,7 +7,7 @@ open Rails Rails.Strips FiniteCompiler.Effective
 open scoped Classical
 noncomputable section
 
-private theorem samples (Q U : ℕ) (hU : U<2*Q) (P : ℕ → Prop)
+theorem samples (Q U : ℕ) (hU : U<2*Q) (P : ℕ → Prop)
     (h : ∀ z, ∃ v, z≤v ∧ v≤z+U ∧ P (v%Q)) :
     ∃ a : Fin (2*Q) → ℕ,
       (∀ k, a k<2*Q ∧ P (a k%Q)) ∧

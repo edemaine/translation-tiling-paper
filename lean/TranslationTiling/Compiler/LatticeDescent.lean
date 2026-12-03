@@ -6,13 +6,13 @@ namespace TranslationTiling.Compiler.LatticeGeometry
 noncomputable section
 open scoped Classical
 
-private theorem period_zsmul {B : Set (Lattice 3)} {w : Lattice 3}
+theorem period_zsmul {B : Set (Lattice 3)} {w : Lattice 3}
     (h : Period B w) (n : ℤ) : Period B (n • w) := by
   have hp : Function.Periodic (fun x => x ∈ B) w := fun x => propext (h x)
   intro x
   exact Iff.of_eq (hp.zsmul n x)
 
-private theorem normalize_complement {F : Finset (Lattice 3)}
+theorem normalize_complement {F : Finset (Lattice 3)}
     {B : Set (Lattice 3)} (hB : Tiles F B) :
     ∃ C : Set (Lattice 3), Tiles F C ∧ 0 ∈ C := by
   obtain ⟨⟨_, a⟩, _⟩ := hB.2 0
