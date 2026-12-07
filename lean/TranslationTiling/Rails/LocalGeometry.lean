@@ -54,7 +54,7 @@ theorem first_block (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin 
     omega
   refine ⟨⟨c,hr⟩,?_⟩
   change modified a B X p q c=c
-  simp [modified,small_not_dent a B c hc,relocate,hb,color,hX]
+  simp [modified,small_not_dent a B c hc,relocate,hb,origin_color,hX]
 
 theorem rim_mem (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin a))
     (i j : Fin 3) (hji : j≠i) (e : ℤ) (he : e=1 ∨ e=-1) :
@@ -71,11 +71,17 @@ theorem rim_mem (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin a))
     rcases he with rfl|rfl <;> fin_cases i <;> fin_cases j <;> fin_cases k <;>
       simp_all [r,block,dent,gridMap,scales,widths,Kim.bumpAt,Nat.cast_mul] <;> omega
   have hc : color a B p q (block r)=0 := by
-    rcases he with rfl|rfl <;> fin_cases i <;> fin_cases j <;> try contradiction
-    all_goals
-      have he : (2*(a:ℤ)+2-1)=2*a+1 := by omega
-      have hs : ¬4*(a:ℤ)≤0 := by omega
-      simp [color,hcoord,widths,lengthX,lengthY,rail,rowBand,small,FourLayer.band,ha,he,hs] <;> omega
+    rcases he with he | he
+    · have hb : block r=corner a B i+Pi.single j 1 := by
+        ext k
+        by_cases hki : k=i
+        · subst k; simp [hcoord,corner,Pi.single_apply,hji,he]
+        · by_cases hkj : k=j <;> simp [hcoord,corner,Pi.single_apply,hji,hki,hkj,he]
+      rw [hb]
+      exact corner_next_color a B p q hji
+    · have hb : block r=corner a B i := by ext k; simp [hcoord,corner,he]
+      rw [hb]
+      exact corner_color a B p q i
   have hn (k : Fin 3) : r≠dent (scales a B) k := by
     intro hk
     have hi : i=k := dents_close_unique a B (by

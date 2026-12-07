@@ -10,7 +10,7 @@ variable (a b : ℕ) [NeZero a] [NeZero b]
 def point (x y z : ℤ) : Lattice 3 := ![x,y,z]
 
 @[simp] theorem box_point (x y z : ℤ) : Box a b (point x y z) ↔
-    0≤x ∧ x<(lengthX a b:ℤ) ∧ 0≤y ∧ y<(lengthY a:ℤ) ∧ 0≤z ∧ z≤5 := Iff.rfl
+    0≤x ∧ x<(lengthX a b:ℤ) ∧ 0≤y ∧ y<(lengthY a:ℤ) ∧ 0≤z ∧ z≤1 := Iff.rfl
 
 theorem axis_x (p q : Equiv.Perm (Fin a)) (i : ℕ) (x y z c : ℤ)
     (h : ∀ t, min x c≤t → t≤max x c → Fiber a b p q i (point t y z)) :
@@ -52,215 +52,138 @@ theorem step_z (p q : Equiv.Perm (Fin a)) (i : ℕ) (x y z : ℤ)
   refine ⟨2,Or.inl ?_⟩
   ext k; fin_cases k <;> simp [point]
 
-theorem small_at (p q : Equiv.Perm (Fin a)) (x y z : ℤ) (hz : 1≤z ∧ z≤4)
-    (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ)) :
-    color a b p q (point x y z)=small a p q x y z := by
-  have hn : ¬ (4*(a:ℤ)≤x ∧ 2*(a:ℤ)≤y) := by omega
-  simp [color,point,show z≠0 by omega,show z≠5 by omega,hn]
+theorem fiber_point (p q : Equiv.Perm (Fin a)) (x y z : ℤ) (i : ℕ)
+    (hx : 0≤x ∧ x<(lengthX a b:ℤ)) (hy : 0≤y ∧ y<(lengthY a:ℤ))
+    (hz : 0≤z ∧ z≤1) (hc : color a b p q (point x y z)=i) :
+    Fiber a b p q i (point x y z) :=
+  ⟨(box_point a b x y z).mpr ⟨hx.1,hx.2,hy.1,hy.2,hz.1,hz.2⟩,hc⟩
 
-theorem small_point (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y z : ℤ)
-    (hb : Box a b (point x y z)) (hz : 1≤z ∧ z≤4)
-    (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ)) (he : small a p q x y z=j.val) :
-    Fiber a b p q j.val (point x y z) := ⟨hb,(small_at a b p q x y z hz hc).trans he⟩
+abbrev rowColor (p : Equiv.Perm (Fin a)) (y : ℤ) (right : Bool) :=
+  planar a (fun i => (p ⟨i%a,Nat.mod_lt _ (NeZero.pos a)⟩).val) y right
 
-def hub (j : Fin a) := point j.val j.val 2
+theorem row_first (p : Equiv.Perm (Fin a)) (i : Fin a) (r : Bool) :
+    rowColor a p (4+(i.val:ℤ)) r = i.val := by
+  have hi := i.isLt
+  simp [rowColor,planar,show (4:ℤ) ≤ 4+(i.val:ℤ) by omega,
+    show (4:ℤ)+(i.val:ℤ)<a+4 by omega]
 
-theorem row_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y : ℤ)
-    (hb : Box a b (point x y 1)) (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ))
-    (he : rowBand a y=j) :
-    FacePath (Fiber a b p q j.val) (point x y 1) (hub a j) := by
+theorem row_second (p : Equiv.Perm (Fin a)) (i : Fin a) (r : Bool) :
+    rowColor a p ((a:ℤ)+4+i.val) r = (if r then p i else i).val := by
+  have hi := i.isLt
+  have he : (a:ℤ)+4+i.val-a-4 = i.val := by omega
+  cases r <;> simp [rowColor,planar,he,show ¬((a:ℤ)+4+i.val<a+4) by omega,
+    show (a:ℤ)+4≤a+4+i.val by omega,show (a:ℤ)+4+i.val<2*(a:ℤ)+4 by omega,
+    Nat.mod_eq_of_lt hi]
+
+@[simp] theorem row_three (p : Equiv.Perm (Fin a)) (r : Bool) :
+    rowColor a p 3 r = 0 := by simp [rowColor,planar]; omega
+
+theorem row_lt (p : Equiv.Perm (Fin a)) (y : ℤ) (r : Bool) :
+    rowColor a p y r < a := by
+  unfold rowColor planar
+  split
+  · omega
+  · split
+    · cases r
+      · simp only [Bool.false_eq_true,ite_false]; omega
+      · simp only [ite_true]; exact Fin.isLt _
+    · exact NeZero.pos a
+
+theorem lower_palette (p q : Equiv.Perm (Fin a)) (x y : ℤ) (hx : x<3*(a:ℤ)+2) :
+    color a b p q (point x y 0)=rowColor a p y (decide ((a:ℤ)+2≤x)) := by
+  simp [color,palette,point,hx,rowColor] <;> rfl
+
+theorem upper_zero (p q : Equiv.Perm (Fin a)) (x y : ℤ) (hx : x<2) :
+    color a b p q (point x y 1)=0 := by
   have ha := NeZero.pos a
-  have hbp := NeZero.pos b
-  have hj := j.isLt
-  have hbox := hb
-  simp only [box_point] at hbox
-  have hr : FacePath (Fiber a b p q j.val) (point x y 1) (point j.val y 1) := by
-    apply axis_x
-    intro t ht hu
-    apply small_point
-    · simp [box_point,lengthX,lengthY] at *; omega
-    · omega
-    · omega
-    · simp [small,he]
-  have h1 : Fiber a b p q j.val (point j.val y 1) := by
-    apply small_point
-    · simp [box_point,lengthX,lengthY] at *; omega
-    · omega
-    · left; omega
-    · simp [small,he]
-  have h2 : Fiber a b p q j.val (point j.val y 2) := by
-    apply small_point
-    · simp [box_point,lengthX,lengthY] at *; omega
-    · omega
-    · left; omega
-    · simp [small,FourLayer.band_val]
-  have hv := step_z a b p q j.val j.val y 1 h1 h2
-  have hy : FacePath (Fiber a b p q j.val) (point j.val y 2) (point j.val j.val 2) := by
-    apply axis_y
-    intro t ht hu
-    apply small_point
-    · simp [box_point,lengthX,lengthY] at *; omega
-    · omega
-    · left; omega
-    · simp [small,FourLayer.band_val]
-  exact (hr.trans hv).trans hy
+  simp [color,palette,point,hx,show x<3*(a:ℤ)+2 by omega]
 
-theorem column_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y : ℤ)
-    (hb : Box a b (point x y 2)) (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ))
-    (he : FourLayer.band a x=j) :
-    FacePath (Fiber a b p q j.val) (point x y 2) (hub a j) := by
-  have ha := NeZero.pos a
-  have hbp := NeZero.pos b
-  have hj := j.isLt
-  have hbox := hb
-  simp only [box_point] at hbox
-  let c : ℤ := j.val
-  have hcb : 0≤c ∧ c<(lengthY a:ℤ) := by
-    simp [c,lengthY]; omega
-  have hcc : x<4*(a:ℤ) ∨ c<2*(a:ℤ) := by dsimp [c]; omega
-  have hband : rowBand a c=j := by
-    rw [rowBand,if_neg (by dsimp [c]; omega)]
-    exact FourLayer.band_val a j
-  have hy : FacePath (Fiber a b p q j.val) (point x y 2) (point x c 2) := by
-    apply axis_y
-    intro t ht hu
-    apply small_point
-    · simp only [box_point]; omega
-    · omega
-    · dsimp [c] at ht hu; unfold lengthY at hbox; omega
-    · simp [small,he]
-  have h1 : Fiber a b p q j.val (point x c 1) := by
-    apply small_point
-    · simp only [box_point]; omega
-    · omega
-    · exact hcc
-    · simp [small,hband]
-  have h2 : Fiber a b p q j.val (point x c 2) := by
-    apply small_point
-    · simp only [box_point]; omega
-    · omega
-    · exact hcc
-    · simp [small,he]
-  exact (hy.trans (FacePath.reverse (step_z a b p q j.val x c 1 h1 h2))).trans
-    (row_to_hub a b p q j x c (by simp only [box_point]; omega) hcc hband)
+theorem upper_fixed (p q : Equiv.Perm (Fin a)) (x y : ℤ) (hx : 2≤x ∧ x<2*(a:ℤ)+2) :
+    color a b p q (point x y 1)=(x-2).toNat%a := by
+  simp [color,palette,point,hx.2,not_lt.mpr hx.1,show x<3*(a:ℤ)+2 by omega]
 
-theorem third_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y : ℤ)
-    (hb : Box a b (point x y 3)) (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ))
-    (he : small a p q x y 3=j.val) :
-    FacePath (Fiber a b p q j.val) (point x y 3) (hub a j) := by
-  have ha := NeZero.pos a
-  have hbp := NeZero.pos b
-  have hj := j.isLt
-  have hbox := hb
-  simp only [box_point] at hbox
-  let c : ℤ := if x<(a:ℤ) then j.val else a+j.val
-  have hcb : 0≤c ∧ c<(lengthX a b:ℤ) ∧ c<4*(a:ℤ) := by
-    dsimp [c]; split_ifs <;> simp [lengthX] <;> omega
-  have hphase : c<(a:ℤ) ↔ x<(a:ℤ) := by dsimp [c]; split_ifs <;> omega
-  have hband : FourLayer.band a c=j := by
-    dsimp [c]; split_ifs
-    · exact FourLayer.band_val a j
-    · exact FourLayer.band_add a j
-  have hx : FacePath (Fiber a b p q j.val) (point x y 3) (point c y 3) := by
-    apply axis_x
-    intro t ht hu
-    have htphase : t<(a:ℤ) ↔ x<(a:ℤ) := by omega
-    apply small_point
-    · simp only [box_point]; omega
-    · omega
-    · omega
-    · simpa [small,htphase] using he
-  have h2 : Fiber a b p q j.val (point c y 2) := by
-    apply small_point
-    · simp only [box_point]; omega
-    · omega
-    · left; exact hcb.2.2
-    · simp [small,hband]
-  have h3 : Fiber a b p q j.val (point c y 3) := by
-    apply small_point
-    · simp only [box_point]; omega
-    · omega
-    · left; exact hcb.2.2
-    · simpa [small,hphase] using he
-  exact (hx.trans (FacePath.reverse (step_z a b p q j.val c y 2 h2 h3))).trans
-    (column_to_hub a b p q j c y (by simp only [box_point]; omega) (Or.inl hcb.2.2) hband)
+theorem upper_port (p q : Equiv.Perm (Fin a)) (i : Fin a) (y : ℤ) :
+    color a b p q (point (2*(a:ℤ)+2+i.val) y 1)=
+      (if y<(a:ℤ)+4 then i else q i).val := by
+  have hi := i.isLt
+  have he : 2*(a:ℤ)+2+i.val-2*a-2=i.val := by omega
+  have hx : 2*(a:ℤ)+2+i.val<3*a+2 := by omega
+  have h₂ : ¬(2*(a:ℤ)+2+i.val<2) := by omega
+  have h₃ : ¬(2*(a:ℤ)+2+i.val<2*a+2) := by omega
+  by_cases h : y<(a:ℤ)+4 <;> simp [color,palette,point,he,hx,h₂,h₃,h,Nat.mod_eq_of_lt hi]
 
-theorem upper_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (x y z : ℤ)
-    (hb : Box a b (point x y z)) (hz : 4≤z ∧ z≤4)
-    (hc : x<4*(a:ℤ) ∨ y<2*(a:ℤ)) (he : small a p q x y 4=j.val) :
-    FacePath (Fiber a b p q j.val) (point x y z) (hub a j) := by
-  have ha := NeZero.pos a
-  have hbp := NeZero.pos b
-  have hj := j.isLt
-  have hbox := hb
-  simp only [box_point] at hbox
-  let k : Fin a := if x<(a:ℤ) then j else p.symm j
-  have hk := k.isLt
-  let c : ℤ := if y<(a:ℤ) then k.val else a+k.val
-  have hcb : 0≤c ∧ c<(lengthY a:ℤ) := by
-    dsimp [c]; split_ifs <;> simp [lengthY] <;> omega
-  have hphase : c<(a:ℤ) ↔ y<(a:ℤ) := by dsimp [c]; split_ifs <;> omega
-  have hcc : x<4*(a:ℤ) ∨ c<2*(a:ℤ) := by dsimp [c]; split_ifs <;> omega
-  have hband : FourLayer.band a c=k := by
-    dsimp [c]; split_ifs
-    · exact FourLayer.band_val a k
-    · exact FourLayer.band_add a k
-  have hdown : FacePath (Fiber a b p q j.val) (point x y z) (point x y 4) := by
-    apply axis_z
-    intro t ht hu
-    apply small_point
-    · simp only [box_point]; omega
-    · omega
-    · exact hc
-    · simpa [small,show t≠1 by omega,show t≠2 by omega,show t≠3 by omega] using he
-  have hy : FacePath (Fiber a b p q j.val) (point x y 4) (point x c 4) := by
-    apply axis_y
-    intro t ht hu
-    have htphase : t<(a:ℤ) ↔ y<(a:ℤ) := by omega
-    apply small_point
-    · simp only [box_point]; omega
-    · omega
-    · dsimp [c] at ht hu; unfold lengthY at hbox; split_ifs at ht hu <;> omega
-    · simpa [small,htphase] using he
-  have hrow : small a p q x c 3=j.val := by
-    by_cases hh : x<(a:ℤ)
-    · have hkj : k=j := by simp [k,hh]
-      simp [small,hh,hband,hkj]
-    · have hkj : k=p.symm j := by simp [k,hh]
-      simp [small,hh,hband,hkj]
-  have h3 : Fiber a b p q j.val (point x c 3) := by
-    apply small_point
-    · simp only [box_point]; omega
-    · omega
-    · exact hcc
-    · exact hrow
-  have h4 : Fiber a b p q j.val (point x c 4) := by
-    apply small_point
-    · simp only [box_point]; omega
-    · omega
-    · exact hcc
-    · simpa [small,hphase] using he
-  exact ((hdown.trans hy).trans (FacePath.reverse (step_z a b p q j.val x c 3 h3 h4))).trans
-    (third_to_hub a b p q j x c (by simp only [box_point]; omega) hcc hrow)
+theorem collar (p q : Equiv.Perm (Fin a)) (x y z : ℤ)
+    (hx : x=3*(a:ℤ)+2 ∨ x=(lengthX a b:ℤ)-1) :
+    color a b p q (point x y z)=rowColor a p y true := by
+  have hn : ¬x<3*(a:ℤ)+2 := by
+    rcases hx with rfl|rfl <;> simp [lengthX] <;> omega
+  simp [color,palette,point,hx,hn]
 
-theorem small_to_hub (p q : Equiv.Perm (Fin a)) (j : Fin a) (v : Lattice 3)
-    (hv : Fiber a b p q j.val v) (hz : 1≤v 2 ∧ v 2≤4)
-    (hc : v 0<4*(a:ℤ) ∨ v 1<2*(a:ℤ)) :
-    FacePath (Fiber a b p q j.val) v (hub a j) := by
-  have hvv : v=point (v 0) (v 1) (v 2) := by ext k; fin_cases k <;> rfl
-  have he : small a p q (v 0) (v 1) (v 2)=j.val := by
-    rw [←small_at a b p q _ _ _ hz hc,←hvv]; exact hv.2
-  have hB : Box a b (point (v 0) (v 1) (v 2)) := by rw [←hvv]; exact hv.1
-  rw [hvv]
-  rcases (show v 2=1 ∨ v 2=2 ∨ v 2=3 ∨ 4≤v 2 by omega) with h | h | h | h
-  · have hrow : rowBand a (v 1)=j := Fin.ext (by simpa [small,h] using he)
-    simpa only [h] using row_to_hub a b p q j (v 0) (v 1) (by simpa only [h] using hB) hc hrow
-  · have hcol : FourLayer.band a (v 0)=j := Fin.ext (by simpa [small,h] using he)
-    simpa only [h] using column_to_hub a b p q j (v 0) (v 1) (by simpa only [h] using hB) hc hcol
-  · simpa only [h] using third_to_hub a b p q j (v 0) (v 1) (by simpa only [h] using hB) hc (by simpa [h] using he)
-  · exact upper_to_hub a b p q j (v 0) (v 1) (v 2)
-      hB ⟨h,hz.2⟩ hc
-      (by simpa [small,show v 2≠1 by omega,show v 2≠2 by omega,show v 2≠3 by omega] using he)
+theorem lower_rail (p q : Equiv.Perm (Fin a)) (x y : ℤ)
+    (hx : 3*(a:ℤ)+3≤x ∧ x<(lengthX a b:ℤ)-1) :
+    color a b p q (point x y 0)=rail a b x 0 := by
+  simp [color,palette,point,show ¬x<3*(a:ℤ)+2 by omega,show x≠3*(a:ℤ)+2 by omega,
+    show x≠(lengthX a b:ℤ)-1 by omega]
+
+theorem upper_rail (p q : Equiv.Perm (Fin a)) (x y : ℤ)
+    (hx : 3*(a:ℤ)+3≤x ∧ x<(lengthX a b:ℤ)-1) :
+    color a b p q (point x y 1)=
+      if y=1 then rail a b x 1
+      else if y=0 ∨ y=2 then rail a b x ((x-3*a-3+y/2)%2)
+      else rowColor a p y true := by
+  simp [color,palette,point,show ¬x<3*(a:ℤ)+2 by omega,show x≠3*(a:ℤ)+2 by omega,
+    show x≠(lengthX a b:ℤ)-1 by omega,rowColor] <;> rfl
+
+private theorem fixed_witness (p q : Equiv.Perm (Fin a)) (i : Fin a) (r : Bool) (y : ℤ) :
+    let x : ℤ := if r then (a:ℤ)+2+i.val else 2+i.val
+    color a b p q (point x y 1)=i.val := by
+  have hi := i.isLt
+  cases r <;> simp only [Bool.false_eq_true,ite_false,ite_true]
+  · rw [upper_fixed a b p q _ _ (by omega),show 2+(i.val:ℤ)-2=i.val by omega]
+    simp [Nat.mod_eq_of_lt hi]
+  · rw [upper_fixed a b p q _ _ (by omega),show (a:ℤ)+2+i.val-2=(a+i.val:ℕ) by omega]
+    rw [Int.toNat_natCast]
+    simp [Nat.add_mod,Nat.mod_eq_of_lt hi]
+
+def planarRoot (i : ℕ) : Lattice 3 := point 0 (4+i) 0
+
+theorem lower_to_planarRoot (p q : Equiv.Perm (Fin a)) (x y : ℤ)
+    (hx : 0≤x ∧ x<3*(a:ℤ)+2) (hy : 0≤y ∧ y<(lengthY a:ℤ))
+    (i : Fin a) (hc : color a b p q (point x y 0)=i.val) :
+    FacePath (Fiber a b p q i.val) (point x y 0) (planarRoot i.val) := by
+  change FacePath (Fiber a b p q i.val) (point x y 0) (point 0 (4+(i.val:ℤ)) 0)
+  let r := decide ((a:ℤ)+2≤x)
+  let c : ℤ := if r then (a:ℤ)+2+i.val else 2+i.val
+  have hi := i.isLt
+  have hcol : 0≤c ∧ c<3*(a:ℤ)+2 := by dsimp [c]; split <;> omega
+  have hXl : (3*(a:ℤ)+2) < lengthX a b := by simp [lengthX]; omega
+  have hy' : 0≤4+(i.val:ℤ) ∧ 4+(i.val:ℤ)<lengthY a := by simp [lengthY]; omega
+  have hside (t : ℤ) (ht : min x c ≤ t) (hu : t ≤ max x c) :
+      decide ((a:ℤ)+2≤t) = r := by
+    by_cases h : (a:ℤ)+2≤x
+    · have hcr : (a:ℤ)+2≤c := by simp [c,r,h] <;> omega
+      simp [r,h,show (a:ℤ)+2≤t by omega]
+    · have hcr : c<(a:ℤ)+2 := by simp [c,r,h] <;> omega
+      simp [r,h,show ¬ (a:ℤ)+2≤t by omega]
+  have hl (t : ℤ) (ht : min x c≤t) (hu : t≤max x c) :
+      Fiber a b p q i.val (point t y 0) := by
+    apply fiber_point a b p q _ _ _ _ (by omega) hy (by omega)
+    rw [lower_palette a b p q _ _ (by omega),hside t ht hu]
+    rwa [lower_palette a b p q _ _ hx.2] at hc
+  have hf (t : ℤ) (ht : 0≤t ∧ t<(lengthY a:ℤ)) :
+      Fiber a b p q i.val (point c t 1) :=
+    fiber_point a b p q _ _ _ _ (by omega) ht (by omega) (fixed_witness a b p q i r t)
+  have hd : Fiber a b p q i.val (point c (4+(i.val:ℤ)) 0) := by
+    apply fiber_point a b p q _ _ _ _ (by omega) hy' (by omega)
+    rw [lower_palette a b p q _ _ hcol.2,row_first]
+  refine (axis_x a b p q _ _ _ _ _ hl).trans
+    ((step_z a b p q _ _ _ 0 (hl c (min_le_right ..) (le_max_right ..)) (hf y hy)).trans ?_)
+  refine (axis_y a b p q _ c y 1 (4+(i.val:ℤ)) (fun t ht hu => hf t (by omega))).trans ?_
+  refine (FacePath.reverse (step_z a b p q _ _ _ 0 hd (hf _ hy'))).trans ?_
+  apply axis_x a b p q
+  intro t ht hu
+  apply fiber_point a b p q _ _ _ _ (by omega) hy' (by omega)
+  rw [lower_palette a b p q _ _ (by omega),row_first]
 
 end
 end TranslationTiling.Rails

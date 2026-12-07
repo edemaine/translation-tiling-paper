@@ -3495,12 +3495,7 @@ classes of columns modulo $201$. A staircase connects the other
 columns, and a central rectangle provides the short local hops.
 Before the lattice lift, the shear $(x,y)\mapsto(x,y+3x)$
 brings the longest strips closer to horizontal and shortens their
-staircases. The six-layer rail alternates between two lanes so that
-each vertical slot takes one column. The dents and bumps work with
-$2\times2\times2$ blocks, giving shell volume
-$48(4a+b+2)(2a+2)$ for $a$ planar slots and $b$ vertical slots.
-See \leanfile{Rails/CompactStrips.lean} and
-\leanfile{Rails/Partition.lean}.
+staircases. See \leanfile{Rails/CompactStrips.lean}.
 We also choose the primes for the fixed arithmetic rows to reduce the
 cyclic order.
 
@@ -3518,9 +3513,17 @@ a long hop has horizontal displacement $5x$. The vertical hop bound is
 $3(4R+1)+401$. See \leanfile{Rails/RectangularStrips.lean} and
 \leanfile{FiniteCompiler/RectangularLift.lean}.
 
+The rail shell uses two layers of $2\times2\times2$ blocks. Two
+checkerboard rows in the upper layer connect the lower rail slots to
+their shifted upper ports, leaving room for contacts with the planar
+slots. For $a$ planar slots and $b$ vertical slots, the shell occupies
+at most $16(3a+b+6)(2a+5)$ cubes. The planar slot count includes each
+shared staircase endpoint once. See \leanfile{Rails/Partition.lean}
+and \leanfile{Rails/RectangularStrips.lean}.
+
 A one-tile alphabet needs zero digits in the same construction.
 It needs at most $2876$ tests, and its stacking prime is at most
-$82{,}920{,}961$, giving at most $2^{2004}$ unit cubes.
+$82{,}920{,}961$, giving at most $2^{2002}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3579,7 +3582,7 @@ $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{2004}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{2002}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

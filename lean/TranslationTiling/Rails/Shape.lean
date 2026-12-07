@@ -87,6 +87,7 @@ theorem dents_close_unique {i j : Fin 3}
   have hb := NeZero.pos B
   by_contra hij
   have hi := h i
+  have hj := h j
   fin_cases i <;> fin_cases j <;> simp_all [dent,gridMap,scales,widths,lengthX,lengthY,Kim.bumpAt] <;> omega
 
 theorem modified_dent (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) (i : Fin 3) :
@@ -169,8 +170,8 @@ def shapeFinset (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) : Finset (Lat
     exact ⟨r.val,r.property,he⟩
 
 theorem shape_card_le (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) :
-    (shapeFinset a B X p q).card≤48*(lengthX a B)*(lengthY a) := by
-  have hbox : (boxFinset (scales a B)).card=48*(lengthX a B)*(lengthY a) := by
+    (shapeFinset a B X p q).card≤16*(lengthX a B)*(lengthY a) := by
+  have hbox : (boxFinset (scales a B)).card=16*(lengthX a B)*(lengthY a) := by
     unfold boxFinset
     rw [Fintype.card_piFinset]
     simp only [Int.card_Ico,sub_zero,Int.toNat_natCast]

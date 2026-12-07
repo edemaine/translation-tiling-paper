@@ -31,37 +31,28 @@ set_option maxHeartbeats 2000000
   unfold rail
   fun_prop
 
-def smallCode (a : ℕ) (p q : List ℕ) (x y z : ℤ) : ℕ :=
-  if z=1 then (if y=2*(a:ℤ)+1 then 0 else y.toNat%a) else if z=2 then x.toNat%a
-  else if z=3 then if x<(a:ℤ) then y.toNat%a else p.getD (y.toNat%a) 0
-  else if y<(a:ℤ) then x.toNat%a else q.getD (x.toNat%a) 0
-
 def colorCode (a B : ℕ) (p q : List ℕ) (v : Lattice 3) : ℕ :=
-  if v 2=0 then if v 1=0 then 0 else rail a B (v 0) 0
-  else if v 2=5 then rail a B (v 0) 1
-  else if 4*(a:ℤ)≤v 0 ∧ 2*(a:ℤ)≤v 1 then rail a B (v 0) (laneShift a (v 0) (v 1) (v 2))
-  else smallCode a p q (v 0) (v 1) (v 2)
+  palette a B (fun i => p.getD (i%a) 0) (fun i => q.getD (i%a) 0) (v 0) (v 1) (v 2)
 
 @[fun_prop] theorem colorCode_primrec :
     Primrec (fun z : (ℕ×ℕ×List ℕ×List ℕ)×Lattice 3 => colorCode z.1.1 z.1.2.1 z.1.2.2.1 z.1.2.2.2 z.2) := by
-  unfold colorCode smallCode rail laneShift
+  unfold colorCode palette lengthX planar rail
   have hm : Primrec (fun x : ℤ => x%2) :=
     int_emod_nat_primrec.comp Primrec.id (Primrec.const 2)
+  have hd := intDiv_primrec 2 (by decide)
   fun_prop
 
 theorem colorCode_eq (a B : ℕ) [NeZero a] [NeZero B] (p q : List ℕ)
     (hp : TableValid a p) (hq : TableValid a q) (v : Lattice 3) :
-    colorCode a B p q v=color a B (tablePermutation a p hp) (tablePermutation a q hq) v := by
-  unfold colorCode color smallCode small rowBand
-  split_ifs <;> rfl
+    colorCode a B p q v=color a B (tablePermutation a p hp) (tablePermutation a q hq) v := rfl
 
 @[fun_prop] theorem scales_primrec : Primrec (fun z : ℕ×ℕ => scales z.1 z.2) := by
   apply piValue
   intro i
   fin_cases i
-  · change Primrec (fun z : ℕ×ℕ => 2*(4*z.1+z.2+2)); fun_prop
-  · change Primrec (fun z : ℕ×ℕ => 2*(2*z.1+2)); fun_prop
-  · exact Primrec.const 12
+  · change Primrec (fun z : ℕ×ℕ => 2*(3*z.1+z.2+6)); fun_prop
+  · change Primrec (fun z : ℕ×ℕ => 2*(2*z.1+5)); fun_prop
+  · exact Primrec.const 4
 
 @[fun_prop] theorem block_primrec : Primrec block := by
   apply piValue
@@ -78,7 +69,7 @@ def slotCode (X : Tile 3) (i : ℕ) : Lattice 3 :=
 theorem slotCode_plane (A i : ℕ) : slotCode (planeList A) i=slot A i := rfl
 
 def residueList (a B : ℕ) : Tile 3 :=
-  (Kim.cube (max (2*lengthX a B) (max (2*lengthY a) 12))).filter (fun r => decide (Rect (scales a B) r))
+  (Kim.cube (max (2*lengthX a B) (max (2*lengthY a) 4))).filter (fun r => decide (Rect (scales a B) r))
 
 @[fun_prop] theorem residueList_primrec : Primrec (fun z : ℕ×ℕ => residueList z.1 z.2) := by
   unfold residueList lengthX lengthY
@@ -134,7 +125,7 @@ theorem shapeList_mem (X : Tile 3) (B : ℕ) [NeZero X.length] [NeZero B] (p q :
 
 theorem shapeList_length_le (X : Tile 3) (B : ℕ) [NeZero X.length] [NeZero B] (p q : List ℕ)
     (hp : TableValid X.length p) (hq : TableValid X.length q) :
-    (shapeList X B p q).length≤48*(lengthX X.length B)*(lengthY X.length) := by
+    (shapeList X B p q).length≤16*(lengthX X.length B)*(lengthY X.length) := by
   have he : (shapeList X B p q).toFinset=shapeFinset X.length B (slotCode X) (tablePermutation X.length p hp) (tablePermutation X.length q hq) := by
     ext v; simp only [List.mem_toFinset,shapeList_mem X B p q hp hq,mem_shapeFinset]
   have hn : (shapeList X B p q).Nodup := List.nodup_dedup _

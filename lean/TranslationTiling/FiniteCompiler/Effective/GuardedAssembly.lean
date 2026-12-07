@@ -204,8 +204,8 @@ theorem guardedAssemblyBySlope_precise {N P X R J : ℕ} {H : List ℕ} {Fs : Li
     have hr := (RectangularLattice.integerTile_card S hpos).trans
       (Nat.mul_le_mul_left _ ((show (cyclicTileSet S.1 S.2).card ≤ J*c.1 by
         rw [shearData_card data]; exact hm).trans (Nat.mul_le_mul_left _ hbound)))
-    have hh := Rails.SlotAssembly.length_le_twoLane slots (Rails.RectangularStrips.valid _) (RectangularLattice.integerTile S)
-      height _ (Rails.RectangularStrips.length_le (fun s => H.getD s 0))
+    have hh := Rails.SlotAssembly.length_le_twoLayer slots (Rails.RectangularStrips.valid _) (RectangularLattice.integerTile S)
+      height _ (Rails.RectangularStrips.length_le_tight (fun s => H.getD s 0))
     exact hh.trans (Nat.mul_le_mul_right _ hr)
 
 theorem guardedAssemblyBySlope_facts {N P X R J : ℕ} {H : List ℕ} {Fs : List CyclicTile}

@@ -69,9 +69,9 @@ theorem shearVolumeCap_mono {R J L L' : ℕ} {H : ℕ → ℕ} (h : L ≤ L') :
   Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h))
 
 def rectangularVolumeCap (H : ℕ → ℕ) (R J L : ℕ) : ℕ :=
-  let a := Rails.RectangularStrips.countCap H
+  let a := Rails.RectangularStrips.tightCountCap H
   let B := 3*(4*R+1)+401
-  45*(J*L)*(48*(4*a+B+3)*(2*a+2))
+  45*(J*L)*(16*(3*a+B+7)*(2*a+5))
 
 theorem rectangularVolumeCap_mono {H : ℕ → ℕ} {R J L L' : ℕ} (h : L ≤ L') :
     rectangularVolumeCap H R J L ≤ rectangularVolumeCap H R J L' :=
@@ -79,13 +79,18 @@ theorem rectangularVolumeCap_mono {H : ℕ → ℕ} {R J L L' : ℕ} (h : L ≤ 
 
 theorem rectangularVolumeCap_le (H : ℕ → ℕ) (R J L : ℕ) :
     rectangularVolumeCap H R J L ≤ shearVolumeCap H R J L := by
-  have ha := Rails.RectangularStrips.countCap_le H
+  have ha := (Rails.RectangularStrips.tightCountCap_le H).trans (Rails.RectangularStrips.countCap_le H)
+  have hp : 0 < Rails.RectangularStrips.tightCountCap H := by
+    unfold Rails.RectangularStrips.tightCountCap
+    omega
   have hb : 3*(4*R+1)+401 ≤ railHeight (4*R+1) := by
     unfold railHeight
     omega
   have hm : 45 ≤ Size.mssPieceCap := by decide
   unfold rectangularVolumeCap shearVolumeCap
   dsimp only
+  apply (Nat.mul_le_mul_left _
+    (Rails.SlotAssembly.twoLayerCap_le _ _ hp)).trans
   gcongr
 
 def reservedSlotVolumeCap (M : ℕ) (H : ℕ → ℕ) (R J L : ℕ) : ℕ :=

@@ -197,22 +197,23 @@ def countCap (H : ℕ → ℕ) : ℕ :=
   1+31*13+((List.range 17).map fun s =>
     (2*H s+1)*(if s=0 then 211 else 1)+2*H s*(7+3*((3:ℤ)-s).natAbs)).sum
 
+private theorem patch_length (s : ℕ) (j : ℤ) : (patch s j).length = (if s=0 then 211 else 1) := by
+  unfold patch
+  rw [rect_length]
+  have he : (5*j+1-5*j).toNat = 1 := by omega
+  rw [he,one_mul]
+  by_cases hz : s=0
+  · rw [if_pos hz]
+    have hh : halfWidth s = 105 := by simp [halfWidth,hz]
+    rw [hh]
+    have he' : (advance s*j+105+1-(advance s*j-105)).toNat = 211 := by omega
+    rw [he']
+  · rw [if_neg hz]
+    have hh : halfWidth s = 0 := by simp [halfWidth,hz]
+    rw [hh]
+    simp
+
 theorem length_le (H : ℕ → ℕ) : (slots H).length ≤ countCap H := by
-  have hp (s : ℕ) (j : ℤ) : (patch s j).length = (if s=0 then 211 else 1) := by
-    unfold patch
-    rw [rect_length]
-    have he : (5*j+1-5*j).toNat = 1 := by omega
-    rw [he,one_mul]
-    by_cases hz : s=0
-    · rw [if_pos hz]
-      have hh : halfWidth s = 105 := by simp [halfWidth,hz]
-      rw [hh]
-      have he' : (advance s*j+105+1-(advance s*j-105)).toNat = 211 := by omega
-      rw [he']
-    · rw [if_neg hz]
-      have hh : halfWidth s = 0 := by simp [halfWidth,hz]
-      rw [hh]
-      simp
   have ht (s : ℕ) (j : ℤ) : (step s j).length = 7+3*((3:ℤ)-s).natAbs := by
     unfold step
     rw [List.length_append,rect_length,rect_length]
@@ -229,7 +230,7 @@ theorem length_le (H : ℕ → ℕ) : (slots H).length ≤ countCap H := by
   have hraw : (raw H).length+1 = countCap H := by
     unfold raw countCap
     rw [List.length_append,rect_length,List.length_flatMap]
-    simp only [List.length_append,List.length_flatMap,hp,ht,List.map_const',List.sum_replicate,
+    simp only [List.length_append,List.length_flatMap,patch_length,ht,List.map_const',List.sum_replicate,
       List.length_range, Nat.nsmul_eq_mul, Nat.mul_assoc, Int.reduceAdd, Int.reduceSub,
       Int.reduceNeg, Int.reduceToNat]
     omega
@@ -239,6 +240,149 @@ theorem length_le (H : ℕ → ℕ) : (slots H).length ≤ countCap H := by
   apply (List.length_filter_le ..).trans
   rw [← List.card_toFinset]
   exact List.toFinset_card_le _
+
+/-- Count the starting site once and omit the repeated bend at each step. -/
+private def stepTail (s : ℕ) (j : ℤ) : Tile 3 :=
+  rect (5*j+1) (5*(j+1)) (advance s*j) (advance s*j) ++
+    (rect (5*(j+1)) (5*(j+1)) (min (advance s*j) (advance s*(j+1)))
+      (max (advance s*j) (advance s*(j+1)))).erase
+        (point (5*(j+1)) (advance s*j) 0)
+
+private theorem mem_stepTail_or_site {s : ℕ} {j : ℤ} {v : Lattice 3} (hv : v∈step s j) :
+    v∈stepTail s j ∨ v=site s j := by
+  unfold step at hv
+  by_cases hs : v=site s j
+  · exact Or.inr hs
+  left
+  unfold stepTail
+  rcases List.mem_append.mp hv with hh|hh
+  · apply List.mem_append_left
+    have hp := mem_rect.mp hh
+    refine mem_rect.mpr ⟨⟨?_,hp.1.2⟩,hp.2⟩
+    by_contra hn
+    apply hs
+    exact MSS.Rectangular.eq_coords (by simp [site]; omega)
+      (by simp [site]; omega) (by simp [site]; omega)
+  · by_cases he : v=point (5*(j+1)) (advance s*j) 0
+    · apply List.mem_append_left
+      rw [he]
+      apply mem_rect.mpr
+      simp only [point_x,point_y,point_z]
+      exact ⟨⟨by omega, le_rfl⟩,⟨le_rfl,le_rfl⟩,trivial⟩
+    · exact List.mem_append_right _ ((List.mem_erase_of_ne he).mpr hh)
+
+private theorem end_mem_stepTail (s : ℕ) (j : ℤ) : site s (j+1) ∈ stepTail s j := by
+  unfold stepTail
+  by_cases h : advance s*(j+1)=advance s*j
+  · apply List.mem_append_left
+    apply mem_rect.mpr
+    simp only [site,point_x,point_y,point_z]
+    rw [h]
+    exact ⟨⟨by omega,le_rfl⟩,⟨le_rfl,le_rfl⟩,trivial⟩
+  · apply List.mem_append_right
+    have he : site s (j+1) ≠ point (5*(j+1)) (advance s*j) 0 := by
+      intro he
+      apply h
+      exact congrArg (fun u : Lattice 3 => u 1) he
+    apply (List.mem_erase_of_ne he).mpr
+    apply mem_rect.mpr
+    simp [site]
+
+private theorem stepTail_length (s : ℕ) (j : ℤ) :
+    (stepTail s j).length=5+3*((3:ℤ)-s).natAbs := by
+  unfold stepTail
+  rw [List.length_append,List.length_erase_of_mem (mem_rect.mpr (by simp)),
+    rect_length,rect_length]
+  have hd : advance s*(j+1)-advance s*j=advance s := by ring
+  have ha : (advance s).natAbs=3*((3:ℤ)-s).natAbs := Int.natAbs_mul ..
+  have he : (max (advance s*j) (advance s*(j+1))+1-
+      min (advance s*j) (advance s*(j+1))).toNat=(advance s).natAbs+1 := by omega
+  rw [he,ha]
+  have hx : (5*(j+1)+1-(5*j+1)).toNat=5 := by omega
+  have hy : (advance s*j+1-advance s*j).toNat=1 := by omega
+  have hz : (5*(j+1)+1-5*(j+1)).toNat=1 := by omega
+  rw [hx,hy,hz,one_mul,mul_one]
+  omega
+
+private def countedStripe (s h : ℕ) : Tile 3 :=
+  site s (-(h:ℤ)) ::
+    ((List.range (2*h+1)).flatMap fun i : ℕ => (patch s ((i:ℤ)-h)).erase (site s ((i:ℤ)-h))) ++
+    ((List.range (2*h)).flatMap fun i : ℕ => stepTail s ((i:ℤ)-h))
+
+private theorem site_mem_countedStripe {s h i : ℕ} (hi : i≤2*h) :
+    site s ((i:ℤ)-h) ∈ countedStripe s h := by
+  cases i with
+  | zero => simp [countedStripe]
+  | succ i =>
+    have hmem := end_mem_stepTail s ((i:ℤ)-h)
+    rw [show (i:ℤ)-h+1=((i+1:ℕ):ℤ)-h by omega] at hmem
+    exact List.mem_cons_of_mem _ (List.mem_append_right _
+      (List.mem_flatMap.mpr ⟨i,List.mem_range.mpr (by omega),hmem⟩))
+
+private theorem patch_mem_countedStripe {s h i : ℕ} {v : Lattice 3} (hi : i≤2*h)
+    (hv : v∈patch s ((i:ℤ)-h)) : v∈countedStripe s h := by
+  by_cases he : v=site s ((i:ℤ)-h)
+  · rw [he]
+    exact site_mem_countedStripe hi
+  · exact List.mem_cons_of_mem _ (List.mem_append_left _
+      (List.mem_flatMap.mpr ⟨i,List.mem_range.mpr (by omega),(List.mem_erase_of_ne he).mpr hv⟩))
+
+private theorem step_mem_countedStripe {s h i : ℕ} {v : Lattice 3} (hi : i<2*h)
+    (hv : v∈step s ((i:ℤ)-h)) : v∈countedStripe s h := by
+  rcases mem_stepTail_or_site hv with hv|rfl
+  · exact List.mem_cons_of_mem _ (List.mem_append_right _
+      (List.mem_flatMap.mpr ⟨i,List.mem_range.mpr hi,hv⟩))
+  · exact site_mem_countedStripe hi.le
+
+def tightCountCap (H : ℕ → ℕ) : ℕ :=
+  1+31*13+((List.range 17).map fun s =>
+    1+(2*H s+1)*(if s=0 then 210 else 0)+2*H s*(5+3*((3:ℤ)-s).natAbs)).sum
+
+theorem length_le_tight (H : ℕ → ℕ) : (slots H).length ≤ tightCountCap H := by
+  let L := rect (-15) 15 (-6) 6 ++ (List.range 17).flatMap fun s => countedStripe s (H s)
+  have hsub : (raw H).toFinset ⊆ L.toFinset := by
+    intro v hv
+    simp only [List.mem_toFinset,raw,L,List.mem_append,List.mem_flatMap] at hv ⊢
+    rcases hv with hv|⟨s,hs,⟨i,hi,hp⟩|⟨i,hi,ht⟩⟩
+    · exact Or.inl hv
+    · exact Or.inr ⟨s,hs,patch_mem_countedStripe (Nat.le_of_lt_succ (List.mem_range.mp hi)) hp⟩
+    · exact Or.inr ⟨s,hs,step_mem_countedStripe (List.mem_range.mp hi) ht⟩
+  have hp (s : ℕ) (j : ℤ) :
+      ((patch s j).erase (site s j)).length = if s=0 then 210 else 0 := by
+    rw [List.length_erase_of_mem (site_in_patch s j),patch_length]
+    split <;> rfl
+  have hs (s h : ℕ) : (countedStripe s h).length =
+      1+(2*h+1)*(if s=0 then 210 else 0)+2*h*(5+3*((3:ℤ)-s).natAbs) := by
+    simp only [countedStripe,List.length_cons,List.length_append,List.length_flatMap,hp,
+      stepTail_length,List.map_const',List.sum_replicate,List.length_range,Nat.nsmul_eq_mul]
+    omega
+  have hL : L.length+1=tightCountCap H := by
+    unfold L tightCountCap
+    rw [List.length_append,rect_length,List.length_flatMap]
+    simp only [hs,Int.reduceAdd,Int.reduceSub,Int.reduceNeg,Int.reduceToNat]
+    omega
+  rw [← hL,slots,List.length_cons]
+  apply Nat.add_le_add_right
+  apply (List.length_filter_le ..).trans
+  rw [← List.card_toFinset]
+  exact (Finset.card_le_card hsub).trans (List.toFinset_card_le _)
+
+theorem tightCountCap_le (H : ℕ → ℕ) : tightCountCap H ≤ countCap H := by
+  unfold tightCountCap countCap
+  apply Nat.add_le_add_left
+  generalize List.range 17 = indices
+  induction indices with
+  | nil => rfl
+  | cons s rest ih =>
+    simp only [List.map_cons,List.sum_cons]
+    apply Nat.add_le_add _ ih
+    by_cases he : s=0
+    · subst s
+      norm_num
+      omega
+    · have h := Nat.mul_le_mul_left (2*H s) (show 5+3*((3:ℤ)-s).natAbs≤7+3*((3:ℤ)-s).natAbs by omega)
+      simp only [he,ite_false,Nat.mul_zero,Nat.mul_one]
+      omega
 
 theorem countCap_le (H : ℕ → ℕ) : countCap H ≤ Strips.shearCountCap 35 H := by
   let new (s : ℕ) := (2*H s+1)*(if s=0 then 211 else 1)+2*H s*(7+3*((3:ℤ)-s).natAbs)

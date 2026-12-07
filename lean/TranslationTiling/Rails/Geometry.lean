@@ -12,26 +12,22 @@ variable (a B : ℕ) [NeZero a] [NeZero B]
 def Used (i : ℕ) : Prop := i<a ∨ ∃ k, 0<k ∧ k<B ∧ i=a+k
 
 def root (B i : ℕ) : Lattice 3 :=
-  if i<a then point i i 2 else point (4*a+(i-a)) (2*a) 0
+  if i<a then planarRoot i else point (3*(a:ℤ)+3+((i-a:ℕ):ℤ)) 3 0
 
 theorem root_mem (p q : Equiv.Perm (Fin a)) (i : ℕ) (hi : Used a B i) :
     Fiber a B p q i (root a B i) := by
-  have ha := NeZero.pos a
-  have hb := NeZero.pos B
   rcases hi with hi | ⟨k,hk,hkb,rfl⟩
-  · simp only [root,if_pos hi]
-    change Fiber a B p q (⟨i,hi⟩ : Fin a).val (point i i 2)
-    apply small_point a B p q ⟨i,hi⟩
-    · simp [box_point,lengthX,lengthY]; omega
-    · omega
-    · left; omega
-    · simpa [small] using congrArg Fin.val (FourLayer.band_val a ⟨i,hi⟩)
+  · simp only [root,if_pos hi,planarRoot]
+    apply fiber_point a B p q _ _ _ _ (by simp [lengthX]; omega) (by simp [lengthY]; omega) (by omega)
+    rw [lower_palette a B p q _ _ (by omega)]
+    exact row_first a p ⟨i,hi⟩ _
   · have hna : ¬a+k<a := by omega
     simp only [root,if_neg hna,Nat.add_sub_cancel_left]
-    refine ⟨by simp [box_point,lengthX,lengthY]; omega,?_⟩
-    have h : rail a B (4*(a:ℤ)+k) 0=a+k :=
-      (rail_large a B k hk hkb _ 0).mpr (by omega)
-    simpa [color,point,show (2*(a:ℤ))≠0 by omega] using h
+    have hx : 3*(a:ℤ)+3≤3*a+3+(k:ℤ) ∧ 3*(a:ℤ)+3+k<(lengthX a B:ℤ)-1 := by
+      simp [lengthX]; omega
+    apply fiber_point a B p q _ _ _ _ (by omega) (by simp [lengthY]; omega) (by omega)
+    rw [lower_rail a B p q _ _ hx]
+    simpa [railLabel,show k≠0 by omega] using rail_eq a B ⟨k,hkb⟩ _ 0 (by simp)
 
 def At (X : ℕ → Lattice 3) (p q : Equiv.Perm (Fin a)) (i : ℕ) (v : Lattice 3) : Prop :=
   (∃ r, MicroFiber a B p q i r ∧ v=gridMap (scales a B) (X i)+r) ∨
@@ -88,7 +84,7 @@ theorem first_micro (p q : Equiv.Perm (Fin a)) (c : Lattice 3) (hc : c∈Kim.cub
     have hi := (Kim.mem_cube_iff 2 _).mp hc i
     change c i/2=0
     omega
-  exact ⟨hr,by simp [hb,color],small_not_dent a B c hc⟩
+  exact ⟨hr,by rw [hb,origin_color],small_not_dent a B c hc⟩
 
 theorem at_path_core (X : ℕ → Lattice 3) (hX : X 0=0) (p q : Equiv.Perm (Fin a))
     {i : ℕ} {v : Lattice 3} (hi : Used a B i) (hv : At a B X p q i v) :

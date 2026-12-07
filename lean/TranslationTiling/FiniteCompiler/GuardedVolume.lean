@@ -27,7 +27,11 @@ private theorem shell_by_plane (A B : ℕ) :
   apply (Rails.shapeList_length_le _ _ _ _ hm.1 hm.2.1).trans
   unfold Rails.lengthX Rails.lengthY
   have hn : 0 < (2*A+1)^2 := by positivity
-  exact Nat.mul_le_mul (Nat.mul_le_mul (by decide) (by omega)) (by omega)
+  calc
+    _ = (3*(Rails.planeList A).length+(B+1)+6)*(16*(2*(Rails.planeList A).length+5)) := by ring
+    _ ≤ (4*(2*A+1)^2+7*(B+2)+1)*(216*(4*(2*A+1)^2+1)) :=
+      Nat.mul_le_mul (by omega) (by omega)
+    _ = _ := by ring
 
 theorem connected_length (U : Tile 3) (H Q : ℕ) :
     (Rails.connectedTile U H (max (H^2) Q)).length≤Size.cubeCount U*railCap H Q := by

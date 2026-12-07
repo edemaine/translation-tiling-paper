@@ -224,11 +224,11 @@ theorem nonempty (E : Tile 3) (B : ℕ) (hne : E≠[]) : assemble E X B≠[] := 
   rw [he] at hv
   exact List.not_mem_nil hv
 
-theorem length_le_twoLane (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
-    (assemble E X B).length≤E.dedup.length*(48*(4*a+B+3)*(2*a+2)) := by
+theorem length_le_twoLayer (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
+    (assemble E X B).length≤E.dedup.length*(16*(3*a+B+7)*(2*a+5)) := by
   have hm := matching_spec X (required X hX)
   have hs := shapeList_length_le X (B+1) (matching X).1 (matching X).2 hm.1 hm.2.1
-  have ht : (shell X B).length≤48*(4*a+B+3)*(2*a+2) := by
+  have ht : (shell X B).length≤16*(3*a+B+7)*(2*a+5) := by
     apply hs.trans
     unfold lengthX lengthY
     exact Nat.mul_le_mul (Nat.mul_le_mul_left _ (by omega)) (by omega)
@@ -238,9 +238,21 @@ theorem length_le_twoLane (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
   simp [List.length_flatMap,Function.comp_def,List.map_const,List.sum_replicate]
   exact Nat.mul_le_mul_left _ ht
 
+omit [NeZero X.length] hX in
+theorem twoLayerCap_le (a B : ℕ) (hpos : 0<a) :
+    16*(3*a+B+7)*(2*a+5) ≤ 48*(4*a+B+3)*(2*a+2) := by
+  have hx : 2*(3*a+B+7) ≤ 3*(4*a+B+3) := by omega
+  have hy : 2*a+5 ≤ 2*(2*a+2) := by omega
+  calc
+    _ ≤ 16*(3*a+B+7)*(2*(2*a+2)) := Nat.mul_le_mul_left _ hy
+    _ = 16*(2*(3*a+B+7))*(2*a+2) := by ring
+    _ ≤ 16*(3*(4*a+B+3))*(2*a+2) := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hx)
+    _ = _ := by ring
+
 theorem length_le_compact (E : Tile 3) (B a : ℕ) (ha : X.length≤a) :
     (assemble E X B).length≤E.dedup.length*(162*(4*a+2*(B+2)+1)*(2*a+1)) := by
-  apply (length_le_twoLane X hX E B a ha).trans
+  apply (length_le_twoLayer X hX E B a ha).trans
+  apply (Nat.mul_le_mul_left _ (twoLayerCap_le a B ((NeZero.pos X.length).trans_le ha))).trans
   have hx : 4*a+B+3 ≤ 4*a+2*(B+2)+1 := by omega
   have hy : 48*(2*a+2) ≤ 162*(2*a+1) := by omega
   apply Nat.mul_le_mul_left
