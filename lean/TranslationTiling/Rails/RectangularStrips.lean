@@ -38,15 +38,15 @@ private theorem rect_length (a b c d : ℤ) :
     (rect a b c d).length = (b+1-a).toNat * (d+1-c).toNat := by
   simp [rect,interval,List.length_flatMap,Function.comp_def,List.sum_replicate]
 
-def advance (s : ℕ) : ℤ := 4*(3-(s:ℤ))
-def halfWidth (s : ℕ) : ℤ := if s=0 then 140 else 0
+def advance (s : ℕ) : ℤ := 3*(3-(s:ℤ))
+def halfWidth (s : ℕ) : ℤ := if s=0 then 105 else 0
 
 def patch (s : ℕ) (j : ℤ) : Tile 3 :=
-  rect (24*j-1) (24*j+1) (advance s*j-halfWidth s) (advance s*j+halfWidth s)
+  rect (5*j) (5*j) (advance s*j-halfWidth s) (advance s*j+halfWidth s)
 
 def step (s : ℕ) (j : ℤ) : Tile 3 :=
-  rect (24*j) (24*(j+1)) (advance s*j) (advance s*j) ++
-  rect (24*(j+1)) (24*(j+1)) (min (advance s*j) (advance s*(j+1)))
+  rect (5*j) (5*(j+1)) (advance s*j) (advance s*j) ++
+  rect (5*(j+1)) (5*(j+1)) (min (advance s*j) (advance s*(j+1)))
     (max (advance s*j) (advance s*(j+1)))
 
 def raw (H : ℕ → ℕ) : Tile 3 :=
@@ -96,18 +96,15 @@ private theorem step_mem {H : ℕ → ℕ} {s : ℕ} (hs : s<17) {i : ℕ}
     ⟨s,List.mem_range.mpr hs,List.mem_append_right _ (List.mem_flatMap.mpr
       ⟨i,List.mem_range.mpr hi,hv⟩)⟩))
 
-theorem long_mem (H : ℕ → ℕ) {s : ℕ} (hs : s<17) {j c d : ℤ} (hj : j.natAbs ≤ H s)
-    (hc : c.natAbs ≤ 1) (hd : d.natAbs ≤ if s=0 then 140 else 0) :
-    point (24*j+c) (advance s*j+d) 0 ∈ slots H := by
+theorem long_mem (H : ℕ → ℕ) {s : ℕ} (hs : s<17) {j d : ℤ} (hj : j.natAbs ≤ H s)
+    (hd : d.natAbs ≤ if s=0 then 105 else 0) :
+    point (5*j) (advance s*j+d) 0 ∈ slots H := by
   apply patch_mem hs hj
   apply mem_rect.mpr
   simp only [point_x,point_y,point_z]
-  have hh : halfWidth s = ((if s=0 then 140 else 0 : ℕ):ℤ) := by unfold halfWidth; split <;> simp_all
-  have hx : -1 ≤ c ∧ c ≤ 1 := by omega
+  have hh : halfWidth s = ((if s=0 then 105 else 0 : ℕ):ℤ) := by unfold halfWidth; split <;> simp_all
   have hy : -halfWidth s ≤ d ∧ d ≤ halfWidth s := by rw [hh]; omega
-  refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,trivial⟩
-  · exact Int.add_le_add_left hx.1 _
-  · exact Int.add_le_add_left hx.2 _
+  refine ⟨⟨le_rfl,le_rfl⟩,⟨?_,?_⟩,trivial⟩
   · simpa only [sub_eq_add_neg] using Int.add_le_add_left hy.1 (advance s*j)
   · exact Int.add_le_add_left hy.2 _
 
@@ -125,7 +122,7 @@ private theorem rect_path {a b c d : ℤ} {x y : Lattice 3}
       exact ⟨h 0,h 1,by simp at hz; omega⟩
   exact FacePath.box3 _ _ _ _ _ (ha.mp hx) (ha.mp hy) (fun _ => ha.mpr)
 
-private def site (s : ℕ) (j : ℤ) := point (24*j) (advance s*j) 0
+private def site (s : ℕ) (j : ℤ) := point (5*j) (advance s*j) 0
 
 private theorem site_in_patch (s : ℕ) (j : ℤ) : site s j ∈ patch s j := by
   apply mem_rect.mpr
@@ -141,9 +138,9 @@ private theorem step_paths {H : ℕ → ℕ} {s i : ℕ} (hs : s<17) (hi : i<2*H
       ∀ v ∈ step s j, FacePath (fun v => v ∈ slots H) v (site s j) := by
   dsimp only
   let j : ℤ := (i:ℤ)-H s
-  let bend := point (24*(j+1)) (advance s*j) 0
-  let X := rect (24*j) (24*(j+1)) (advance s*j) (advance s*j)
-  let Y := rect (24*(j+1)) (24*(j+1)) (min (advance s*j) (advance s*(j+1)))
+  let bend := point (5*(j+1)) (advance s*j) 0
+  let X := rect (5*j) (5*(j+1)) (advance s*j) (advance s*j)
+  let Y := rect (5*(j+1)) (5*(j+1)) (min (advance s*j) (advance s*(j+1)))
     (max (advance s*j) (advance s*(j+1)))
   have hsite : site s j ∈ X := mem_rect.mpr (by simp [site])
   have hb₁ : bend ∈ X := mem_rect.mpr (by simp [bend])
@@ -198,33 +195,33 @@ theorem path (H : ℕ → ℕ) (v : Lattice 3) (hv : v ∈ slots H) :
 
 def countCap (H : ℕ → ℕ) : ℕ :=
   1+31*13+((List.range 17).map fun s =>
-    (2*H s+1)*3*(if s=0 then 281 else 1)+2*H s*(26+4*((3:ℤ)-s).natAbs)).sum
+    (2*H s+1)*(if s=0 then 211 else 1)+2*H s*(7+3*((3:ℤ)-s).natAbs)).sum
 
 theorem length_le (H : ℕ → ℕ) : (slots H).length ≤ countCap H := by
-  have hp (s : ℕ) (j : ℤ) : (patch s j).length = 3*(if s=0 then 281 else 1) := by
+  have hp (s : ℕ) (j : ℤ) : (patch s j).length = (if s=0 then 211 else 1) := by
     unfold patch
     rw [rect_length]
-    have he : ((24*j+1)+1-(24*j-1)).toNat = 3 := by omega
-    rw [he]
+    have he : (5*j+1-5*j).toNat = 1 := by omega
+    rw [he,one_mul]
     by_cases hz : s=0
     · rw [if_pos hz]
-      have hh : halfWidth s = 140 := by simp [halfWidth,hz]
+      have hh : halfWidth s = 105 := by simp [halfWidth,hz]
       rw [hh]
-      have he' : (advance s*j+140+1-(advance s*j-140)).toNat = 281 := by omega
+      have he' : (advance s*j+105+1-(advance s*j-105)).toNat = 211 := by omega
       rw [he']
     · rw [if_neg hz]
       have hh : halfWidth s = 0 := by simp [halfWidth,hz]
       rw [hh]
       simp
-  have ht (s : ℕ) (j : ℤ) : (step s j).length = 26+4*((3:ℤ)-s).natAbs := by
+  have ht (s : ℕ) (j : ℤ) : (step s j).length = 7+3*((3:ℤ)-s).natAbs := by
     unfold step
     rw [List.length_append,rect_length,rect_length]
-    have h₁ : (24*(j+1)+1-24*j).toNat = 25 := by omega
+    have h₁ : (5*(j+1)+1-5*j).toNat = 6 := by omega
     have h₂ : (advance s*j+1-advance s*j).toNat = 1 := by omega
-    have h₃ : (24*(j+1)+1-24*(j+1)).toNat = 1 := by omega
+    have h₃ : (5*(j+1)+1-5*(j+1)).toNat = 1 := by omega
     rw [h₁,h₂,h₃]
     have hd : advance s*(j+1)-advance s*j = advance s := by ring
-    have ha : (advance s).natAbs = 4*((3:ℤ)-s).natAbs := Int.natAbs_mul .. 
+    have ha : (advance s).natAbs = 3*((3:ℤ)-s).natAbs := Int.natAbs_mul ..
     have he : (max (advance s*j) (advance s*(j+1))+1-
         min (advance s*j) (advance s*(j+1))).toNat = (advance s).natAbs+1 := by omega
     rw [he,ha]
@@ -244,23 +241,23 @@ theorem length_le (H : ℕ → ℕ) : (slots H).length ≤ countCap H := by
   exact List.toFinset_card_le _
 
 theorem countCap_le (H : ℕ → ℕ) : countCap H ≤ Strips.shearCountCap 35 H := by
-  let new (s : ℕ) := (2*H s+1)*3*(if s=0 then 281 else 1)+2*H s*(26+4*((3:ℤ)-s).natAbs)
+  let new (s : ℕ) := (2*H s+1)*(if s=0 then 211 else 1)+2*H s*(7+3*((3:ℤ)-s).natAbs)
   let old (s : ℕ) :=
     (402*H s+931)*((Strips.shearSlope s).natAbs+1)+
       7*((402*H s+1131)/201)*(2*Strips.shearWidth 35 s+1)
   have hone (s : ℕ) : new s ≤ old s := by
-    have hwidth : (if s=0 then 281 else 1) ≤ 2*Strips.shearWidth 35 s+1 := by
+    have hwidth : (if s=0 then 211 else 1) ≤ 2*Strips.shearWidth 35 s+1 := by
       by_cases h : s=0
       · subst s; decide
       · simp [h]
-    have hcols : (2*H s+1)*3 ≤ 7*((402*H s+1131)/201) := by omega
+    have hcols : (2*H s+1) ≤ 7*((402*H s+1131)/201) := by omega
     have hpatch := Nat.mul_le_mul hcols hwidth
     have he : ((3:ℤ)-s).natAbs = (Strips.shearSlope s).natAbs := by
       rw [Strips.shearSlope,← neg_sub,Int.natAbs_neg]
-    have hstep : 2*H s*(26+4*((3:ℤ)-s).natAbs) ≤
+    have hstep : 2*H s*(7+3*((3:ℤ)-s).natAbs) ≤
         (402*H s+931)*((Strips.shearSlope s).natAbs+1) := by
       rw [he]
-      have hh : 26+4*(Strips.shearSlope s).natAbs ≤ 201*((Strips.shearSlope s).natAbs+1) := by omega
+      have hh : 7+3*(Strips.shearSlope s).natAbs ≤ 201*((Strips.shearSlope s).natAbs+1) := by omega
       calc
         _ ≤ (2*H s)*(201*((Strips.shearSlope s).natAbs+1)) := Nat.mul_le_mul_left _ hh
         _ = (402*H s)*((Strips.shearSlope s).natAbs+1) := by ring

@@ -9,7 +9,7 @@ open FiniteCompiler.Packed FiniteCompiler.Effective Compiler.Effective
 noncomputable section
 
 def axisPublicBound (n : ℕ) : ℝ :=
-  if n ≤ 1 then 2^2009 else
+  if n ≤ 1 then 2^2004 else
     (n + 2) ^ (4.986901 * (Real.logb 2 (Real.logb 2 (n + 2)) +
       Real.logb 2 (Real.logb 2 (Real.logb 2 (n + 2)))) + 168) * (2 : ℝ) ^ 1852
 

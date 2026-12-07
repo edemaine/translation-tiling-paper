@@ -20,7 +20,7 @@ theorem mem_assembled {Q U p} : p ∈ assembled Q U ↔
   simp only [assembled,Finset.mem_biUnion,Finset.mem_image,eq_comm]
 
 private theorem kernel_dilation (Q : ℕ) :
-    dilation (CyclicQuotient.kernelStep Q) = MSS.Rectangular.point 0 0 (4*Q) := by
+    dilation (CyclicQuotient.kernelStep Q) = MSS.Rectangular.point 0 0 (3*Q) := by
   apply eq_coords <;> simp [CyclicQuotient.kernelStep]
 
 private def quotientColor (Q : ℕ) (u : Lattice 3) : Bool :=

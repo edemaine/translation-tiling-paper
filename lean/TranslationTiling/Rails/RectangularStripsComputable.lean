@@ -34,7 +34,7 @@ private theorem rect_primrec :
   · exact Primrec.const 0
 
 private theorem patch_primrec : Primrec (fun z : ℕ × ℤ => patch z.1 z.2) := by
-  have h : Primrec (fun z : ℕ × ℤ => (24*z.2-1,24*z.2+1,
+  have h : Primrec (fun z : ℕ × ℤ => (5*z.2,5*z.2,
       advance z.1*z.2-halfWidth z.1,advance z.1*z.2+halfWidth z.1)) := by
     unfold advance halfWidth
     fun_prop
@@ -42,11 +42,11 @@ private theorem patch_primrec : Primrec (fun z : ℕ × ℤ => patch z.1 z.2) :=
 
 private theorem step_primrec : Primrec (fun z : ℕ × ℤ => step z.1 z.2) := by
   have h₁ : Primrec (fun z : ℕ × ℤ =>
-      (24*z.2,24*(z.2+1),advance z.1*z.2,advance z.1*z.2)) := by
+      (5*z.2,5*(z.2+1),advance z.1*z.2,advance z.1*z.2)) := by
     unfold advance
     fun_prop
   have h₂ : Primrec (fun z : ℕ × ℤ =>
-      (24*(z.2+1),24*(z.2+1),min (advance z.1*z.2) (advance z.1*(z.2+1)),
+      (5*(z.2+1),5*(z.2+1),min (advance z.1*z.2) (advance z.1*(z.2+1)),
         max (advance z.1*z.2) (advance z.1*(z.2+1)))) := by
     simp only [min_def,max_def,advance]
     fun_prop

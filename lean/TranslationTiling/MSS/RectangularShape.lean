@@ -18,13 +18,13 @@ theorem eq_coords {u v : Lattice 3} (hx : u 0 = v 0) (hy : u 1 = v 1) (hz : u 2 
   fin_cases i <;> assumption
 
 def dilation : Lattice 3 →+ Lattice 3 where
-  toFun p := point (24*p 0) (4*p 1) (4*p 2)
+  toFun p := point (5*p 0) (3*p 1) (3*p 2)
   map_zero' := by apply eq_coords <;> simp
   map_add' u v := by apply eq_coords <;> simp <;> omega
 
-@[simp] theorem dilation_x (u : Lattice 3) : dilation u 0 = 24*u 0 := rfl
-@[simp] theorem dilation_y (u : Lattice 3) : dilation u 1 = 4*u 1 := rfl
-@[simp] theorem dilation_z (u : Lattice 3) : dilation u 2 = 4*u 2 := rfl
+@[simp] theorem dilation_x (u : Lattice 3) : dilation u 0 = 5*u 0 := rfl
+@[simp] theorem dilation_y (u : Lattice 3) : dilation u 1 = 3*u 1 := rfl
+@[simp] theorem dilation_z (u : Lattice 3) : dilation u 2 = 3*u 2 := rfl
 
 theorem dilation_injective : Function.Injective dilation := by
   intro u v h
@@ -32,9 +32,6 @@ theorem dilation_injective : Function.Injective dilation := by
   · have := congrFun h 0; simp at this; omega
   · have := congrFun h 1; simp at this; omega
   · have := congrFun h 2; simp at this; omega
-
-def lo (i : Fin 5) : ℤ := (![1, 5, 10, 16, 16] : Fin 5 → ℤ) i
-def hi (i : Fin 5) : ℤ := (![3, 8, 14, 21, 22] : Fin 5 → ℤ) i
 
 def special (b : Bool) : Fin 5 := if b then 4 else 3
 
@@ -52,21 +49,22 @@ theorem mem_brick {x : Lattice 3} {a b c d : ℤ} :
   · intro h
     exact ⟨(x 0,x 1,x 2),h,eq_coords rfl rfl rfl⟩
 
-def box : Finset (Lattice 3) := brick 0 23 (-1) 2
+def box : Finset (Lattice 3) := brick 0 4 (-1) 1
 
 theorem mem_box {x : Lattice 3} :
-    x ∈ box ↔ (0 ≤ x 0 ∧ x 0 ≤ 23) ∧ (-1 ≤ x 1 ∧ x 1 ≤ 2) ∧ (-1 ≤ x 2 ∧ x 2 ≤ 2) :=
+    x ∈ box ↔ (0 ≤ x 0 ∧ x 0 ≤ 4) ∧ (-1 ≤ x 1 ∧ x 1 ≤ 1) ∧ (-1 ≤ x 2 ∧ x 2 ≤ 1) :=
   mem_brick
 
-def shell (i : Fin 5) : Finset (Lattice 3) :=
-  brick (lo i) (hi i) (-1) 1 \ brick (lo i+1) (hi i-1) 0 0
+def yMarker : Finset (Lattice 3) := {point 3 (-1) (-1), point 3 (-1) 0}
+def zMarker : Finset (Lattice 3) := {point 1 (-1) (-1), point 1 0 (-1), point 2 (-1) (-1)}
+def specialMarker (z : ℤ) : Finset (Lattice 3) := {point 4 (-1) z, point 4 0 z}
 
-theorem mem_shell {i : Fin 5} {x : Lattice 3} :
-    x ∈ shell i ↔ ((lo i ≤ x 0 ∧ x 0 ≤ hi i) ∧ (-1 ≤ x 1 ∧ x 1 ≤ 1) ∧
-      (-1 ≤ x 2 ∧ x 2 ≤ 1)) ∧
-      (x 0 = lo i ∨ x 0 = hi i ∨ x 1 = -1 ∨ x 1 = 1 ∨ x 2 = -1 ∨ x 2 = 1) := by
-  simp only [shell, Finset.mem_sdiff, mem_brick]
-  omega
+def shell (i : Fin 5) : Finset (Lattice 3) :=
+  (![brick 1 3 (-1) 1 \ ({point 2 0 0} ∪ yMarker ∪ zMarker),
+    yMarker, zMarker, specialMarker (-1), specialMarker 0] : Fin 5 → Finset (Lattice 3)) i
+
+/-- The holes left after the first marker has filled its own cavity. -/
+def residual (b : Bool) : Finset (Lattice 3) := yMarker ∪ zMarker ∪ shell (special b)
 
 def active (b : Bool) (i : Fin 5) : Prop := i.val < 3 ∨ i = special b
 
@@ -79,33 +77,37 @@ theorem mem_holes {b : Bool} {x : Lattice 3} :
     x ∈ holes b ↔ ∃ i, active b i ∧ x ∈ shell i := by
   simp [holes]
 
-theorem shell_bounds (i : Fin 5) : 1 ≤ lo i ∧ lo i + 2 ≤ hi i ∧ hi i ≤ 22 := by
-  fin_cases i <;> decide
+theorem holes_eq (b : Bool) : holes b = shell 0 ∪ residual b := by cases b <;> decide
 
-theorem shell_width_injective : Function.Injective (fun i : Fin 5 => hi i - lo i) := by
-  intro i j h
-  fin_cases i <;> fin_cases j <;> first | rfl | contradiction
+theorem shell_disjoint (i j : Fin 5) (h : i ≠ j) : Disjoint (shell i) (shell j) := by
+  fin_cases i <;> fin_cases j <;> first | exact (h rfl).elim | decide
 
-theorem shell_separated {b : Bool} {i j : Fin 5} (ai : active b i) (aj : active b j)
-    (h : i ≠ j) : hi i + 1 < lo j ∨ hi j + 1 < lo i := by
-  cases b <;> fin_cases i <;> fin_cases j <;> first
-    | exact (h rfl).elim
-    | exact (by decide : ¬ active _ _) ai |>.elim
-    | exact (by decide : ¬ active _ _) aj |>.elim
-    | decide
+theorem shell_subset_box {i x} (h : x ∈ shell i) : x ∈ box :=
+  (show ∀ i : Fin 5, shell i ⊆ box by decide) i h
 
-theorem holes_bounds {b : Bool} {x : Lattice 3} (h : x ∈ holes b) :
-    (1 ≤ x 0 ∧ x 0 ≤ 22) ∧ (-1 ≤ x 1 ∧ x 1 ≤ 1) ∧ (-1 ≤ x 2 ∧ x 2 ≤ 1) := by
-  obtain ⟨i, _, hi⟩ := mem_holes.mp h
-  have hb := (mem_shell.mp hi).1
-  have hl := shell_bounds i
-  omega
+theorem shell_bounds {i x} (h : x ∈ shell i) : 1 ≤ x 0 ∧ x 0 ≤ 4 :=
+  (show ∀ i : Fin 5, ∀ x ∈ shell i, 1 ≤ x 0 ∧ x 0 ≤ 4 by decide) i x h
+
+theorem first_bounds {x} (h : x ∈ shell 0) : x 0 ≤ 3 :=
+  (show ∀ x ∈ shell 0, x 0 ≤ 3 by decide) x h
+
+theorem residual_bounds {b x} (h : x ∈ residual b) :
+    (1 ≤ x 0 ∧ x 0 ≤ 4) ∧ (-1 ≤ x 1 ∧ x 1 ≤ 0) ∧ (-1 ≤ x 2 ∧ x 2 ≤ 0) :=
+  (show ∀ b, ∀ x ∈ residual b,
+    (1 ≤ x 0 ∧ x 0 ≤ 4) ∧ (-1 ≤ x 1 ∧ x 1 ≤ 0) ∧ (-1 ≤ x 2 ∧ x 2 ≤ 0) by decide) b x h
+
+theorem mem_residual {i x} (ha : active b i) (hi : i ≠ 0) (hx : x ∈ shell i) :
+    x ∈ residual b := by
+  cases b <;> fin_cases i <;> first
+    | exact (hi rfl).elim
+    | exact ((by decide : ¬ active _ _) ha).elim
+    | exact (show shell _ ⊆ residual _ by decide) hx
 
 def body (b : Bool) : Finset (Lattice 3) := box \ holes b
 
 def bumpStep (Q : ℕ) (i : Fin 5) : Lattice 3 :=
-  if i = 0 then point 24 0 0 else if i = 1 then point 0 4 0
-  else if i = 2 then point 0 0 4 else point 0 0 (4*Q)
+  if i = 0 then point 5 0 0 else if i = 1 then point 0 3 0
+  else if i = 2 then point 0 0 3 else point 0 0 (3*Q)
 
 def component (Q : ℕ) (b : Bool) : Finset (Lattice 3) :=
   body b ∪ (Finset.univ.filter (active b)).biUnion
@@ -125,88 +127,28 @@ theorem bump_mem {Q : ℕ} {b : Bool} {i : Fin 5} (ha : active b i) {x : Lattice
   mem_component.mpr (Or.inr ⟨i, ha, x, hx, rfl⟩)
 
 theorem outer_row {b : Bool} {x : Lattice 3} (h : x ∈ box)
-    (hr : x 0 = 0 ∨ x 1 = 2) : x ∈ body b := by
+    (hr : x 0 = 0) : x ∈ body b := by
   refine Finset.mem_sdiff.mpr ⟨h, ?_⟩
   intro hh
-  have := holes_bounds hh
+  obtain ⟨i,_,hi⟩ := mem_holes.mp hh
+  have := shell_bounds hi
   omega
 
 theorem origin_mem (Q : ℕ) (b : Bool) : 0 ∈ component Q b :=
-  body_mem (outer_row (mem_box.mpr (by decide)) (Or.inl rfl))
+  body_mem (outer_row (mem_box.mpr (by decide)) rfl)
 
-theorem shell_path_to_corner (i : Fin 5) (x : Lattice 3) (hx : x ∈ shell i) :
-    let upper : Lattice 3 := point (hi i) 1 1
-    FacePath (fun v => v ∈ shell i) x upper := by
-  let lower := point (lo i) (-1) (-1)
-  let upper := point (hi i) 1 1
-  have hb (v : Lattice 3) : v ∈ shell i ↔
-      (∀ k, lower k ≤ v k ∧ v k ≤ upper k) ∧
-        ∃ k, v k = lower k ∨ v k = upper k := by
-    rw [mem_shell]
-    constructor
-    · rintro ⟨⟨h₀,h₁,h₂⟩, h⟩
-      refine ⟨?_, ?_⟩
-      · intro k; fin_cases k <;> assumption
-      · rcases h with h|h|h|h|h|h
-        · exact ⟨0, Or.inl h⟩
-        · exact ⟨0, Or.inr h⟩
-        · exact ⟨1, Or.inl h⟩
-        · exact ⟨1, Or.inr h⟩
-        · exact ⟨2, Or.inl h⟩
-        · exact ⟨2, Or.inr h⟩
-    · rintro ⟨h, k, hk⟩
-      refine ⟨⟨h 0, h 1, h 2⟩, ?_⟩
-      fin_cases k
-      · exact hk.elim Or.inl (fun z => Or.inr (Or.inl z))
-      · exact hk.elim (fun z => Or.inr (Or.inr (Or.inl z)))
-          (fun z => Or.inr (Or.inr (Or.inr (Or.inl z))))
-      · exact hk.elim (fun z => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl z)))))
-          (fun z => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr z)))))
-  obtain ⟨hxb, j, hj⟩ := (hb x).mp hx
-  let a : Lattice 3 := fun k => if k=j then x j else lower k
-  let b : Lattice 3 := fun k => if k=j then x j else upper k
-  have ha (k) : a k ≤ x k ∧ x k ≤ b k := by
-    by_cases hk : k=j
-    · subst k; simp [a,b]
-    · simpa [a,b,hk] using hxb k
-  have hface (v : Lattice 3) (hv : ∀ k, a k ≤ v k ∧ v k ≤ b k) : v ∈ shell i := by
-    have he : v j = x j := by have := hv j; simp [a,b] at this; omega
-    apply (hb v).mpr
-    refine ⟨?_, j, he ▸ hj⟩
-    intro k
-    by_cases hk : k=j
-    · subst k; rw [he]; exact hxb j
-    · simpa [a,b,hk] using hv k
-  have first := FacePath.box3 (fun v => v ∈ shell i) a b x b ha
-    (fun k => ⟨(ha k).1.trans (ha k).2, le_rfl⟩) hface
-  obtain ⟨j', hj'⟩ : ∃ k : Fin 3, k ≠ j := by
-    by_cases he : j = 0
-    · exact ⟨1, by rw [he]; decide⟩
-    · exact ⟨0, Ne.symm he⟩
-  have last : FacePath (fun v => v ∈ shell i) b (Function.update b j (upper j)) := by
-    apply FacePath.axis
-    intro t ht ht'
-    have hjb := hxb j
-    have hhij : b j = x j := by simp [b]
-    simp only [hhij, min_eq_left hjb.2, max_eq_right hjb.2] at ht ht'
-    apply (hb _).mpr
-    refine ⟨?_, j', Or.inr ?_⟩
-    · intro k
-      by_cases hk : k=j
-      · subst k; simp only [Function.update_self]; omega
-      · simp only [Function.update_of_ne hk, b, ite_eq_right hk]
-        exact ⟨(hxb k).1.trans (hxb k).2, le_rfl⟩
-    · simp [b, hj']
-  have he : Function.update b j (upper j) = upper := by
-    funext k
-    by_cases hk : k=j
-    · subst k; simp
-    · simp [b, hk]
-  rw [he] at last
-  exact first.trans last
+private def HasNeighbor (F : Finset (Lattice 3)) (v : Lattice 3) : Prop :=
+  ∃ w ∈ F, ∃ i : Fin 3, w = v + Pi.single i 1 ∨ v = w + Pi.single i 1
 
-theorem shell_path (i : Fin 5) {x y : Lattice 3} (hx : x ∈ shell i) (hy : y ∈ shell i) :
-    FacePath (fun v => v ∈ shell i) x y :=
-  (shell_path_to_corner i x hx).trans (shell_path_to_corner i y hy).reverse
+private instance (F : Finset (Lattice 3)) (v : Lattice 3) : Decidable (HasNeighbor F v) :=
+  inferInstanceAs (Decidable (∃ w ∈ F, ∃ i : Fin 3, w = v + Pi.single i 1 ∨ v = w + Pi.single i 1))
+
+theorem shell_neighbor {i v} (hv : v ∈ shell i) :
+    ∃ w ∈ shell i, FaceAdjacent v w :=
+  (show ∀ i : Fin 5, ∀ v ∈ shell i, HasNeighbor (shell i) v by decide) i v hv
+
+theorem body_neighbor {b v} (hv : v ∈ body b) (hne : v ≠ point 2 0 0) :
+    ∃ w ∈ body b, FaceAdjacent v w :=
+  (show ∀ b, ∀ v ∈ body b, v ≠ point 2 0 0 → HasNeighbor (body b) v by decide) b v hv hne
 
 end TranslationTiling.MSS.Rectangular

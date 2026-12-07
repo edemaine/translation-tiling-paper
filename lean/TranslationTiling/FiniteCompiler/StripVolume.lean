@@ -70,8 +70,8 @@ theorem shearVolumeCap_mono {R J L L' : ℕ} {H : ℕ → ℕ} (h : L ≤ L') :
 
 def rectangularVolumeCap (H : ℕ → ℕ) (R J L : ℕ) : ℕ :=
   let a := Rails.RectangularStrips.countCap H
-  let B := 4*(4*R+1)+401
-  384*(J*L)*(48*(4*a+B+3)*(2*a+2))
+  let B := 3*(4*R+1)+401
+  45*(J*L)*(48*(4*a+B+3)*(2*a+2))
 
 theorem rectangularVolumeCap_mono {H : ℕ → ℕ} {R J L L' : ℕ} (h : L ≤ L') :
     rectangularVolumeCap H R J L ≤ rectangularVolumeCap H R J L' :=
@@ -80,10 +80,10 @@ theorem rectangularVolumeCap_mono {H : ℕ → ℕ} {R J L L' : ℕ} (h : L ≤ 
 theorem rectangularVolumeCap_le (H : ℕ → ℕ) (R J L : ℕ) :
     rectangularVolumeCap H R J L ≤ shearVolumeCap H R J L := by
   have ha := Rails.RectangularStrips.countCap_le H
-  have hb : 4*(4*R+1)+401 ≤ railHeight (4*R+1) := by
+  have hb : 3*(4*R+1)+401 ≤ railHeight (4*R+1) := by
     unfold railHeight
     omega
-  have hm : 384 ≤ Size.mssPieceCap := by decide
+  have hm : 45 ≤ Size.mssPieceCap := by decide
   unfold rectangularVolumeCap shearVolumeCap
   dsimp only
   gcongr

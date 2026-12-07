@@ -3504,25 +3504,23 @@ See \leanfile{Rails/CompactStrips.lean} and
 We also choose the primes for the fixed arithmetic rows to reduce the
 cyclic order.
 
-The quantitative compiler uses a $24\times4\times4$ box with marker
-shells of cross-section $3\times3$. The first marker forces horizontal
-rows, and an intact boundary line forces rows with overlapping
-transverse projections to align. Matching the remaining shells forces
-the transverse grid steps and the vertical color period. Each component
-uses $384$ cubes.
+The quantitative compiler uses a $5\times3\times3$ rigidity box.
+The first marker forces horizontal rows and fills its own cavities along
+those rows. The other three markers are two dominoes and an L-shaped
+triomino. Matching them to the remaining cavities forces the transverse
+grid steps and the vertical color period. Each component uses $45$ cubes.
 See \leanfile{MSS/RectangularRows.lean},
 \leanfile{MSS/RectangularForcing.lean}, and
 \leanfile{MSS/RectangularRigidity.lean}.
 
-A long hop now has horizontal displacement $24x+d$ with $|d|\leq1$,
-and the vertical hop bound is $4(4R+1)+401$.
-The smaller grid steps shorten both the planar staircases and the
-vertical rails. See \leanfile{Rails/RectangularStrips.lean} and
+The body and color marker representatives share planar coordinates, so
+a long hop has horizontal displacement $5x$. The vertical hop bound is
+$3(4R+1)+401$. See \leanfile{Rails/RectangularStrips.lean} and
 \leanfile{FiniteCompiler/RectangularLift.lean}.
 
 A one-tile alphabet needs zero digits in the same construction.
 It needs at most $2876$ tests, and its stacking prime is at most
-$82{,}920{,}961$, giving at most $2^{2009}$ unit cubes.
+$82{,}920{,}961$, giving at most $2^{2004}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3581,7 +3579,7 @@ $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{2009}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{2004}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

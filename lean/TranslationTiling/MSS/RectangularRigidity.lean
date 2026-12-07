@@ -28,7 +28,7 @@ private theorem sub_grid {c d : Lattice 3} (hc : c ∈ Set.range dilation)
 
 private theorem grid_box_cover (p : Lattice 3) :
     ∃ c ∈ Set.range dilation, ∃ r ∈ box, c+r=p := by
-  let u := point (p 0/24) ((p 1+1)/4) ((p 2+1)/4)
+  let u := point (p 0/5) ((p 1+1)/3) ((p 2+1)/3)
   let r := p-dilation u
   refine ⟨dilation u,⟨u,rfl⟩,r,mem_box.mpr ?_,by dsimp [r]; abel⟩
   simp only [r,u,Pi.sub_apply,dilation_x,dilation_y,dilation_z,point_x,point_y,point_z]
@@ -61,17 +61,14 @@ private theorem home_unique {Q b r u v} (hu : home Q b r u) (hv : home Q b r v) 
     · exact ((Finset.mem_sdiff.mp hb).2 (mem_holes.mpr ⟨i,hi,hr⟩)).elim
     · have he : i=j := by
         by_contra hn
-        have hh := shell_separated hi hj hn
-        have ha := (mem_shell.mp hr).1.1
-        have hb := (mem_shell.mp hs).1.1
-        omega
+        exact Finset.disjoint_left.mp (shell_disjoint i j hn) hr hs
       rw [he]
 
 theorem special_step (Q : ℕ) (b : Bool) :
-    bumpStep Q (special b) = point 0 0 (4*Q) := by cases b <;> rfl
+    bumpStep Q (special b) = point 0 0 (3*Q) := by cases b <;> rfl
 
 theorem cover_of_grid {Q : ℕ} {C} (hd : Disjoint (C false) (C true))
-    (hg : centers C = Set.range dilation) (hp : ∀ b, Period (C b) (point 0 0 (4*Q))) :
+    (hg : centers C = Set.range dilation) (hp : ∀ b, Period (C b) (point 0 0 (3*Q))) :
     Cover Q C := by
   have color_unique {a b : Bool} {c} (ha : c ∈ C a) (hb : c ∈ C b) : a = b := by
     cases a <;> cases b
@@ -93,7 +90,7 @@ theorem cover_of_grid {Q : ℕ} {C} (hd : Disjoint (C false) (C true))
         · exact Or.inl hi
         · have hbc : c ∈ C b := by
             apply (hp b c).mp
-            change d-bumpStep Q (special b)+point 0 0 (4*Q) ∈ C b
+            change d-bumpStep Q (special b)+point 0 0 (3*Q) ∈ C b
             rw [special_step,sub_add_cancel]
             exact hb
           exact Or.inr (by rw [color_unique ha hbc])

@@ -9,11 +9,11 @@ local notation "point" => MSS.Rectangular.point
 noncomputable section
 
 private def fixedPieces (b : Bool) : Tile 3 :=
-  (body b).toList ++ (shell 0).toList.map (point 24 0 0 + ·) ++
-    (shell 1).toList.map (point 0 4 0 + ·) ++ (shell 2).toList.map (point 0 0 4 + ·)
+  (body b).toList ++ (shell 0).toList.map (point 5 0 0 + ·) ++
+    (shell 1).toList.map (point 0 3 0 + ·) ++ (shell 2).toList.map (point 0 0 3 + ·)
 
 def componentList (Q : ℕ) (b : Bool) : Tile 3 :=
-  fixedPieces b ++ (shell (special b)).toList.map (point 0 0 (4*Q) + ·)
+  fixedPieces b ++ (shell (special b)).toList.map (point 0 0 (3*Q) + ·)
 
 theorem mem_componentList {Q b v} : v ∈ componentList Q b ↔ v ∈ component Q b := by
   rw [mem_component]
@@ -53,14 +53,14 @@ theorem integerTile_primrec : Primrec integerTile := by
     fin_cases i <;> assumption
   have hscale : Primrec (fun z : (CyclicTileData × Lattice 3) × Lattice 3 => dilation z.1.2) := by
     change Primrec (fun z : (CyclicTileData × Lattice 3) × Lattice 3 =>
-      point (24*z.1.2 0) (4*z.1.2 1) (4*z.1.2 2))
+      point (5*z.1.2 0) (3*z.1.2 1) (3*z.1.2 2))
     apply hpoint <;> fun_prop
   have hlist (b : Bool) : Primrec (fun z : CyclicTileData × Lattice 3 => componentList z.1.1 b) := by
     unfold componentList
     have hconst : Primrec (fun _ : CyclicTileData × Lattice 3 => (shell (special b)).toList) :=
       Primrec.const _
     apply Primrec.list_append.comp (Primrec.const _) (mapList hconst ?_)
-    have hp : Primrec (fun z : (CyclicTileData × Lattice 3) × Lattice 3 => point 0 0 (4*z.1.1.1)) := by
+    have hp : Primrec (fun z : (CyclicTileData × Lattice 3) × Lattice 3 => point 0 0 (3*z.1.1.1)) := by
       apply hpoint <;> fun_prop
     fun_prop
   unfold integerTile
@@ -126,16 +126,13 @@ private theorem active_card (b : Bool) : (holes b).card =
   · intro i hi j hj hn
     apply Finset.disjoint_left.mpr
     intro x hxi hxj
-    have ha := shell_separated (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2 hn
-    have hb := (mem_shell.mp hxi).1.1
-    have hc := (mem_shell.mp hxj).1.1
-    omega
+    exact Finset.disjoint_left.mp (shell_disjoint i j hn) hxi hxj
 
-private theorem componentList_length (Q : ℕ) (b : Bool) : (componentList Q b).length ≤ 384 := by
+private theorem componentList_length (Q : ℕ) (b : Bool) : (componentList Q b).length ≤ 45 := by
   have hsub : holes b ⊆ box := fun _ h => by
     obtain ⟨i,_,hi⟩ := mem_holes.mp h
     exact shell_subset_box hi
-  have hbox : box.card = 384 := by
+  have hbox : box.card = 45 := by
     unfold box brick
     rw [Finset.card_image_of_injective]
     · simp [Finset.card_product, Int.card_Icc]
@@ -149,10 +146,10 @@ private theorem componentList_length (Q : ℕ) (b : Bool) : (componentList Q b).
   omega
 
 theorem integerTile_card (d : CyclicTileData) (hQ : 0 < d.1) :
-    (integerTile d).dedup.length ≤ 384*(cyclicTileSet d.1 d.2).card := by
+    (integerTile d).dedup.length ≤ 45*(cyclicTileSet d.1 d.2).card := by
   rw [← List.card_toFinset,integerTile_toFinset]
   let U := (latticeRepresentatives d.1 d.2).toFinset
-  have hc (u) : (part d.1 u).card ≤ 384 := by
+  have hc (u) : (part d.1 u).card ≤ 45 := by
     have he : part d.1 u = (componentList d.1 (decide (u=0))).toFinset := by
       ext v; simp [part,mem_componentList]
     rw [he]
@@ -164,8 +161,8 @@ theorem integerTile_card (d : CyclicTileData) (hQ : 0 < d.1) :
   calc
     _ ≤ ∑ u ∈ U, ((part d.1 u).image (fun v => dilation u+v)).card :=
       Finset.card_biUnion_le
-    _ ≤ ∑ _u ∈ U, 384 := Finset.sum_le_sum (fun u _ => Finset.card_image_le.trans (hc u))
-    _ = 384*U.card := by simp [Nat.mul_comm]
+    _ ≤ ∑ _u ∈ U, 45 := Finset.sum_le_sum (fun u _ => Finset.card_image_le.trans (hc u))
+    _ = 45*U.card := by simp [Nat.mul_comm]
     _ ≤ _ := Nat.mul_le_mul_left _ hcard
 
 end
