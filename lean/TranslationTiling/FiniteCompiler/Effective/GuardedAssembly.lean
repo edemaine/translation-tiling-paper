@@ -36,7 +36,7 @@ private def withUniformData (z : GuardedAssemblyBySlopeData) : GuardedAssemblyDa
 def guardedAssemblyBySlope (z : GuardedAssemblyBySlopeData) : Tile 3 :=
   let c := reservedPartitionWith true (guardedReserveData (withUniformData z))
   let data := shearData (z.1.1.1*c.1, stackCodes (z.1.1.1,c,z.2))
-  Rails.SlotAssembly.assemble (RectangularLattice.integerTile data)
+  Rails.Thin.assembleBest (RectangularLattice.integerTile data)
     (Rails.RectangularStrips.slots (fun s => z.1.2.2.getD s 0)) (RectangularLattice.height (4*z.1.2.1+1))
 
 theorem guardedAssembly_computable : Computable guardedAssembly := by
@@ -65,7 +65,7 @@ theorem guardedAssemblyBySlope_computable : Computable guardedAssemblyBySlope :=
     unfold RectangularLattice.height
     have hh : Primrec (fun z : GuardedAssemblyBySlopeData => z.1.2.2) := by fun_prop
     exact (Rails.RectangularStrips.slots_primrec.comp hh).pair (by fun_prop)
-  exact (Rails.SlotAssembly.assemble_computable.comp (htile.pair hrest.to_comp)).of_eq (fun _ => rfl)
+  exact (Rails.Thin.assembleBest_computable.comp (htile.pair hrest.to_comp)).of_eq (fun _ => rfl)
 
 private theorem guardedAssemblyWith_facts {N P X R J : ℕ} {H : ℕ → ℕ} {Fs : List CyclicTile}
     (hN : 0 < N) (hP : 3 < P) (hX : 2313 ≤ X) (hpr : PrimeBound N P)
@@ -193,19 +193,21 @@ theorem guardedAssemblyBySlope_precise {N P X R J : ℕ} {H : List ℕ} {Fs : Li
     shearData_column data _ (stack_hasForwardColumnWith true N P Fs c hc hcop hN ⟨0,hs⟩ R hR hres hker)
   let slots := Rails.RectangularStrips.slots (fun s => H.getD s 0)
   let height := RectangularLattice.height (4*R+1)
-  have hU := Rails.SlotAssembly.correct slots (Rails.RectangularStrips.valid _) (RectangularLattice.integerTile S) height
-  refine ⟨Rails.SlotAssembly.nonempty slots (Rails.RectangularStrips.valid _) _ _
+  have hU := Rails.Thin.assembleBest_correct slots height (Rails.RectangularStrips.valid _) (RectangularLattice.integerTile S)
+  refine ⟨Rails.Thin.assembleBest_nonempty slots height (Rails.RectangularStrips.valid _) _
       (RectangularLattice.integerTile_nonempty S hbase),
-    RectangularLattice.connected_forward S (fun s => H.getD s 0) (4*R) hpos hnq hcol
-      (shearData_support data _ _ (stack_support N c Fs _ hstrip)),?_,?_⟩
+    Rails.Thin.assembleBest_connected slots height (Rails.RectangularStrips.valid _)
+      (RectangularLattice.integerTile S) (Rails.RectangularStrips.path _)
+      (RectangularLattice.forward_hop_connected S (fun s => H.getD s 0) (4*R) hpos hnq hcol
+        (shearData_support data _ _ (stack_support N c Fs _ hstrip))),?_,?_⟩
   · exact (stackCodes_correct_coprime N P hN Fs hs c hc hcop).trans
       ((shearData_tiling data).trans ((RectangularLattice.integerTile_correct S hpos hbase).trans hU.symm))
   · have hm := stack_mass N P hN Fs hs c hc hcop _ hmass
     have hr := (RectangularLattice.integerTile_card S hpos).trans
       (Nat.mul_le_mul_left _ ((show (cyclicTileSet S.1 S.2).card ≤ J*c.1 by
         rw [shearData_card data]; exact hm).trans (Nat.mul_le_mul_left _ hbound)))
-    have hh := Rails.SlotAssembly.length_le_twoLayer slots (Rails.RectangularStrips.valid _) (RectangularLattice.integerTile S)
-      height _ (Rails.RectangularStrips.length_le_tight (fun s => H.getD s 0))
+    have hh := Rails.Thin.assembleBest_length slots height (Rails.RectangularStrips.valid _)
+      (RectangularLattice.integerTile S) _ (Rails.RectangularStrips.length_le_tight (fun s => H.getD s 0))
     exact hh.trans (Nat.mul_le_mul_right _ hr)
 
 theorem guardedAssemblyBySlope_facts {N P X R J : ℕ} {H : List ℕ} {Fs : List CyclicTile}

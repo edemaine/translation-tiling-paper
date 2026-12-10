@@ -3513,7 +3513,7 @@ a long hop has horizontal displacement $5x$. The vertical hop bound is
 $3(4R+1)+401$. See \leanfile{Rails/RectangularStrips.lean} and
 \leanfile{FiniteCompiler/RectangularLift.lean}.
 
-The rail shell uses two layers of $2\times2\times2$ blocks. Two
+The two-layer rail shell uses $2\times2\times2$ blocks. Two
 checkerboard rows in the upper layer connect the lower rail slots to
 their shifted upper ports, leaving room for contacts with the planar
 slots. For $a$ planar slots and $b$ vertical slots, the shell occupies
@@ -3521,9 +3521,15 @@ at most $16(3a+b+6)(2a+5)$ cubes. The planar slot count includes each
 shared staircase endpoint once. See \leanfile{Rails/Partition.lean}
 and \leanfile{Rails/RectangularStrips.lean}.
 
+An alternative rail layout uses adjacent swaps to route the planar ports
+with one row per slot. Two domino-shaped horizontal dents and a
+single-cube vertical dent ensure rigidity with $2\times2\times1$ blocks.
+This layout uses at most $8(4a^2+b+7)(a+5)$ cubes. The compiler chooses the
+layout with the smaller bound. See \leanfile{Rails/ThinAssembly.lean}.
+
 A one-tile alphabet needs zero digits in the same construction.
 It needs at most $2876$ tests, and its stacking prime is at most
-$82{,}920{,}961$, giving at most $2^{2002}$ unit cubes.
+$82{,}920{,}961$, giving at most $2^{2000}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3582,7 +3588,7 @@ $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{2002}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{2000}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

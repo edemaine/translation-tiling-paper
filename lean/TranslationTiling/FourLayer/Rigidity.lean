@@ -151,10 +151,12 @@ theorem exactTiling_coset (t : Lattice 3) (hfund : ExactTiling (Set.range (gridM
     rw [show x-t-g.val=(x-g.val)-t by abel,hz]
     abel
 
-theorem coset_of_forward (hs : ∀ i, 0<s i) (D : LocalData s S)
+theorem coset_of_positive (hs : ∀ i, 0<s i)
     (hfund : ExactTiling (Set.range (gridMap s)) S)
     (hbound : ∃ upper : ℤ, ∀ v∈S, ∀ i, v i≤upper)
-    (A : Set (Lattice 3)) (hA : ExactTiling A S) : ∃ t, A=gridCoset s t := by
+    (A : Set (Lattice 3)) (hA : ExactTiling A S)
+    (hstep : ∀ a∈A, ∀ i : Fin 3, a+gridMap s (Pi.single i 1)∈A) :
+    ∃ t, A=gridCoset s t := by
   obtain ⟨upper,hupper⟩ := hbound
   have positive {a : Lattice 3} (ha : a∈A) (v : Fin 3 → ℕ) : a+gridMap s (fun i => (v i:ℤ))∈A := by
     have iterate (i : Fin 3) (n : ℕ) {a : Lattice 3} (ha : a∈A) :
@@ -165,7 +167,7 @@ theorem coset_of_forward (hs : ∀ i, 0<s i) (D : LocalData s S)
         change a+gridMap s 0∈A
         simpa using ha
       | succ n ih =>
-        have hh := forward_step D hA ih i
+        have hh := hstep _ ih i
         convert hh using 1
         ext j
         by_cases hj : j=i <;> simp [gridMap,Pi.single_apply,hj] <;> ring
@@ -215,6 +217,12 @@ theorem coset_of_forward (hs : ∀ i, 0<s i) (D : LocalData s S)
   obtain ⟨⟨a,f⟩,he⟩ := hA.2 (b+f0.val)
   have hh := Kim.exactTiling_centers_eq htfund (subset a.property) hb f.property f0.property he
   exact hh ▸ a.property
+
+theorem coset_of_forward (hs : ∀ i, 0<s i) (D : LocalData s S)
+    (hfund : ExactTiling (Set.range (gridMap s)) S)
+    (hbound : ∃ upper : ℤ, ∀ v∈S, ∀ i, v i≤upper)
+    (A : Set (Lattice 3)) (hA : ExactTiling A S) : ∃ t, A=gridCoset s t :=
+  coset_of_positive hs hfund hbound A hA (fun _ ha i => forward_step D hA ha i)
 
 end
 end TranslationTiling.FourLayer

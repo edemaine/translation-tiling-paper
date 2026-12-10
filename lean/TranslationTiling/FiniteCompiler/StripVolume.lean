@@ -1,4 +1,5 @@
 import TranslationTiling.Rails.RectangularStrips
+import TranslationTiling.Rails.ThinAssembly
 import TranslationTiling.Rails.CompactStrips
 import TranslationTiling.FiniteCompiler.StripSupport
 import TranslationTiling.FiniteCompiler.StripStack
@@ -71,7 +72,7 @@ theorem shearVolumeCap_mono {R J L L' : ℕ} {H : ℕ → ℕ} (h : L ≤ L') :
 def rectangularVolumeCap (H : ℕ → ℕ) (R J L : ℕ) : ℕ :=
   let a := Rails.RectangularStrips.tightCountCap H
   let B := 3*(4*R+1)+401
-  45*(J*L)*(16*(3*a+B+7)*(2*a+5))
+  45*(J*L)*Rails.Thin.bestCap a B
 
 theorem rectangularVolumeCap_mono {H : ℕ → ℕ} {R J L L' : ℕ} (h : L ≤ L') :
     rectangularVolumeCap H R J L ≤ rectangularVolumeCap H R J L' :=
@@ -89,6 +90,8 @@ theorem rectangularVolumeCap_le (H : ℕ → ℕ) (R J L : ℕ) :
   have hm : 45 ≤ Size.mssPieceCap := by decide
   unfold rectangularVolumeCap shearVolumeCap
   dsimp only
+  apply (Nat.mul_le_mul_left _ (min_le_left ..)).trans
+  unfold Rails.Thin.twoBandCap
   apply (Nat.mul_le_mul_left _
     (Rails.SlotAssembly.twoLayerCap_le _ _ hp)).trans
   gcongr

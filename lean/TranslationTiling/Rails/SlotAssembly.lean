@@ -17,7 +17,7 @@ include hX
 
 variable [NeZero X.length]
 
-private theorem required : FourLayer.Required X := by
+theorem required : FourLayer.Required X := by
   intro i hi j hj
   by_cases he : i=j
   · exact Or.inl he
@@ -27,13 +27,13 @@ private theorem required : FourLayer.Required X := by
       List.getD_eq_getElem _ _ (List.mem_range.mp hj)] at h
     exact he (hX.2.2.1.getElem_inj_iff.mp h)
 
-private theorem slot_small (i : Fin X.length) :
+theorem slot_small (i : Fin X.length) :
     slotCode X i.val=FourLayer.slots X i := by simp [slotCode,i.isLt,FourLayer.slots]
 
-private theorem slot_zero : slotCode X 0=0 := by
+theorem slot_zero : slotCode X 0=0 := by
   rw [slotCode,if_pos (NeZero.pos X.length),hX.1]
 
-private theorem slot_rail (i : ℕ) : slotCode X (railLabel X.length i)=point 0 0 i := by
+theorem slot_rail (i : ℕ) : slotCode X (railLabel X.length i)=point 0 0 i := by
   by_cases hi : i=0
   · subst i
     rw [show railLabel X.length 0=0 by simp [railLabel],slot_zero X hX]
@@ -284,7 +284,7 @@ private theorem slotSet (B i : ℕ) :
   · right
     exact ⟨k,by omega,slot_large X hX _ hk⟩
 
-private theorem slot_path (B : ℕ)
+theorem slot_path (B : ℕ)
     (hconn : ∀ v∈X, FacePath {v | v∈X} v 0) (i j : ℕ)
     (hi : Used X.length (B+1) i) (hj : Used X.length (B+1) j) :
     FacePath (fun v => ∃ k, Used X.length (B+1) k ∧ slotCode X k=v)

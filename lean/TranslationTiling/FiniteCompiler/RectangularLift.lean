@@ -98,14 +98,16 @@ private theorem center_point_mem {d : CyclicTileData} {u : Lattice 3}
     dilation u+representative d.1 (decide (u=0)) b ∈ integerTile d :=
   integer_mem.mpr ⟨u,hu,_,rep_mem _ _ _,rfl⟩
 
-private theorem connected_samples (d : CyclicTileData) (H : ℕ → ℕ) (U : ℕ)
+private theorem samples_hop_connected (d : CyclicTileData) (H : ℕ → ℕ) (U : ℕ)
     (hQ : 0<d.1) (a : Fin (2*d.1) → ℕ) (ha : ∀ k, a k<2*d.1)
     (hsample : ∀ k, point (-(d.2.headD ((0,0),0)).1.1)
       (-(d.2.headD ((0,0),0)).1.2) (a k%d.1:ℕ) ∈ latticeRepresentatives d.1 d.2)
     (hstep : ∀ k l, l.val=k.val+1 → ((a l:ℤ)-a k).natAbs≤U)
     (hnear : ∀ k, ((a k:ℤ)-k.val).natAbs≤U)
     (hsup : ∀ f∈d.2, StripLift.OrientedSupport 35 H Rails.Strips.shearSlope f.1) :
-    FaceConnected (Rails.SlotAssembly.assemble (integerTile d) (slots H) (height U)) := by
+    ∀ u∈integerTile d, ∀ v∈integerTile d, Relation.ReflTransGen
+      (fun u v => u∈integerTile d ∧ v∈integerTile d ∧
+        Rails.SlotAssembly.Hop (slots H) (height U) u v) u v := by
   let E := integerTile d
   let Rel (u v : Lattice 3) := u ∈ E ∧ v ∈ E ∧ Rails.SlotAssembly.Hop (slots H) (height U) u v
   let src (k : Fin (2*d.1)) := point (-(d.2.headD ((0,0),0)).1.1)
@@ -182,7 +184,6 @@ private theorem connected_samples (d : CyclicTileData) (H : ℕ → ℕ) (U : �
       omega
     exact ⟨k,(Relation.ReflTransGen.single hloc).tail
       ⟨hp,anchor_mem k,long_hop H hs hj hdelta hxx hyy hzz⟩⟩
-  apply Rails.SlotAssembly.connected (slots H) (valid H) E (height U) (path H)
   change ∀ u∈E, ∀ v∈E, Relation.ReflTransGen Rel u v
   intro u hu v hv
   have hSym : Symmetric Rel := fun _ _ h => ⟨h.2.1,h.1,h.2.2.symm⟩
@@ -203,10 +204,12 @@ private theorem connected_samples (d : CyclicTileData) (H : ℕ → ℕ) (U : �
   obtain ⟨l,hl⟩ := attach hv
   exact hk.trans ((rev (chain k)).trans ((chain l).trans (rev hl)))
 
-theorem connected_forward (d : CyclicTileData) (H : ℕ → ℕ) (U : ℕ)
+theorem forward_hop_connected (d : CyclicTileData) (H : ℕ → ℕ) (U : ℕ)
     (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)
     (hsup : ∀ f∈d.2, StripLift.OrientedSupport 35 H Rails.Strips.shearSlope f.1) :
-    FaceConnected (Rails.SlotAssembly.assemble (integerTile d) (slots H) (height (U+1))) := by
+    ∀ u∈integerTile d, ∀ v∈integerTile d, Relation.ReflTransGen
+      (fun u v => u∈integerTile d ∧ v∈integerTile d ∧
+        Rails.SlotAssembly.Hop (slots H) (height (U+1)) u v) u v := by
   letI : NeZero d.1 := ⟨hQ.ne'⟩
   let f₀ := cyclicPoint d.1 (d.2.headD ((0,0),0))
   let P (z : ℕ) := (((0:Plane),(z:ZMod d.1)+f₀.2) : Plane × ZMod d.1)∈cyclicTileSet d.1 d.2
@@ -220,7 +223,7 @@ theorem connected_forward (d : CyclicTileData) (H : ℕ → ℕ) (U : ℕ)
     change ((0:Plane),_)∈_
     rwa [he]
   obtain ⟨a,ha,hstep,hnear⟩ := StripLift.samples d.1 U hU P hP
-  apply connected_samples d H (U+1) hQ a (fun k => (ha k).1)
+  apply samples_hop_connected d H (U+1) hQ a (fun k => (ha k).1)
   · intro k
     let z := a k%d.1
     have hm : ((0:Plane),(z:ZMod d.1)+f₀.2)-f₀ ∈
@@ -243,6 +246,13 @@ theorem connected_forward (d : CyclicTileData) (H : ℕ → ℕ) (U : ℕ)
   · exact hstep
   · exact fun k => (hnear k).trans (Nat.le_succ _)
   · exact hsup
+
+theorem connected_forward (d : CyclicTileData) (H : ℕ → ℕ) (U : ℕ)
+    (hQ : 0<d.1) (hU : U<2*d.1) (hc : HasForwardColumn d U)
+    (hsup : ∀ f∈d.2, StripLift.OrientedSupport 35 H Rails.Strips.shearSlope f.1) :
+    FaceConnected (Rails.SlotAssembly.assemble (integerTile d) (slots H) (height (U+1))) :=
+  Rails.SlotAssembly.connected (slots H) (valid H) _ _ (path H)
+    (forward_hop_connected d H U hQ hU hc hsup)
 
 end
 

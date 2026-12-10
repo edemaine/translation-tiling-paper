@@ -14,7 +14,7 @@ set_option maxRecDepth 40000
 attribute [local irreducible] slotSearchCap slotPrimeAt
 
 def slotExplicitBound (n : ℕ) : ℝ :=
-  if n ≤ 1 then 2^2002 else
+  if n ≤ 1 then 2^2000 else
     ((n : ℝ)+4)^(5*Real.logb 2 (Real.logb 2 ((n : ℝ)+4)) +
       5*Real.logb 2 (Real.logb 2 (Real.logb 2 ((n : ℝ)+4)))+330+1322/Real.logb 2 ((n : ℝ)+4))
 
