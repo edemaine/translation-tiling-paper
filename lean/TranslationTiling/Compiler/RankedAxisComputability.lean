@@ -11,7 +11,7 @@ attribute [local irreducible] slotSearchCap slotPrimeAt primeAt RankedAxisParame
   arithmeticMasks arithmeticBaseline tailSeedTests rawGuardedMasks guardRows numericalGuard
   rankedReadCodes rankedGuardCodes rankedSeedCodes rankedActivationCodes rankedArithmeticCodes
   numericalActivation numericalMarkerMasks numericalFallbackMasks numericalAnchorMasks
-  rankedDeckCodes RankedAxis.radix RankedAxis.numericalWord wangReadCodes primeCap guardedAssembly
+  rankedDeckCodes RankedAxis.radix RankedAxis.numericalWord wangReadCodes primeCap quotientAssembly
 
 private abbrev ReadArguments := ℕ × ℕ × ℕ × RawMask × ℕ
 private abbrev ReadSlotIndex := (((ReadArguments × Bool) × ℕ) × ℕ) × ℕ
@@ -228,8 +228,8 @@ theorem compileRankedAxis_computable : Computable compileRankedAxis := by
     Primrec.nat_max.comp (Primrec.const 2313) (Primrec.nat_max.comp hp (Primrec.list_length.comp hd))
   let args (T : LeanWang.TileSet) : GuardedAssemblyData := (((N T,P T,X T),R T,H T),deck T)
   have hargs : Primrec args := ((hn.pair (hp.pair hx)).pair (hr.pair hh)).pair hd
-  have h : Computable (guardedAssembly ∘ args) := guardedAssembly_computable.comp hargs.to_comp
-  have he (T : LeanWang.TileSet) : (guardedAssembly ∘ args) T = compileRankedAxis T := rfl
+  have h : Computable (quotientAssembly ∘ args) := quotientAssembly_computable.comp hargs.to_comp
+  have he (T : LeanWang.TileSet) : (quotientAssembly ∘ args) T = compileRankedAxis T := rfl
   exact h.of_eq he
 
 end TranslationTiling.Compiler.Size

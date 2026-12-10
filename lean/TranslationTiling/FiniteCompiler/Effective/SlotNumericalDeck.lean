@@ -15,7 +15,7 @@ noncomputable section
 set_option maxRecDepth 10000
 set_option maxHeartbeats 1500000
 
-private def extraLows (k m : ℕ) : List ℕ :=
+def extraLows (k m : ℕ) : List ℕ :=
   (List.range (2*k*m+4*m)).map fun i => (numericalSlotRow k m (20+i)).1
 
 private theorem extraLows_primrec : Primrec (fun z : ℕ × ℕ => extraLows z.1 z.2) := by
@@ -55,7 +55,7 @@ private theorem addedRow_iff (i : SlotRow k m) :
   · simp [slotRowNumber]
     omega
 
-private theorem extraLows_mem (hs : s.prime = rankedSlotPrime k m) (r : ℕ) :
+theorem extraLows_mem (hs : s.prime = rankedSlotPrime k m) (r : ℕ) :
     r ∈ extraLows k m ↔ ∃ i : AddedRow k m, s.layout.lowSize (.inr i) = r := by
   simp only [extraLows,List.mem_map,List.mem_range]
   constructor
@@ -283,7 +283,7 @@ private theorem numericalGuardMatch (hs : s.prime = rankedSlotPrime k m)
   rw [hA,List.mem_singleton] at hG
   exact ⟨p,hp,hG.symm ▸ h⟩
 
-private theorem numericalKernel_decodes :
+theorem numericalKernel_decodes :
     (numericalKernel (order s.layout) s.period).toFinset.image (decodePoint s.layout) =
       productKernel s.layout := by
   let e : Plane × ZMod (order s.layout) → SharedCoordinates.Ambient s.layout :=
@@ -299,14 +299,16 @@ include hn hcap in
 theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
     (hwm : w ≤ m) {P : ℕ}
     (hPr : PrimeBound (order s.layout) P) (hP : 3 < P) (hA : ∀ i, s.fallback i ≤ fallbackCap m)
-    (hB : ∀ i j, s.marker i j ≤ markerCap k m) (hC : ∀ i, s.low i ≤ lowCap k m) :
+    (hB : ∀ i j, s.marker i j ≤ markerCap k m) (hC : ∀ i, s.low i ≤ lowCap k m)
+    (hQuotient : QuotientReady (order s.layout) s.period
+      (numericalKernel (order s.layout) s.period :: numericalSlotTests T (order s.layout) k m w)) :
     let K := numericalKernel (order s.layout) s.period
     let Fs := numericalSlotTests T (order s.layout) k m w
     let H := slotAssemblyRadii k m w
     let X := slotStackTestCap P (K :: Fs).length
-    let U := guardedAssemblyBySlope (((order s.layout,P,X),s.period,H),K :: Fs)
+    let U := quotientAssemblyBySlope (((order s.layout,P,X),s.period,H),K :: Fs)
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ rectangularVolumeCap (fun j => H.getD j 0) s.period (order s.layout / s.period)
+      discardedOrder*U.length ≤ rectangularVolumeCap (fun j => H.getD j 0) s.period (order s.layout / s.period)
         (reservedPrimeCapWith true X P) := by
   let C := numericCode hn hcap
   let N := order s.layout
@@ -346,7 +348,7 @@ theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
         exact rankedTwoDigitOffset_le i
       · rw [slotSlopeFactorCap,ite_eq_right h₂,slotOffsetFactorCap,ite_eq_right h,ite_eq_right h₂]
         exact s.slotOffsetFactor_le hA hB hC i
-  apply s.slot_polycube_related C hwm hPr hP hD K L s.numericalKernel_decodes
+  apply s.slot_polycube_related C hwm hPr hP hD K L hQuotient s.numericalKernel_decodes
   · intro G hG
     have h := (hmem G).mp hG
     rcases h with ha | hb | hm | hf | hv | ht | hp

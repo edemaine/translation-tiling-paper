@@ -42,7 +42,7 @@ def compileRankedProjectedWith (T : LeanWang.TileSet)
   let guards := rankedGuardCodesFor (rawProjectedQueries T out inc D) k m w
   let deck := rankedDeckWithGuards guards k m w
   let P := primeCap m (2*k*m)
-  guardedAssembly (((numericalOrder k m,P,SlotParameters.stackTestCap P deck.length),
+  quotientAssembly (((numericalOrder k m,P,SlotParameters.stackTestCap P deck.length),
     (numericalLows k m).prod,rankedRadius P m),deck)
 
 private abbrev CompileArgs :=
@@ -51,7 +51,7 @@ private abbrev CompileArgs :=
 section
 attribute [local irreducible] Primrec PrimrecPred Computable
 attribute [local irreducible] compileRankedProjectedWith rawProjectedQueries rankedGuardCodesFor
-  rankedDeckWithGuards primeCap RankedAxisParameters.numericalOrder numericalLows guardedAssembly radix
+  rankedDeckWithGuards primeCap RankedAxisParameters.numericalOrder numericalLows quotientAssembly radix
 
 theorem compileRankedProjectedWith_computable :
     Computable (fun z : CompileArgs =>
@@ -88,7 +88,7 @@ theorem compileRankedProjectedWith_computable :
     (((RankedAxisParameters.numericalOrder (k z) (m z),P z,X z),(numericalLows (k z) (m z)).prod,
       rankedRadius (P z) (m z)),deck z)
   have hargs : Primrec args := ((hn.pair (hp.pair hx)).pair (hr.pair hh)).pair hdeck
-  have h : Computable (guardedAssembly ∘ args) := guardedAssembly_computable.comp hargs.to_comp
+  have h : Computable (quotientAssembly ∘ args) := quotientAssembly_computable.comp hargs.to_comp
   exact h.of_eq (by intro z; unfold Function.comp args compileRankedProjectedWith; rfl)
 
 end
@@ -103,7 +103,7 @@ theorem compileRankedProjectedWith_correct (T : LeanWang.TileSet)
       pairAt inc i.val = Sudoku.PairBoard.incoming t.val) :
     let F := compileRankedProjectedWith T out inc k m w
     F ≠ [] ∧ FaceConnected F ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles F) ∧
-      F.length ≤ rankedEstimate k m := by
+      scaledCubeCount F ≤ rankedEstimate k m := by
   let D := (radix m w)^k
   let t : LeanWang.WangTile := ⟨0,0,0,0⟩
   let C : Code [t] D := Packed.code [t] D (by simp) (Nat.succ_le_of_lt hD)
@@ -137,6 +137,12 @@ theorem compileRankedProjectedWith_correct (T : LeanWang.TileSet)
     rw [← s.numericalKernel_decodes]
     ext v
     simp only [Finset.mem_image,K]
+  have hDeck : rankedDeckWithGuards guards k m w = K::Fs := by
+    simp only [rankedDeckWithGuards,RankedAxisParameters.numericalOrder_eq,numericalPeriod_eq,
+      K,Fs,s,rankedTestsFor]
+  have hq : QuotientReady (order s.layout) s.period (K::Fs) := by
+    rw [← hDeck]
+    exact RankedAxisParameters.quotientReady w _ (rankedGuardCodesFor_full _ w)
   choose a ha using hOut
   choose b hb using hInc
   obtain ⟨hne,hconn,hiff,hvol⟩ := s.ranked_polycube_decoded_for C hw tests V
@@ -146,10 +152,7 @@ theorem compileRankedProjectedWith_correct (T : LeanWang.TileSet)
         (fun i : Fin D => pairAt inc i.val) a b orig ha hb ht
       exact ⟨W,hs,fun p hp' x => hp x p hp'⟩)
     (fun W hs hp => projected_of_selection C T _ _ W hs hp)
-    hpr hP (parameters_prime_le k m) K Fs hK hMatch.1 hMatch.2
-  have hDeck : rankedDeckWithGuards guards k m w = K::Fs := by
-    simp only [rankedDeckWithGuards,RankedAxisParameters.numericalOrder_eq,numericalPeriod_eq,
-      K,Fs,s,rankedTestsFor]
+    hpr hP (parameters_prime_le k m) K Fs hq hK hMatch.1 hMatch.2
   have hG : guards.length ≤ 2313+72*D^2*2^(2*k*m) := by
     unfold guards rankedGuardCodesFor
     simp only [List.length_append,List.length_map]
@@ -167,8 +170,8 @@ theorem compileRankedProjectedWith_correct (T : LeanWang.TileSet)
     (rfl : P = _) hX' (rfl : H = _)
     (ranked_order_le s (parameters_fallback_le k m) (parameters_prime_le k m))
   have hU : compileRankedProjectedWith T out inc k m w =
-      guardedAssembly (((order s.layout,P,X),s.period,H),K::Fs) := by
-    change guardedAssembly (((numericalOrder k m,P,
+      quotientAssembly (((order s.layout,P,X),s.period,H),K::Fs) := by
+    change quotientAssembly (((numericalOrder k m,P,
       SlotParameters.stackTestCap P (rankedDeckWithGuards guards k m w).length),
       (numericalLows k m).prod,H),rankedDeckWithGuards guards k m w) = _
     rw [RankedAxisParameters.numericalOrder_eq,numericalPeriod_eq,hDeck]
@@ -189,7 +192,7 @@ theorem projected_large_bound (T : LeanWang.TileSet)
     let m := 7 * axisLengthParameter n
     let F := compileRankedProjectedWith T out inc (rankedDigits n m) m (peakWeight m)
     F ≠ [] ∧ FaceConnected F ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles F) ∧
-      (F.length : ℝ) ≤ (n+4)^(4.607245*(Real.logb 2 (Real.logb 2 (n+4)) +
+      (scaledCubeCount F : ℝ) ≤ (n+4)^(4.607245*(Real.logb 2 (Real.logb 2 (n+4)) +
         Real.logb 2 (Real.logb 2 (Real.logb 2 (n+4))))+21) := by
   let m := 7 * axisLengthParameter n
   let k := rankedDigits n m
@@ -207,8 +210,8 @@ theorem projected_large_bound (T : LeanWang.TileSet)
   let x := (n : ℝ)+4
   let g := Real.logb 2 (Real.logb 2 x)
   have hx : 0 < x := by dsimp [x]; positivity
-  have hp : 0 < ((compileRankedProjectedWith T out inc k m w).length : ℝ) := by
-    exact_mod_cast List.length_pos_iff.mpr hne
+  have hp : 0 < (scaledCubeCount (compileRankedProjectedWith T out inc k m w) : ℝ) := by
+    exact_mod_cast scaledCubeCount_pos hne
   change _ ≤ x^(4.607245*(g+Real.logb 2 g)+21)
   apply (Real.logb_le_logb (by norm_num : (1:ℝ)<2) hp (Real.rpow_pos_of_pos hx _)).mp
   rw [Real.logb_rpow_eq_mul_logb_of_pos hx]

@@ -1,3 +1,4 @@
+import TranslationTiling.Compiler.RankedQuotient
 import TranslationTiling.Compiler.RankedAxisActivationDeck
 import TranslationTiling.Compiler.RankedAxisDeckCount
 import TranslationTiling.Compiler.RankedAxisNumericalArithmetic
@@ -125,7 +126,7 @@ theorem rankedWordArray_nonempty (C : Code T ((radix m w)^k)) (h : 0 < (radix m 
 theorem compileRankedAxis_correct (T : LeanWang.TileSet) (hn : 0 < T.length) :
     compileRankedAxis T ≠ [] ∧ FaceConnected (compileRankedAxis T) ∧
       (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles (compileRankedAxis T)) ∧
-      (compileRankedAxis T).length ≤ rankedEstimate (rankedDigits T.length (7*axisLengthParameter T.length))
+      scaledCubeCount (compileRankedAxis T) ≤ rankedEstimate (rankedDigits T.length (7*axisLengthParameter T.length))
         (7*axisLengthParameter T.length) := by
   let m := 7*axisLengthParameter T.length
   let w := peakWeight m
@@ -136,7 +137,7 @@ theorem compileRankedAxis_correct (T : LeanWang.TileSet) (hn : 0 < T.length) :
   let P := primeCap m (2*k*m)
   let H := rankedRadius P m
   let X := SlotParameters.stackTestCap P (K::Fs).length
-  let U := guardedAssembly (((order s.layout,P,X),s.period,H),K::Fs)
+  let U := quotientAssembly (((order s.layout,P,X),s.period,H),K::Fs)
   have hm : 0 < m := Nat.mul_pos (by decide) ((by decide : 0 < 1).trans_le (le_max_left ..))
   have hw := peakWeight_le m
   have hc : T.length ≤ (radix m w)^k := by
@@ -151,7 +152,7 @@ theorem compileRankedAxis_correct (T : LeanWang.TileSet) (hn : 0 < T.length) :
   have hDeck : rankedDeckCodes T k m w = K::Fs := by
     simp only [rankedDeckCodes,RankedAxisParameters.numericalOrder_eq,numericalPeriod_eq,K,Fs,s,tests,rankedTestsFor]
   have hU : compileRankedAxis T = U := by
-    change guardedAssembly (((RankedAxisParameters.numericalOrder k m,P,
+    change quotientAssembly (((RankedAxisParameters.numericalOrder k m,P,
       SlotParameters.stackTestCap P (rankedDeckCodes T k m w).length),
       (numericalLows k m).prod,H),rankedDeckCodes T k m w) = U
     rw [RankedAxisParameters.numericalOrder_eq,numericalPeriod_eq,hDeck]
@@ -159,8 +160,11 @@ theorem compileRankedAxis_correct (T : LeanWang.TileSet) (hn : 0 < T.length) :
     rw [← s.numericalKernel_decodes]
     ext v
     simp only [Finset.mem_image,K]
+  have hq : QuotientReady (order s.layout) s.period (K::Fs) := by
+    rw [← hDeck]
+    exact RankedAxisParameters.quotientReady w _ (rankedGuardCodes_full T w)
   obtain ⟨hne,hconn,hiff,hvol⟩ := s.ranked_polycube_decoded C hw W hpr hP
-    (parameters_prime_le k m) K Fs hK hmem hall
+    (parameters_prime_le k m) K Fs hq hK hmem hall
   have hcount := rankedDeck_length T k m w
   rw [hDeck] at hcount
   have hX : X ≤ SlotParameters.stackTestCap P (rankedDeckCap k m ((radix m w)^k)) := by

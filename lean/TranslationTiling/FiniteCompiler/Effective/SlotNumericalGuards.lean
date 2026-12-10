@@ -32,7 +32,7 @@ def expandSlotMask (k m w : ℕ) (p : RawMask) : GuardedAssignments :=
         ((List.range m).filterMap fun i =>
           (wangWordLabel k m w p g d i).map (20+wangCode k m g d i,·))
 
-private def numericalCycleRead (k m i label : ℕ) : ℕ × ℕ :=
+def numericalCycleRead (k m i label : ℕ) : ℕ × ℕ :=
   if 20 ≤ i ∧ i < 20+2*k*m then
     (1,numericalMarker k m (i-20) label)
   else if i < 20 then (numericalSlotRow k m i).2 else (1,1)

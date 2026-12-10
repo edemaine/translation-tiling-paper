@@ -3527,9 +3527,18 @@ single-cube vertical dent ensure rigidity with $2\times2\times1$ blocks.
 This layout uses at most $8(4a^2+b+7)(a+5)$ cubes. The compiler chooses the
 layout with the smaller bound. See \leanfile{Rails/ThinAssembly.lean}.
 
+Before stacking, we quotient out the cyclic factors of orders $199$ and
+$163$, which represented the two shared Wang coordinates. The current Wang
+masks use private markers and fallback primes, and every retained mask
+is a full preimage under the quotient. A tiling of the smaller deck
+lifts by setting both discarded coordinates of each translation to
+zero, which also satisfies the two omitted invariance tests. The
+quotient divides the size estimate by $199\cdot163=32{,}437$. See
+\leanfile{FiniteCompiler/Effective/QuotientCompilerDeck.lean}.
+
 A one-tile alphabet needs zero digits in the same construction.
 It needs at most $2876$ tests, and its stacking prime is at most
-$82{,}920{,}961$, giving at most $2^{2000}$ unit cubes.
+$82{,}920{,}961$, giving at most $2^{1985}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3583,12 +3592,12 @@ the prime bounds up to multiples of $1/4$ and check the resulting
 affine bounds at their breakpoints and by comparing their slopes.
 The uniform bound for $n\geq2$ is
 $$
-  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+191}\cdot 2^{1852}.
+  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+191}\cdot 2^{1838}.
 $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{2000}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{1985}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

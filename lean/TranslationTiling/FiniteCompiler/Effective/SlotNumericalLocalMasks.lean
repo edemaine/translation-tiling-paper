@@ -37,9 +37,9 @@ theorem numericalLocalMasks_primrec : Primrec (fun z : LocalMaskInput =>
     exact mapList hf hmask
 
 
-private def numericalSlope (g : Bool) : ℕ := if g then 0 else 2
+def numericalSlope (g : Bool) : ℕ := if g then 0 else 2
 
-private def numericalExcluded (k m : ℕ) (g : Bool) (i : ℕ) : List ℕ :=
+def numericalExcluded (k m : ℕ) (g : Bool) (i : ℕ) : List ℕ :=
   (List.range k).map fun d => 20+wangCode k m g d i
 
 /-- The single-marker tests for both directions and all numbered slots. -/

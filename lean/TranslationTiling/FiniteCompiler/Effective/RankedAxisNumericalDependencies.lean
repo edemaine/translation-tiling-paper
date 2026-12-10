@@ -98,11 +98,11 @@ theorem numericalLocalMasks_primrec : Primrec (fun z : LocalMaskInput =>
 
 
 
-private def numericalSlope (g : Bool) : ℕ := if g then 0 else 2
+def numericalSlope (g : Bool) : ℕ := if g then 0 else 2
 
 private abbrev MarkIndex := ((((ℕ × ℕ × ℕ) × Bool) × ℕ) × ℕ) × ℕ
 
-private def markerArgs (z : MarkIndex) : LocalMaskInput :=
+def markerArgs (z : MarkIndex) : LocalMaskInput :=
   let N := z.1.1.1.1.1
   let k := z.1.1.1.1.2.1
   let m := z.1.1.1.1.2.2
@@ -110,7 +110,7 @@ private def markerArgs (z : MarkIndex) : LocalMaskInput :=
   let a := SlotParameters.wangCode k m g z.1.1.2 z.1.2
   (N,k,m,primeAt k m a z.2,numericalSlope g,if z.2 < 2 then [20+2*a] else [20+2*a,21+2*a])
 
-private def localMasksOf (a : LocalMaskInput) : List CyclicTile :=
+def localMasksOf (a : LocalMaskInput) : List CyclicTile :=
   numericalLocalMasks a.1 a.2.1 a.2.2.1 a.2.2.2.1 a.2.2.2.2.1 a.2.2.2.2.2
 
 def numericalMarkerAt (z : MarkIndex) : List CyclicTile :=

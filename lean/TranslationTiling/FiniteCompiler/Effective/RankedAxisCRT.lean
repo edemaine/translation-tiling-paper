@@ -62,7 +62,7 @@ private theorem pairwise_added :
   have he := s.prime_injective h
   exact hij ((owner_of_mem i ha).symm.trans (he ▸ owner_of_mem j hb))
 
-private theorem arithmetic_coprime :
+theorem arithmetic_coprime :
     (order (fourValueLayout 0)).Coprime (∏ i : AddedRow k m, rowModulus s.layout (.inr i)) := by
   apply Nat.coprime_fintype_prod_right_iff.mpr
   intro i

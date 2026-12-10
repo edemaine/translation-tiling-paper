@@ -1,3 +1,4 @@
+import TranslationTiling.FiniteCompiler.Effective.QuotientAssembly
 import TranslationTiling.FiniteCompiler.Effective.RankedAxisKernelGeometry
 import TranslationTiling.FiniteCompiler.Effective.SlotAssembly
 
@@ -16,7 +17,7 @@ local instance rankedAxisAssemblyDecEq : DecidableEq (SharedCoordinates.Ambient 
 
 /-- A numerical deck can be assembled directly when decoding its lists
 recovers the kernel and the required graph masks. -/
-private theorem slot_assembly_decodedWith (assemble : List CyclicTile → Tile 3)
+private theorem slot_assembly_decodedWith (assemble : List CyclicTile → Tile 3) (weight : ℕ)
     (K : CyclicTile) (Fs : List CyclicTile) {L : ℕ} {H : ℕ → ℕ}
     (hassemble : ∀ J, (∀ F ∈ K :: Fs, (cyclicTileSet (order s.layout) F).card ≤ J) →
       (∀ F ∈ K :: Fs, F ≠ []) → (∀ F ∈ K :: Fs, ∀ v ∈ F, TestSupportAt 35 H v.1) →
@@ -27,7 +28,7 @@ private theorem slot_assembly_decodedWith (assemble : List CyclicTile → Tile 3
       ((∃ B : Set (Plane × ZMod (order s.layout)), ∀ i : Fin (K :: Fs).length,
         FiniteCompiler.Tiles (cyclicTileSet (order s.layout) ((K :: Fs).getD i.val [])) B) ↔
         TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCap 35 H s.period J L)
+      weight*U.length ≤ reservedVolumeCap 35 H s.period J L)
     (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
     (hs : ∀ F ∈ Fs, ∀ v ∈ F.toFinset.image (decodePoint s.layout),
       TestSupportAt 35 H v.1)
@@ -38,7 +39,7 @@ private theorem slot_assembly_decodedWith (assemble : List CyclicTile → Tile 3
     U ≠ [] ∧ FaceConnected U ∧
       ((∃ A : Set (SharedCoordinates.Ambient s.layout), ∀ F ∈ Cs,
         Tiles (F.toFinset.image (decodePoint s.layout)) A) ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCap 35 H s.period (order s.layout / s.period)
+      weight*U.length ≤ reservedVolumeCap 35 H s.period (order s.layout / s.period)
         L := by
   let Cs := K :: Fs
   have mass (F : CyclicTile) (hmem : F ∈ Cs) :
@@ -93,6 +94,38 @@ private theorem slot_assembly_decodedWith (assemble : List CyclicTile → Tile 3
   exact ⟨hu,hcon,(cyclic_deck_iff s.layout s.crt Cs).symm.trans he,hvol⟩
 
 
+theorem quotient_assembly_decoded (K : CyclicTile) (Fs : List CyclicTile) {P H : ℕ}
+    (hPrime : PrimeBound (order s.layout) P) (hP : 3 < P)
+    (hQuotient : QuotientReady (order s.layout) s.period (K :: Fs))
+    (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
+    (hs : ∀ F ∈ Fs, ∀ v ∈ F.toFinset.image (decodePoint s.layout),
+      TestSupportAt 35 (fun _ => H) v.1)
+    (hF : ∀ F ∈ Fs, ∃ o : SharedCoordinates.Outputs s.layout,
+      Tiles (F.toFinset.image (decodePoint s.layout)) (Set.range (SharedCoordinates.point s.layout o))) :
+    let Cs := K :: Fs
+    let X := SlotParameters.stackTestCap P Cs.length
+    let U := quotientAssembly (((order s.layout,P,X),s.period,H),Cs)
+    U ≠ [] ∧ FaceConnected U ∧
+      ((∃ A : Set (SharedCoordinates.Ambient s.layout), ∀ F ∈ Cs,
+        Tiles (F.toFinset.image (decodePoint s.layout)) A) ↔ TranslationTiling.Tiles U) ∧
+      discardedOrder*U.length ≤ reservedVolumeCap 35 (fun _ => H) s.period (order s.layout / s.period)
+        (reservedCap X P) := by
+  dsimp only
+  let X := SlotParameters.stackTestCap P (K :: Fs).length
+  have hX : 2313 ≤ X := le_max_left ..
+  have hPX : P ≤ X := (le_max_left ..).trans (le_max_right ..)
+  have hcount : (K :: Fs).length ≤ X := (le_max_right ..).trans (le_max_right ..)
+  have hXX : X ≤ X^2 := by
+    rw [pow_two]
+    simpa using Nat.mul_le_mul_left X (show 1 ≤ X by omega)
+  have hP₂ := hPX.trans hXX
+  exact s.slot_assembly_decodedWith (fun L => quotientAssembly (((order s.layout,P,X),s.period,H),L))
+    discardedOrder K Fs (L := reservedCap X P) (H := fun _ => H) (fun J hm hn ht hk =>
+    by
+      obtain ⟨hu,hc,he,hv⟩ := quotientAssembly_facts (J := J) hQuotient s.positive_order
+        hP hX hPrime hP₂ (by omega) s.period_pos hcount hn hm ht hk
+      exact ⟨hu,hc,(coversDeck_indexed ..).symm.trans he,hv⟩) hK hs hF
+
 theorem slot_assembly_decoded (K : CyclicTile) (Fs : List CyclicTile) {P H : ℕ}
     (hPrime : PrimeBound (order s.layout) P) (hP : 3 < P)
     (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
@@ -117,11 +150,14 @@ theorem slot_assembly_decoded (K : CyclicTile) (Fs : List CyclicTile) {P H : ℕ
     rw [pow_two]
     simpa using Nat.mul_le_mul_left X (show 1 ≤ X by omega)
   have hP₂ := hPX.trans hXX
-  exact s.slot_assembly_decodedWith (fun L => guardedAssembly (((order s.layout,P,X),s.period,H),L))
-    K Fs (L := reservedCap X P) (H := fun _ => H) (fun J hm hn ht hk =>
-    guardedAssembly_facts (J := J) s.positive_order hP hX hPrime hP₂
-      (by omega) s.period_pos (Nat.le_of_dvd s.positive_order s.period_dvd)
-      (by simp) hcount hn hm ht hk) hK hs hF
+  have h :=
+    s.slot_assembly_decodedWith (fun L => guardedAssembly (((order s.layout,P,X),s.period,H),L))
+      1 K Fs (L := reservedCap X P) (H := fun _ => H) (fun J hm hn ht hk => by
+        simpa only [one_mul] using
+          (guardedAssembly_facts (J := J) s.positive_order hP hX hPrime hP₂
+            (by omega) s.period_pos (Nat.le_of_dvd s.positive_order s.period_dvd)
+            (by simp) hcount hn hm ht hk)) hK hs hF
+  simpa only [one_mul] using h
 
 /-- Assemble the abstract graph masks using their cyclic representatives. -/
 theorem slot_assembly (Fs : List (Finset (SharedCoordinates.Ambient s.layout))) {P H : ℕ}

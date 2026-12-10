@@ -9,7 +9,7 @@ open FiniteCompiler.Packed FiniteCompiler.Effective Compiler.Effective
 noncomputable section
 
 def axisPublicBound (n : ℕ) : ℝ :=
-  if n ≤ 1 then 2^2000 else
+  if n ≤ 1 then 2^1985 else
     (n + 2) ^ (4.986901 * (Real.logb 2 (Real.logb 2 (n + 2)) +
       Real.logb 2 (Real.logb 2 (Real.logb 2 (n + 2)))) + 168) * (2 : ℝ) ^ 1852
 
@@ -108,7 +108,9 @@ private theorem axis_small_public (T : LeanWang.TileSet) (hb : axisInputLog T.le
   have hp := (compileCompactSlot_correct T).1
   apply axisPublicBound_of_log T (by omega) hp
   by_cases hlo : T.length<65536
-  · exact compileCompactSlot_small_log (by omega) hlo
+  · exact (lg_mono (by exact_mod_cast List.length_pos_iff.mpr hp)
+      (by exact_mod_cast length_le_scaledCubeCount (compileCompactSlot T))).trans
+        (compileCompactSlot_small_log (by omega) hlo)
   have hn64 : (2:ℕ)^64≤T.length := by omega
   have hsame : compileCompactSlot T = compileSlot T := by
     simp [compileCompactSlot,compileSlotTotal,nonemptyInput,
@@ -117,7 +119,7 @@ private theorem axis_small_public (T : LeanWang.TileSet) (hb : axisInputLog T.le
   rw [hsame]
   have hpos : 0 < ((compileSlot T).length:ℝ) := by
     exact_mod_cast List.length_pos_iff.mpr (hsame ▸ hp)
-  exact (lg_mono hpos (Nat.cast_le.mpr (compileSlot_large_sharp T (by omega)))).trans
+  exact (lg_mono hpos (Nat.cast_le.mpr ((length_le_scaledCubeCount _).trans (compileSlot_large_sharp T (by omega))))).trans
     (slotSharpEstimate_log hn64 hb)
 
 private theorem axis_large_public (T : LeanWang.TileSet) (hb : 48≤axisInputLog T.length)
@@ -237,7 +239,9 @@ theorem compileAxisTotal_facts (T : LeanWang.TileSet) :
     split
     · rename_i hr
       obtain ⟨hne,hconn,hiff,hsize⟩ := ternarySlot_log (T:=T) hr.1 hr.2
-      exact ⟨hne,hconn,hiff,axisPublicBound_of_log T (by omega) hne hsize⟩
+      exact ⟨hne,hconn,hiff,axisPublicBound_of_log T (by omega) hne ((lg_mono
+        (by exact_mod_cast List.length_pos_iff.mpr hne)
+        (by exact_mod_cast length_le_scaledCubeCount _)).trans hsize)⟩
     · rename_i hr
       obtain ⟨hne,hconn,hiff⟩ := compileCompactSlot_correct T
       exact ⟨hne,hconn,hiff,axis_small_public T (by omega) hr⟩

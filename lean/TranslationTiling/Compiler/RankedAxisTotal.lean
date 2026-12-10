@@ -19,17 +19,17 @@ private theorem input_large_of_axis {n : ℕ} (h : 48 ≤ axisInputLog n) : 4 �
 theorem ranked_large_bound (T : LeanWang.TileSet) (hn : 4 ≤ T.length)
     (hb : 48 ≤ axisInputLog T.length)
     (hne : compileRankedAxis T ≠ [])
-    (hvol : (compileRankedAxis T).length ≤
+    (hvol : scaledCubeCount (compileRankedAxis T) ≤
       rankedEstimate (rankedDigits T.length (7 * axisLengthParameter T.length))
         (7 * axisLengthParameter T.length)) :
-    ((compileRankedAxis T).length : ℝ) ≤
+    (scaledCubeCount (compileRankedAxis T) : ℝ) ≤
       (T.length+4)^(4.607245*(Real.logb 2 (Real.logb 2 (T.length+4)) +
         Real.logb 2 (Real.logb 2 (Real.logb 2 (T.length+4))))+21) := by
   let x := (T.length : ℝ)+4
   let g := Real.logb 2 (Real.logb 2 x)
   have hx : 0 < x := by dsimp [x]; positivity
-  have hp : 0 < ((compileRankedAxis T).length : ℝ) := by
-    exact_mod_cast List.length_pos_iff.mpr hne
+  have hp : 0 < (scaledCubeCount (compileRankedAxis T) : ℝ) := by
+    exact_mod_cast scaledCubeCount_pos hne
   change _ ≤ x^(4.607245*(g+Real.logb 2 g)+21)
   apply (Real.logb_le_logb (by norm_num : (1:ℝ)<2) hp (Real.rpow_pos_of_pos hx _)).mp
   rw [Real.logb_rpow_eq_mul_logb_of_pos hx]

@@ -122,16 +122,17 @@ theorem ranked_polycube_decoded_for (W : WordArray (system c)) (P0 : Prop)
         (V i (lineValue (system c) i x))) →
       (∀ x p, p ∈ tests → ¬ p.Matches (fun i => V i (lineValue (system c) i x))) → P0)
     {P : ℕ} (hPrime : PrimeBound (order s.layout) P) (hP : 3 < P) (hbound : ∀ i, s.prime i ≤ P)
-    (K : CyclicTile) (Fs : List CyclicTile) (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
+    (K : CyclicTile) (Fs : List CyclicTile)
+    (hQuotient : QuotientReady (order s.layout) s.period (K :: Fs)) (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
     (hmem : s.DeckMembers c hw tests Fs)
     (hall : ∀ F ∈ Fs, s.DeckKind c hw tests (F.toFinset.image (decodePoint s.layout))) :
     let H := rankedRadius P m
     let X := SlotParameters.stackTestCap P (K::Fs).length
-    let U := guardedAssembly (((order s.layout,P,X),s.period,H),K::Fs)
+    let U := quotientAssembly (((order s.layout,P,X),s.period,H),K::Fs)
     U ≠ [] ∧ FaceConnected U ∧ (P0 ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCap 35 (fun _ => H) s.period (order s.layout/s.period) (reservedCap X P) := by
+      discardedOrder*U.length ≤ reservedVolumeCap 35 (fun _ => H) s.period (order s.layout/s.period) (reservedCap X P) := by
   let ds (F : CyclicTile) := F.toFinset.image (decodePoint s.layout)
-  obtain ⟨hne,hconn,hiff,hsize⟩ := s.slot_assembly_decoded K Fs hPrime hP hK
+  obtain ⟨hne,hconn,hiff,hsize⟩ := s.quotient_assembly_decoded K Fs hPrime hP hQuotient hK
     (fun F hF x hx => s.deck_mask_strip c hw tests hbound (hall F hF) x hx)
     (fun F hF => s.deck_mask_mass c hw tests W (hall F hF))
   refine ⟨hne,hconn,?_ ,hsize⟩
@@ -172,16 +173,17 @@ theorem ranked_polycube_decoded_for (W : WordArray (system c)) (P0 : Prop)
 
 theorem ranked_polycube_decoded (W : WordArray (system c))
     {P : ℕ} (hPrime : PrimeBound (order s.layout) P) (hP : 3 < P) (hbound : ∀ i, s.prime i ≤ P)
-    (K : CyclicTile) (Fs : List CyclicTile) (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
+    (K : CyclicTile) (Fs : List CyclicTile)
+    (hQuotient : QuotientReady (order s.layout) s.period (K :: Fs)) (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
     (hmem : s.DeckMembers c hw (patterns c) Fs)
     (hall : ∀ F ∈ Fs, s.DeckKind c hw (patterns c) (F.toFinset.image (decodePoint s.layout))) :
     let H := rankedRadius P m
     let X := SlotParameters.stackTestCap P (K::Fs).length
-    let U := guardedAssembly (((order s.layout,P,X),s.period,H),K::Fs)
+    let U := quotientAssembly (((order s.layout,P,X),s.period,H),K::Fs)
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ reservedVolumeCap 35 (fun _ => H) s.period (order s.layout/s.period) (reservedCap X P) := by
+      discardedOrder*U.length ≤ reservedVolumeCap 35 (fun _ => H) s.period (order s.layout/s.period) (reservedCap X P) := by
   apply s.ranked_polycube_decoded_for c hw (patterns c) W (LeanWang.TilesPlane T)
-    ?_ ?_ hPrime hP hbound K Fs hK hmem hall
+    ?_ ?_ hPrime hP hbound K Fs hQuotient hK hmem hall
   · intro h
     obtain ⟨V,hV,hseed⟩ := exists_wordArray_of_wang c h
     exact ⟨V,hseed,fun p hp x => patterns_sound c p hp _ (hV x)⟩

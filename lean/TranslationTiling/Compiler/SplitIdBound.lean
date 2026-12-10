@@ -69,7 +69,7 @@ attribute [local irreducible] recode compileRankedProjectedWith compileSplitId
 theorem compileSplitId_bound (T : TileSet) (h : 51≤axisInputLog T.length) :
     compileSplitId T ≠ [] ∧ FaceConnected (compileSplitId T) ∧
       (TilesPlane T ↔ TranslationTiling.Tiles (compileSplitId T)) ∧
-      ((compileSplitId T).length:ℝ) ≤
+      (scaledCubeCount (compileSplitId T):ℝ) ≤
         (splitAlphabetBudget T+4)^(4.607245*
           (Real.logb 2 (Real.logb 2 (splitAlphabetBudget T+4)) +
             Real.logb 2 (Real.logb 2 (Real.logb 2 (splitAlphabetBudget T+4))))+21) := by
@@ -162,9 +162,9 @@ private theorem budget_log_le (T : TileSet) (hn : 2≤T.length) (ha : 4≤splitA
   exact (by change 2*Real.logb 2 (a+4)≤26+u+8*Real.logb 2 u at hl; linarith)
 
 def splitIdPublicBound (n : ℕ) : ℝ :=
-  if n≤1 then 2^2000 else
+  if n≤1 then 2^1985 else
     (n+2)^(2.303623*(Real.logb 2 (Real.logb 2 (n+2))+
-      Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+191)*(2:ℝ)^1852
+      Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+191)*(2:ℝ)^1838
 
 private theorem log_input_ge (n : ℕ) (hn : 2≤n) :
     2 ≤ Real.logb 2 ((n:ℝ)+2) := by
@@ -187,7 +187,7 @@ private theorem splitIdPublicBound_of_log {n : ℕ} (hn : 2 ≤ n) {P : Tile 3}
     (hne : P ≠ []) (hlog :
       let u := Real.logb 2 ((n:ℝ)+2)
       let g := Real.logb 2 u
-      Real.logb 2 (P.length:ℝ) ≤ 1852+u*(2.303623*(g+Real.logb 2 g)+191)) :
+      Real.logb 2 (scaledCubeCount P:ℝ) ≤ 1852+u*(2.303623*(g+Real.logb 2 g)+191)) :
     (P.length:ℝ) ≤ splitIdPublicBound n := by
   let x := (n:ℝ)+2
   let u := Real.logb 2 x
@@ -195,12 +195,15 @@ private theorem splitIdPublicBound_of_log {n : ℕ} (hn : 2 ≤ n) {P : Tile 3}
   have hp : 0<(P.length:ℝ) := by exact_mod_cast List.length_pos_iff.mpr hne
   have hx : 0<x := by dsimp [x]; positivity
   rw [splitIdPublicBound,if_neg (by omega : ¬n≤1)]
-  change _ ≤ x^(2.303623*(g+Real.logb 2 g)+191)*(2:ℝ)^1852
+  change _ ≤ x^(2.303623*(g+Real.logb 2 g)+191)*(2:ℝ)^1838
   apply (Real.logb_le_logb (by norm_num : (1:ℝ)<2) hp
     (mul_pos (Real.rpow_pos_of_pos hx _) (by positivity))).mp
   rw [Real.logb_mul (Real.rpow_pos_of_pos hx _).ne' (by positivity),lg_two_pow,
     Real.logb_rpow_eq_mul_logb_of_pos hx]
-  exact hlog.trans_eq (by change _ = _*u+_; ring)
+  have h := log_cubeCount_le_of_scaled hne hlog
+  convert h using 1
+  ring
+
 
 private theorem ranked_large_split_log {n : ℕ} (hn : 4 ≤ n)
     (hb : 48 ≤ axisInputLog n) (hcut : axisInputLog n < 51) :
@@ -274,7 +277,7 @@ private theorem compileRankedTotal_split_bound (T : TileSet) (hcut : axisInputLo
       omega
     obtain ⟨hne,_,_,hvol⟩ := compileRankedAxis_correct T (by omega)
     apply splitIdPublicBound_of_log hn' hne
-    have hp : 0<((compileRankedAxis T).length:ℝ) := by exact_mod_cast List.length_pos_iff.mpr hne
+    have hp : 0<(scaledCubeCount (compileRankedAxis T):ℝ) := by exact_mod_cast scaledCubeCount_pos hne
     have he := lg_mono hp (ranked_large_bound T hn4 hb hne hvol)
     rw [Real.logb_rpow_eq_mul_logb_of_pos (by positivity)] at he
     exact (he.trans_eq (mul_comm ..)).trans (ranked_large_split_log hn4 hb hcut)
@@ -294,8 +297,8 @@ private theorem compileRankedTotal_split_bound (T : TileSet) (hcut : axisInputLo
           show ¬ (10 ≤ T.length ∧ T.length ≤ 729) by omega,
           show T.length ≠ 0 by omega]
       rw [hsame]
-      have hp : 0 < ((compileSlot T).length:ℝ) := by
-        exact_mod_cast List.length_pos_iff.mpr (hsame ▸ hne)
+      have hp : 0 < (scaledCubeCount (compileSlot T):ℝ) := by
+        exact_mod_cast scaledCubeCount_pos (hsame ▸ hne)
       exact (lg_mono hp (Nat.cast_le.mpr (compileSlot_large_sharp T (by omega)))).trans
         (slotSharpEstimate_split_log hn64 (by exact Nat.lt_of_not_ge hb))
 
@@ -358,7 +361,7 @@ theorem compileSplitId_public (T : TileSet) (h : 51≤axisInputLog T.length) :
     nlinarith only [hmul,hrem,hdiff,hu]
   have hne := (compileSplitId_bound T h).1
   apply splitIdPublicBound_of_log hn' hne
-  have hp : 0<((compileSplitId T).length:ℝ) := by exact_mod_cast List.length_pos_iff.mpr hne
+  have hp : 0<(scaledCubeCount (compileSplitId T):ℝ) := by exact_mod_cast scaledCubeCount_pos hne
   have hlog := lg_mono hp hvol
   rw [Real.logb_rpow_eq_mul_logb_of_pos (by positivity)] at hlog
   exact (hlog.trans_eq (mul_comm ..)).trans (by linarith only [hbound])

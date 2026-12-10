@@ -22,7 +22,7 @@ private theorem addedRow_iff (i : RankedRow k m) :
   · simp [rowNumber]
     omega
 
-private theorem rankedExtraLows_mem (r : ℕ) :
+theorem rankedExtraLows_mem (r : ℕ) :
     r ∈ rankedExtraLows k m ↔ ∃ i : AddedRow k m, (parameters k m).layout.lowSize (.inr i) = r := by
   simp only [rankedExtraLows,List.mem_map,List.mem_range]
   constructor

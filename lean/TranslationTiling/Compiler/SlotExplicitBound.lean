@@ -14,11 +14,24 @@ set_option maxRecDepth 40000
 attribute [local irreducible] slotSearchCap slotPrimeAt
 
 def slotExplicitBound (n : ℕ) : ℝ :=
-  if n ≤ 1 then 2^2000 else
+  if n ≤ 1 then 2^1985 else
     ((n : ℝ)+4)^(5*Real.logb 2 (Real.logb 2 ((n : ℝ)+4)) +
       5*Real.logb 2 (Real.logb 2 (Real.logb 2 ((n : ℝ)+4)))+330+1322/Real.logb 2 ((n : ℝ)+4))
 
 abbrev slotPublicBound := slotExplicitBound
+
+/-- Removing the two coordinates saves at least 14 bits in the volume bound. -/
+theorem log_cubeCount_le_of_scaled {U : Tile 3} {B : ℝ} (hU : U ≠ [])
+    (h : Real.logb 2 (scaledCubeCount U : ℝ) ≤ B) :
+    Real.logb 2 (U.length : ℝ) ≤ B - 14 := by
+  have hh : (14 : ℝ) ≤ Real.logb 2 (discardedOrder : ℝ) := by
+    simpa only [lg_two_pow,Nat.cast_ofNat] using
+      lg_mono (by positivity : (0:ℝ) < 2^14)
+        (show (2:ℝ)^14 ≤ (discardedOrder : ℝ) by norm_num [discardedOrder])
+  have hp : 0 < (U.length : ℝ) := by exact_mod_cast List.length_pos_iff.mpr hU
+  rw [show (scaledCubeCount U : ℝ) = (discardedOrder : ℝ)*(U.length : ℝ) from Nat.cast_mul _ _,
+    Real.logb_mul (by norm_num [discardedOrder]) hp.ne'] at h
+  linarith
 
 private theorem dyadic_log_le {x : ℝ} (hx : 0 < x) {i : ℕ} (h : x ≤ (2 : ℝ)^i) :
     Real.logb 2 x ≤ i := by simpa only [lg_two_pow] using lg_mono hx h
@@ -176,8 +189,8 @@ private theorem widthEight_three :
 
 theorem compileSlot_widthEight (T : LeanWang.TileSet) (hn : 65536 ≤ T.length)
     (hb : Nat.log 2 (Nat.log 2 T.length) = 4) :
-    if T.length ≤ 20412^2 then (compileSlot T).length ≤ 2^5500
-    else (compileSlot T).length ≤ 2^7020 := by
+    if T.length ≤ 20412^2 then scaledCubeCount (compileSlot T) ≤ 2^5500
+    else scaledCubeCount (compileSlot T) ≤ 2^7020 := by
   have ht : wideSlotLength T.length = 2 := by unfold wideSlotLength; rw [hb]; decide
   have hlo : 16 ≤ Nat.log 2 T.length :=
     (Nat.le_log_iff_pow_le (by decide) (by omega)).mpr (by simpa using hn)
@@ -262,19 +275,19 @@ private theorem input_logs_lower {n : ℕ} {a b c d e f h : ℕ} (hb : 0<b) (hd 
   input_logs_lower_from hb hd hf hh (by decide) ha hc he ha₀ hc₀
 
 private theorem small_slot_log {T : LeanWang.TileSet} (hn : 2 ≤ T.length)
-    (hlt : T.length < 65536) (hB : 0 < ((compileSlot T).length : ℝ)) :
+    (hlt : T.length < 65536) (hB : 0 < (scaledCubeCount (compileSlot T) : ℝ)) :
     let u := Real.logb 2 ((T.length : ℝ)+4)
     let g := Real.logb 2 u
-    Real.logb 2 ((compileSlot T).length : ℝ) ≤ 1322+u*(5*g+5*Real.logb 2 g+330) := by
+    Real.logb 2 (scaledCubeCount (compileSlot T) : ℝ) ≤ 1322+u*(5*g+5*Real.logb 2 g+330) := by
   let x := (T.length : ℝ)+4
   let u := Real.logb 2 x
   let g := Real.logb 2 u
   let l := Real.logb 2 g
   have hx : 0<x := by dsimp [x]; positivity
-  have dyadic {E : ℕ} {U G L : ℝ} (he : (compileSlot T).length ≤ 2^E)
+  have dyadic {E : ℕ} {U G L : ℝ} (he : scaledCubeCount (compileSlot T) ≤ 2^E)
       (hlower : U≤u ∧ G≤g ∧ L≤l) (hU : 0≤U) (hE : (E:ℝ)≤1322+U*(5*G+5*L+330))
       (hP : 0≤5*G+5*L+330) :
-      Real.logb 2 ((compileSlot T).length : ℝ) ≤ 1322+u*(5*g+5*l+330) := by
+      Real.logb 2 (scaledCubeCount (compileSlot T) : ℝ) ≤ 1322+u*(5*g+5*l+330) := by
     refine (dyadic_log_le hB (by exact_mod_cast he)).trans (hE.trans ?_)
     have htail : 5*G+5*L+330≤5*g+5*l+330 := by linarith [hlower.2.1,hlower.2.2]
     exact add_le_add_right (mul_le_mul hlower.1 htail hP (hU.trans hlower.1)) _
@@ -296,12 +309,12 @@ private theorem small_slot_log {T : LeanWang.TileSet} (hn : 2 ≤ T.length)
   let k := slotPackedDigits T.length 1
   have bound {j : ℕ} (hj : k = j)
       (hf : 4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius j 4 3)+4229 ≤ 2^811) :
-      (compileSlot T).length ≤ slotShortEstimate j 4 3 := by
+      scaledCubeCount (compileSlot T) ≤ slotShortEstimate j 4 3 := by
     have hb := compileSlot_widthFour T (by omega) ht (show
       4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius k 4 3)+4229 ≤ 2^811 by
         rw [hj]
         exact hf)
-    change (compileSlot T).length ≤ slotShortEstimate k 4 3 at hb
+    change scaledCubeCount (compileSlot T) ≤ slotShortEstimate k 4 3 at hb
     rwa [hj] at hb
   by_cases h₁ : T.length ≤ 108
   · have hk : k = 1 := slot_digits_at_four (by decide) (by simpa using h₁) (Or.inl rfl)
@@ -364,7 +377,8 @@ theorem compileSlot_explicit (T : LeanWang.TileSet) (hn : 0 < T.length) :
   · rw [slotExplicitBound,ite_eq_left h]
     exact_mod_cast compileSlot_one T (by omega)
   · by_cases hlarge : 65536 ≤ T.length
-    · exact (Nat.cast_le.mpr (compileSlot_large T (by omega))).trans (slot_size_bound_explicit hlarge)
+    · exact (Nat.cast_le.mpr ((length_le_scaledCubeCount _).trans (compileSlot_large T (by omega)))).trans
+        (slot_size_bound_explicit hlarge)
     · have hp : 0 < ((compileSlot T).length : ℝ) := by
         exact_mod_cast List.length_pos_iff.mpr (compileSlot_correct T hn).1
       rw [slotExplicitBound,ite_eq_right h]
@@ -374,7 +388,10 @@ theorem compileSlot_explicit (T : LeanWang.TileSet) (hn : 0 < T.length) :
         have hp' : (0:ℝ)<T.length := by exact_mod_cast hn
         linarith
       rw [slotBoundLog hx']
-      exact small_slot_log (by omega) (by omega) hp
+      have hpos : 0 < (scaledCubeCount (compileSlot T):ℝ) := by
+        exact_mod_cast scaledCubeCount_pos (compileSlot_correct T hn).1
+      exact (lg_mono hp (by exact_mod_cast length_le_scaledCubeCount (compileSlot T))).trans
+        (small_slot_log (by omega) (by omega) hpos)
 
 /-- Asymptotic size of the computable slot compiler. -/
 theorem compileSlot_logarithmic :
@@ -533,31 +550,31 @@ private theorem compileCompactSlot_small_log_of (ranked : Option Bool) {T : Lean
     (hlt : T.length < 65536) :
     let u := Real.logb 2 ((T.length : ℝ)+2)
     let g := Real.logb 2 u
-    Real.logb 2 ((compileCompactSlot T).length : ℝ) ≤ 1852+u*(compactRate ranked g (Real.logb 2 g)) := by
+    Real.logb 2 (scaledCubeCount (compileCompactSlot T) : ℝ) ≤ 1852+u*(compactRate ranked g (Real.logb 2 g)) := by
   let u := Real.logb 2 ((T.length : ℝ)+2)
   let g := Real.logb 2 u
   let l := Real.logb 2 g
   let U := compileCompactSlot T
-  have hU : 0 < (U.length : ℝ) := by
-    exact_mod_cast List.length_pos_iff.mpr (compileCompactSlot_correct T).1
-  have compare {E A G L : ℝ} (he : Real.logb 2 (U.length:ℝ) ≤ E)
+  have hU : 0 < (scaledCubeCount U : ℝ) := by
+    exact_mod_cast scaledCubeCount_pos (compileCompactSlot_correct T).1
+  have compare {E A G L : ℝ} (he : Real.logb 2 (scaledCubeCount U:ℝ) ≤ E)
       (hlo : A≤u ∧ G≤g ∧ L≤l) (hA : 0≤A)
       (hE : E≤1852+A*(compactRate ranked G L)) (hP : 0≤compactRate ranked G L) :
-      Real.logb 2 (U.length:ℝ) ≤ 1852+u*(compactRate ranked g l) := by
+      Real.logb 2 (scaledCubeCount U:ℝ) ≤ 1852+u*(compactRate ranked g l) := by
     have hP' : compactRate ranked G L ≤ compactRate ranked g l := by
       rcases ranked with _ | (_ | _) <;> simp [compactRate] <;> linarith [hlo.2.1,hlo.2.2]
     exact he.trans (hE.trans (add_le_add le_rfl (mul_le_mul hlo.1 hP' hP (hA.trans hlo.1))))
-  have powerLog {p q : ℕ} (hp : 0<p) (he : U.length^p ≤ (2:ℕ)^q) :
-      Real.logb 2 (U.length:ℝ) ≤ (q:ℝ)/p := by
-    have hpow : (U.length:ℝ)^p ≤ (2:ℝ)^q := by exact_mod_cast he
+  have powerLog {p q : ℕ} (hp : 0<p) (he : scaledCubeCount U^p ≤ (2:ℕ)^q) :
+      Real.logb 2 (scaledCubeCount U:ℝ) ≤ (q:ℝ)/p := by
+    have hpow : (scaledCubeCount U:ℝ)^p ≤ (2:ℝ)^q := by exact_mod_cast he
     have hh := dyadic_log_le (pow_pos hU p) hpow
     rw [Real.logb_pow] at hh
     exact (le_div_iff₀ (by exact_mod_cast hp)).mpr (by rwa [mul_comm])
-  have dyad {e : ℕ} (h : U.length ≤ 2^e) : Real.logb 2 (U.length:ℝ) ≤ e :=
+  have dyad {e : ℕ} (h : scaledCubeCount U ≤ 2^e) : Real.logb 2 (scaledCubeCount U:ℝ) ≤ e :=
     dyadic_log_le hU (by exact_mod_cast h)
   have hsame (hn' : ¬ (10 ≤ T.length ∧ T.length ≤ 729)) : U = compileSlot T := by
     simp [U,compileCompactSlot,compileSlotTotal,hn',nonemptyInput,show T.length ≠ 0 by omega]
-  change Real.logb 2 (U.length:ℝ) ≤ 1852+u*(compactRate ranked g l)
+  change Real.logb 2 (scaledCubeCount U:ℝ) ≤ 1852+u*(compactRate ranked g l)
   by_cases h₃ : T.length ≤ 3
   · have he := compileSlot_twoOrThree_pow T hn h₃
     rw [← hsame (by omega)] at he
@@ -604,7 +621,7 @@ private theorem compileCompactSlot_small_log_of (ranked : Option Bool) {T : Lean
       simp [U,compileCompactSlot,show 10 ≤ T.length ∧ T.length ≤ 729 from ⟨by omega,h₇⟩]
     rw [← hu] at he
     by_cases h₂₇ : T.length ≤ 27
-    · have he : U.length ≤ 2^2475 := by simpa [compactSlotDigits,h₂₇] using he
+    · have he : scaledCubeCount U ≤ 2^2475 := by simpa [compactSlotDigits,h₂₇] using he
       refine compare (dyad he) (A:=7/2) (G:=7/4) (L:=3/4)
         ?_ (by norm_num)
         (by rcases ranked with _ | (_ | _) <;> norm_num [compactRate]) (by rcases ranked with _ | (_ | _) <;> norm_num [compactRate])
@@ -612,14 +629,14 @@ private theorem compileCompactSlot_small_log_of (ranked : Option Bool) {T : Lean
         (by decide) (by decide) (by decide) (by omega) (by decide) (by decide +kernel)
         (by norm_num) (by norm_num) (by decide) (by decide))
     by_cases h₈₁ : T.length ≤ 81
-    · have he : U.length ≤ 2^2595 := by simpa [compactSlotDigits,h₂₇,h₈₁] using he
+    · have he : scaledCubeCount U ≤ 2^2595 := by simpa [compactSlotDigits,h₂₇,h₈₁] using he
       refine compare (dyad he) (A:=24/5) (G:=2/1) (L:=1/1)
         ?_ (by norm_num)
         (by rcases ranked with _ | (_ | _) <;> norm_num [compactRate]) (by rcases ranked with _ | (_ | _) <;> norm_num [compactRate])
       simpa only [Nat.cast_ofNat,Nat.cast_one,Nat.cast_zero,div_one] using (input_logs_lower_from (n:=T.length) (offset:=2) (h:=30) (a:=24) (b:=5) (c:=2) (d:=1) (e:=1) (f:=1)
         (by decide) (by decide) (by decide) (by omega) (by decide) (by decide +kernel)
         (by norm_num) (by norm_num) (by decide) (by decide))
-    · have he : U.length ≤ 2^2835 := he.trans (Nat.pow_le_pow_right (by decide) (by omega))
+    · have he : scaledCubeCount U ≤ 2^2835 := he.trans (Nat.pow_le_pow_right (by decide) (by omega))
       refine compare (dyad he) (A:=6/1) (G:=2/1) (L:=1/1)
         ?_ (by norm_num)
         (by rcases ranked with _ | (_ | _) <;> norm_num [compactRate]) (by rcases ranked with _ | (_ | _) <;> norm_num [compactRate])
@@ -629,14 +646,14 @@ private theorem compileCompactSlot_small_log_of (ranked : Option Bool) {T : Lean
   let k := slotPackedDigits T.length 1
   have bound {j : ℕ} (hj : k = j)
       (hf : 4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius j 4 3)+4229 ≤ 2^811) :
-      (compileSlot T).length ≤ slotShortEstimate j 4 3 := by
+      scaledCubeCount (compileSlot T) ≤ slotShortEstimate j 4 3 := by
     have hb := compileSlot_widthFour T (by omega) (explicit_small_width hlt) (show
       4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius k 4 3)+4229 ≤ 2^811 by rw [hj]; exact hf)
-    change (compileSlot T).length ≤ slotShortEstimate k 4 3 at hb
+    change scaledCubeCount (compileSlot T) ≤ slotShortEstimate k 4 3 at hb
     rwa [hj] at hb
   by_cases h₂ : T.length ≤ 11664
   · have hk : k = 2 := slot_digits_at_four (by decide) h₂ (Or.inr (by omega))
-    have he : U.length ≤ 2^3677 := by
+    have he : scaledCubeCount U ≤ 2^3677 := by
       change slotPackedDigits T.length 1 = 2 at hk
       rw [hsame (by omega),compileSlot_wide T (by omega),explicit_small_width hlt,hk]
       exact compileSlotWith_widthFourTwo_bound T (by omega) h₂
@@ -647,7 +664,7 @@ private theorem compileCompactSlot_small_log_of (ranked : Option Bool) {T : Lean
       (by decide) (by decide) (by decide) (by omega) (by decide) (by decide +kernel)
       (by norm_num) (by norm_num) (by decide) (by decide))
   · have hk : k = 3 := slot_digits_at_four (by decide) (by omega) (Or.inr (by omega))
-    have he : U.length ≤ 2^4432 := by rw [hsame (by omega)]; exact (bound hk shortSize_3_4.1).trans shortSize_3_4.2
+    have he : scaledCubeCount U ≤ 2^4432 := by rw [hsame (by omega)]; exact (bound hk shortSize_3_4.1).trans shortSize_3_4.2
     refine compare (dyad he) (A:=27/2) (G:=15/4) (L:=19/10)
       ?_ (by norm_num)
       (by rcases ranked with _ | (_ | _) <;> norm_num [compactRate]) (by rcases ranked with _ | (_ | _) <;> norm_num [compactRate])
@@ -660,7 +677,7 @@ theorem compileCompactSlot_small_log {T : LeanWang.TileSet} (hn : 2 ≤ T.length
     (hlt : T.length < 65536) :
     let u := Real.logb 2 ((T.length : ℝ)+2)
     let g := Real.logb 2 u
-    Real.logb 2 ((compileCompactSlot T).length : ℝ) ≤
+    Real.logb 2 (scaledCubeCount (compileCompactSlot T) : ℝ) ≤
       1852+u*(4.986901*(g+Real.logb 2 g)+168) :=
   compileCompactSlot_small_log_of (some false) hn hlt
 
@@ -668,7 +685,7 @@ theorem compileCompactSlot_ranked_small_log {T : LeanWang.TileSet} (hn : 2 ≤ T
     (hlt : T.length < 65536) :
     let u := Real.logb 2 ((T.length : ℝ)+2)
     let g := Real.logb 2 u
-    Real.logb 2 ((compileCompactSlot T).length : ℝ) ≤
+    Real.logb 2 (scaledCubeCount (compileCompactSlot T) : ℝ) ≤
       1852+u*(4.607245*(g+Real.logb 2 g)+169) :=
   compileCompactSlot_small_log_of (some true) hn hlt
 
@@ -676,7 +693,7 @@ theorem compileCompactSlot_split_small_log {T : LeanWang.TileSet} (hn : 2 ≤ T.
     (hlt : T.length < 65536) :
     let u := Real.logb 2 ((T.length : ℝ)+2)
     let g := Real.logb 2 u
-    Real.logb 2 ((compileCompactSlot T).length : ℝ) ≤
+    Real.logb 2 (scaledCubeCount (compileCompactSlot T) : ℝ) ≤
       1852+u*(2.303623*(g+Real.logb 2 g)+191) :=
   compileCompactSlot_small_log_of none hn hlt
 
@@ -769,7 +786,7 @@ private theorem ternarySlot_log_of (ranked : Option Bool) {T : LeanWang.TileSet}
     let g := Real.logb 2 u
     let U := compileSlotWith T (ternarySlotDigits T.length) 1 1
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      Real.logb 2 (U.length:ℝ) ≤ 1852+u*(compactRate ranked g (Real.logb 2 g)) := by
+      Real.logb 2 (scaledCubeCount U:ℝ) ≤ 1852+u*(compactRate ranked g (Real.logb 2 g)) := by
   let n := T.length
   let k := ternarySlotDigits n
   let x := (n:ℝ)+2
@@ -793,7 +810,7 @@ private theorem ternarySlot_log_of (ranked : Option Bool) {T : LeanWang.TileSet}
   obtain ⟨hne,hconn,hi,_⟩ := compileSlotWith_correct T (k:=k) (m:=1) (w:=1) (by omega)
     (by decide) (by decide) hcap
   refine ⟨hne,hconn,hi,?_⟩
-  have hp : 0 < (U.length:ℝ) := by exact_mod_cast List.length_pos_iff.mpr hne
+  have hp : 0 < (scaledCubeCount U:ℝ) := by exact_mod_cast scaledCubeCount_pos hne
   have hu16 : (16:ℝ)≤u := by
     have hh : (2:ℝ)^16≤x := by dsimp [x]; exact_mod_cast (by omega : (2:ℕ)^16≤n+2)
     simpa only [lg_two_pow,Nat.cast_ofNat] using lg_mono (by positivity) hh
@@ -835,7 +852,7 @@ theorem ternarySlot_log {T : LeanWang.TileSet} (hn : 65536 ≤ T.length) (hlt : 
     let g := Real.logb 2 u
     let U := compileSlotWith T (ternarySlotDigits T.length) 1 1
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      Real.logb 2 (U.length:ℝ) ≤ 1852+u*(4.986901*(g+Real.logb 2 g)+168)  :=
+      Real.logb 2 (scaledCubeCount U:ℝ) ≤ 1852+u*(4.986901*(g+Real.logb 2 g)+168)  :=
   ternarySlot_log_of (some false) hn hlt
 
 theorem ternarySlot_ranked_log {T : LeanWang.TileSet} (hn : 65536 ≤ T.length) (hlt : T.length < 2^64) :
@@ -843,7 +860,7 @@ theorem ternarySlot_ranked_log {T : LeanWang.TileSet} (hn : 65536 ≤ T.length) 
     let g := Real.logb 2 u
     let U := compileSlotWith T (ternarySlotDigits T.length) 1 1
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      Real.logb 2 (U.length:ℝ) ≤ 1852+u*(4.607245*(g+Real.logb 2 g)+169)  :=
+      Real.logb 2 (scaledCubeCount U:ℝ) ≤ 1852+u*(4.607245*(g+Real.logb 2 g)+169)  :=
   ternarySlot_log_of (some true) hn hlt
 
 
@@ -852,7 +869,7 @@ theorem ternarySlot_split_log {T : LeanWang.TileSet} (hn : 65536 ≤ T.length) (
     let g := Real.logb 2 u
     let U := compileSlotWith T (ternarySlotDigits T.length) 1 1
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      Real.logb 2 (U.length:ℝ) ≤ 1852+u*(2.303623*(g+Real.logb 2 g)+191) :=
+      Real.logb 2 (scaledCubeCount U:ℝ) ≤ 1852+u*(2.303623*(g+Real.logb 2 g)+191) :=
   ternarySlot_log_of none hn hlt
 
 

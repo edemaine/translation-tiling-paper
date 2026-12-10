@@ -1,3 +1,4 @@
+import TranslationTiling.FiniteCompiler.Effective.QuotientAssembly
 import TranslationTiling.Compiler.RankedAxisEstimate
 import TranslationTiling.FiniteCompiler.Effective.RankedAxisNumericalActivation
 import TranslationTiling.FiniteCompiler.Effective.RankedAxisNumericalGuards
@@ -71,7 +72,7 @@ def compileRankedAxis (T : LeanWang.TileSet) : Tile 3 :=
   let N := numericalOrder k m
   let deck := rankedDeckCodes T k m w
   let X := SlotParameters.stackTestCap P deck.length
-  guardedAssembly (((N,P,X),(numericalLows k m).prod,H),deck)
+  quotientAssembly (((N,P,X),(numericalLows k m).prod,H),deck)
 
 end
 end TranslationTiling.Compiler.Size

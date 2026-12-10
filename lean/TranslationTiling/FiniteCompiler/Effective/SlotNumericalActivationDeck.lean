@@ -19,7 +19,7 @@ private theorem selectedPositions_primrec :
   have ht : PrimrecPred (fun z : (ℕ × ℕ) × List ℕ => z.2.length = z.1.2) := by fun_prop
   exact filterList (p := fun z xs => xs.length = z.2) hf ht
 
-private theorem selectedPositions_mem (m r : ℕ) (xs : List ℕ) :
+theorem selectedPositions_mem (m r : ℕ) (xs : List ℕ) :
     xs ∈ selectedPositions m r ↔ List.Sublist xs (List.range m) ∧ xs.length = r := by
   simp [selectedPositions,List.mem_sublists']
 
@@ -68,10 +68,10 @@ private theorem listedSlots_eq {m : ℕ} (xs : List ℕ) (hx : List.Sublist xs (
   refine ⟨S,he,?_⟩
   rw [← he,listedSlots,List.length_map,Finset.length_sort]
 
-private def selectedNumbers (k m : ℕ) (g : Bool) (d : ℕ) (xs : List ℕ) : List ℕ :=
+def selectedNumbers (k m : ℕ) (g : Bool) (d : ℕ) (xs : List ℕ) : List ℕ :=
   xs.map fun i => 20 + wangCode k m g d i
 
-private def numberedObservations (k m : ℕ) (g : Bool) (d : ℕ) (xs : List ℕ) : List ℕ :=
+def numberedObservations (k m : ℕ) (g : Bool) (d : ℕ) (xs : List ℕ) : List ℕ :=
   (List.range (4*xs.length)).map fun q =>
     let i := xs.getD (q/4) 0
     let j := q%4

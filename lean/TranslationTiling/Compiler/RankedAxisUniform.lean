@@ -7,15 +7,15 @@ open FiniteCompiler.Packed FiniteCompiler.Effective Compiler.Effective
 noncomputable section
 
 def rankedPublicBound (n : ℕ) : ℝ :=
-  if n ≤ 1 then 2^2000 else
+  if n ≤ 1 then 2^1985 else
     (n + 2) ^ (4.607245 * (Real.logb 2 (Real.logb 2 (n + 2)) +
-      Real.logb 2 (Real.logb 2 (Real.logb 2 (n + 2)))) + 169) * (2 : ℝ) ^ 1852
+      Real.logb 2 (Real.logb 2 (Real.logb 2 (n + 2)))) + 169) * (2 : ℝ) ^ 1838
 
 theorem rankedPublicBound_of_log (T : LeanWang.TileSet) (hn : 2≤T.length)
     {U : Tile 3} (hU : U ≠ [])
     (hlog : let u := Real.logb 2 ((T.length:ℝ)+2)
       let g := Real.logb 2 u
-      Real.logb 2 (U.length:ℝ) ≤ 1852+u*(4.607245*(g+Real.logb 2 g)+169)) :
+      Real.logb 2 (scaledCubeCount U:ℝ) ≤ 1852+u*(4.607245*(g+Real.logb 2 g)+169)) :
     (U.length:ℝ) ≤ rankedPublicBound T.length := by
   let x := (T.length:ℝ)+2
   let u := Real.logb 2 x
@@ -23,13 +23,16 @@ theorem rankedPublicBound_of_log (T : LeanWang.TileSet) (hn : 2≤T.length)
   have hp : 0 < (U.length:ℝ) := by exact_mod_cast List.length_pos_iff.mpr hU
   have hx : 0 < x := by dsimp [x]; positivity
   rw [rankedPublicBound,ite_eq_right (by omega)]
-  change _ ≤ x^(4.607245*(g+Real.logb 2 g)+169)*(2:ℝ)^1852
-  have hq : 0 < x^(4.607245*(g+Real.logb 2 g)+169)*(2:ℝ)^1852 :=
+  change _ ≤ x^(4.607245*(g+Real.logb 2 g)+169)*(2:ℝ)^1838
+  have hq : 0 < x^(4.607245*(g+Real.logb 2 g)+169)*(2:ℝ)^1838 :=
     mul_pos (Real.rpow_pos_of_pos hx _) (by positivity)
   apply (Real.logb_le_logb (by norm_num : (1:ℝ)<2) hp hq).mp
   rw [Real.logb_mul (Real.rpow_pos_of_pos hx _).ne' (by norm_num), lg_two_pow,
     Real.logb_rpow_eq_mul_logb_of_pos hx]
-  exact hlog.trans_eq (by change _ = (4.607245*(g+Real.logb 2 g)+169)*u+1852; ring)
+  have h := log_cubeCount_le_of_scaled hU hlog
+  convert h using 1
+  ring
+
 
 theorem ranked_small_public (T : LeanWang.TileSet) (hb : axisInputLog T.length < 48)
     (hr : ¬ (65536≤T.length ∧ T.length<(2:ℕ)^64)) :
@@ -48,14 +51,14 @@ theorem ranked_small_public (T : LeanWang.TileSet) (hb : axisInputLog T.length <
       show ¬ (10 ≤ T.length ∧ T.length ≤ 729) by omega,
       show T.length ≠ 0 by omega]
   rw [hsame]
-  have hpos : 0 < ((compileSlot T).length:ℝ) := by
-    exact_mod_cast List.length_pos_iff.mpr (hsame ▸ hp)
+  have hpos : 0 < (scaledCubeCount (compileSlot T):ℝ) := by
+    exact_mod_cast scaledCubeCount_pos (hsame ▸ hp)
   exact (lg_mono hpos (Nat.cast_le.mpr (compileSlot_large_sharp T (by omega)))).trans
     (slotSharpEstimate_ranked_log hn64 hb)
 
 theorem ranked_large_public (T : LeanWang.TileSet) (hn : 4 ≤ T.length)
     (U : Tile 3) (hU : U ≠ [])
-    (h : (U.length:ℝ) ≤
+    (h : (scaledCubeCount U:ℝ) ≤
       (T.length+4)^(4.607245*(Real.logb 2 (Real.logb 2 (T.length+4)) +
         Real.logb 2 (Real.logb 2 (Real.logb 2 (T.length+4))))+21)) :
     (U.length:ℝ) ≤ rankedPublicBound T.length := by
@@ -109,8 +112,8 @@ theorem ranked_large_public (T : LeanWang.TileSet) (hn : 4 ≤ T.length)
     have hh := mul_le_mul hv (show 4.607245*r+21≤4.607245*(s+2)+21 by linarith)
       (by linarith : 0≤4.607245*r+21) (by linarith : 0≤u+1)
     nlinarith only [hh,hs,hu]
-  have hp : 0 < ((U).length:ℝ) := by
-    exact_mod_cast List.length_pos_iff.mpr hU
+  have hp : 0 < (scaledCubeCount U:ℝ) := by
+    exact_mod_cast scaledCubeCount_pos hU
   apply rankedPublicBound_of_log T (by omega) hU
   have he := lg_mono hp h
   rw [Real.logb_rpow_eq_mul_logb_of_pos hy] at he
