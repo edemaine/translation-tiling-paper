@@ -3,7 +3,7 @@ import TranslationTiling.FiniteCompiler.Effective.SlotSmallPrimeCertificates
 
 namespace TranslationTiling.Compiler.Size
 
-open FiniteCompiler.Packed FiniteCompiler.Packed.SlotParameters
+open FiniteCompiler FiniteCompiler.Packed FiniteCompiler.Packed.SlotParameters
 open FiniteCompiler.SharedCoordinates FiniteCompiler.Effective
 
 noncomputable section
@@ -17,12 +17,13 @@ private theorem dyadic_le {i j : ℕ} (h : i ≤ j) : (2 : ℝ)^i ≤ (2 : ℝ)^
 private theorem dyadic_log_le {x : ℝ} (hx : 0 < x) {i : ℕ} (h : x ≤ (2 : ℝ)^i) :
     Real.logb 2 x ≤ i := by simpa only [lg_two_pow] using lg_mono hx h
 
-private theorem arithmetic_order_le : order (fourValueLayout 0) ≤ 2^1893 := by
-  rw [fourValueLayout_order]
-  simpa only [Nat.mul_zero,pow_zero,Nat.mul_one] using fourValueRows_order_bound 0
-
-private theorem arithmetic_count_le : arithmeticBaseline.length ≤ 1000 := by
+private theorem arithmetic_order_le : order ArithmeticMarkers.layout ≤ 2^1893 := by
+  rw [ArithmeticMarkers.order_eq]
   decide +kernel
+
+private theorem arithmetic_count_le : ArithmeticMarkers.baseline.length ≤ 1000 := by
+  rw [ArithmeticMarkers.baseline_length]
+  decide
 
 private theorem lg_two_times {x : ℝ} (hx : 0 < x) :
     Real.logb 2 (2*x) = 1+Real.logb 2 x := by
@@ -709,7 +710,7 @@ theorem slotRefinedEstimate_log_at {n : ℕ} (hn : 65536 ≤ n) :
   let P := slotStackPrimeCap Q
   let X := stackTestCap P (slotDeckCap k m ((slotRadix m (3*t))^k))
   let H := slotAssemblyRadius k m (3*t)
-  let N := order (fourValueLayout 0)
+  let N := order ArithmeticMarkers.layout
   have hx : 0 < x := by dsimp [x]; positivity
   have hk : 1 ≤ k := le_max_left ..
   have hm₁ : 1 ≤ m := by omega
@@ -777,7 +778,7 @@ theorem slotRefinedEstimate_log_at {n : ℕ} (hn : 65536 ≤ n) :
     have hd := slot_deck_cap_polynomial k m ((slotRadix m (3*t))^k) (n+4)
       (by omega) hkx hmx hkmx h2m hD
     have hd' : (slotDeckCap k m ((slotRadix m (3*t))^k) : ℝ) ≤
-        (4000+(arithmeticBaseline.length : ℝ))*x^6 := by dsimp [x]; exact_mod_cast hd
+        (4000+(ArithmeticMarkers.baseline.length : ℝ))*x^6 := by dsimp [x]; exact_mod_cast hd
     have h₅ : (5000 : ℝ) ≤ (2 : ℝ)^57 :=
       (by norm_num : (5000 : ℝ) ≤ 2^13).trans (dyadic_le (by decide))
     have hc {z : ℝ} (hz : z ≤ (2 : ℝ)^57) : z ≤ (2 : ℝ)^57*x^6 :=
@@ -789,8 +790,8 @@ theorem slotRefinedEstimate_log_at {n : ℕ} (hn : 65536 ≤ n) :
     · exact hc ((by norm_num : (4 : ℝ) ≤ 5000).trans h₅)
     · exact hc (by norm_num [slotBasePrimeCap])
     · exact hd'.trans (mul_le_mul_of_nonneg_right
-        (by have h : (arithmeticBaseline.length : ℝ) ≤ 1000 := by exact_mod_cast arithmetic_count_le
-            exact (show 4000+(arithmeticBaseline.length : ℝ) ≤ 5000 by linarith only [h]).trans h₅) (by positivity))
+        (by have h : (ArithmeticMarkers.baseline.length : ℝ) ≤ 1000 := by exact_mod_cast arithmetic_count_le
+            exact (show 4000+(ArithmeticMarkers.baseline.length : ℝ) ≤ 5000 by linarith only [h]).trans h₅) (by positivity))
   have hX0 : 0 < X := (by decide : 0 < 2313).trans_le (le_max_left ..)
   have hXL : Real.logb 2 (X : ℝ) ≤ 57+6*u := by
     have h := lg_mono (show 0 < (X : ℝ) by exact_mod_cast hX0) hX
@@ -869,7 +870,7 @@ theorem slotRefinedEstimate_log_at {n : ℕ} (hn : 65536 ≤ n) :
     constructor <;> linarith
   have hN : N ≤ 2^1893 := arithmetic_order_le
   have hNr : (N : ℝ) ≤ (2 : ℝ)^1893 := by exact_mod_cast hN
-  have hN₀ : 0 < (N : ℝ) := by exact_mod_cast fourValueOrder_pos 0
+  have hN₀ : 0 < (N : ℝ) := by exact_mod_cast ArithmeticMarkers.positive_order
   have hconst : Real.logb 2 (10^35*(N : ℝ)) ≤ 2010 := by
     apply dyadic_log_le (i := 2010) (by positivity)
     rw [show 2010 = 117+1893 by decide,pow_add]
@@ -1184,8 +1185,9 @@ private theorem sharp_deck_le {k m D e : ℕ} (hk : 1≤k) (hm : 12≤m) (he : m
     rw [Nat.mul_assoc 2 k m]
     change 20*(2*s+4*m) ≤ 120*Q
     omega
-  have hsmall : 2530+arithmeticBaseline.length≤Q :=
-    (show 2530+arithmeticBaseline.length≤(2:ℕ)^(2*12) by decide +kernel).trans
+  have hsmall : 2530+ArithmeticMarkers.baseline.length≤Q :=
+    (show 2530+ArithmeticMarkers.baseline.length≤(2:ℕ)^(2*12) by
+      rw [ArithmeticMarkers.baseline_length]; decide).trans
       ((Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_left 2 hs)).trans hsq)
   unfold slotDeckCap
   have hfinal : Q*2^12 = 2^(12+2*k*e) := by rw [←pow_add,add_comm]
@@ -1323,14 +1325,14 @@ private theorem slotSharpEstimate_log_of (ranked : Option Bool) {n : ℕ} (hn : 
   have hW₄ : (C^4)^2*(B^4)^3 ≤ 2^(2*c₄+3*p₄) := by
     have hab := Nat.mul_le_mul (Nat.pow_le_pow_left hc₄ 2) (Nat.pow_le_pow_left hp₄ 3)
     exact hab.trans_eq (by rw [←pow_mul,←pow_mul,←pow_add]; congr 1; ring)
-  have hN₄ : ((10:ℕ)^32* (order (fourValueLayout 0) *
+  have hN₄ : ((10:ℕ)^32* (order ArithmeticMarkers.layout *
       ((C^2*B^3)^(2*k*m)*A^(4*m))))^4 ≤
       2^(4*2000+(2*c₄+3*p₄)*(2*k*m)+4*m*a₄) := by
-    have hfixed : (10:ℕ)^32*order (fourValueLayout 0) ≤ 2^2000 :=
+    have hfixed : (10:ℕ)^32*order ArithmeticMarkers.layout ≤ 2^2000 :=
       (Nat.mul_le_mul_left _ arithmetic_order_le).trans (by decide +kernel)
     rw [←Nat.mul_assoc]
     calc
-      _ = ((10:ℕ)^32*order (fourValueLayout 0))^4 *
+      _ = ((10:ℕ)^32*order ArithmeticMarkers.layout)^4 *
           (((C^4)^2*(B^4)^3)^(2*k*m)*(A^4)^(4*m)) := by
         simp only [mul_pow, ← pow_mul]
         ring
@@ -1375,7 +1377,7 @@ private theorem slotSharpEstimate_log_of (ranked : Option Bool) {n : ℕ} (hn : 
     have hq := fallbackCap_pos m
     have hr := hq.trans_le (fallbackCap_le_markerCap k m)
     have hs := hr.trans_le (markerCap_le_lowCap k m)
-    have ho := fourValueOrder_pos 0
+    have ho := ArithmeticMarkers.positive_order
     positivity
   have hlog := dyadic_log_le (pow_pos (Nat.cast_pos.mpr hpos : (0:ℝ)<slotSharpEstimate k m w) 4)
     (by exact_mod_cast hvol)

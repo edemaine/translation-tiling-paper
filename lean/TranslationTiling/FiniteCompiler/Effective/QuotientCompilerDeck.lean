@@ -47,7 +47,7 @@ theorem quotientReady_of_tests {N R : ℕ} (hN : 0 < N) (hR : 0 < R)
     · exact fullFibres_arithmeticLift _ hsmall hlows (keptArithmetic_full _ (List.mem_append_left _ hG))
     · exact fullFibres_arithmeticLift _ hsmall hlows (keptArithmetic_full _ (List.mem_append_right _ hG))
     · exact hFs F hF
-  refine ⟨dvd_mul_left ..,by simpa only [hred],by simpa only [hred],by simp [ht],by simp [ht],?_,?_⟩
+  refine ⟨dvd_mul_left ..,by simpa only [hred],by simpa only [hred],by simp [ht],by simp [ht],?_,?_,omitSharedTests_sublist _⟩
   · intro F hF
     rw [ht] at hF
     simpa only [hred] using hfull F hF

@@ -35,10 +35,10 @@ def expandSlotMask (k m w : ℕ) (p : RawMask) : GuardedAssignments :=
 def numericalCycleRead (k m i label : ℕ) : ℕ × ℕ :=
   if 20 ≤ i ∧ i < 20+2*k*m then
     (1,numericalMarker k m (i-20) label)
-  else if i < 20 then (numericalSlotRow k m i).2 else (1,1)
+  else if i < 20 then ArithmeticMarkers.numberedRead i label else (1,1)
 
-private def numericalCycleStep (k m i label : ℕ) : ℕ :=
-  if i < 20 then rowR (fourValueRows 0) i / (rowDigits (fourValueRows 0) i).getD label 0
+private def numericalCycleStep (k m i _label : ℕ) : ℕ :=
+  if i < 20 then 1
   else if i < 20+2*k*m then 1 else 0
 
 /-- Evaluate each row of the vertical cycle from the immediately preceding
@@ -120,8 +120,8 @@ private abbrev CycleLocal := ℕ × ℕ × ℕ × ℕ
 @[fun_prop] private theorem numericalCycleRead_primrec :
     Primrec (fun z : CycleLocal => numericalCycleRead z.1 z.2.1 z.2.2.1 z.2.2.2) := by
   unfold numericalCycleRead
-  have hrow := numericalSlotRow_primrec.comp (show Primrec (fun z : CycleLocal =>
-    (z.1,z.2.1,z.2.2.1)) by fun_prop)
+  have hread := ArithmeticMarkers.numberedRead_primrec.comp
+    (show Primrec (fun z : CycleLocal => (z.2.2.1,z.2.2.2)) by fun_prop)
   have hmark := numericalMarker_primrec.comp (show Primrec (fun z : CycleLocal =>
     (z.1,z.2.1,z.2.2.1-20,z.2.2.2)) by fun_prop)
   fun_prop
@@ -243,8 +243,8 @@ private theorem numericalCycleRead_eq (hs : s.prime = rankedSlotPrime k m)
   · have h : i.val < 20 := by simpa [fourValueRows_length] using i.isLt
     unfold numericalCycleRead
     rw [ite_eq_right (by change ¬ (20 ≤ i.val ∧ _); omega),
-      ite_eq_left (show slotRowNumber (.inl i : SlotRow k m) < 20 from h),numericalSlotRow_eq s hs]
-    rfl
+      ite_eq_left (show slotRowNumber (.inl i : SlotRow k m) < 20 from h)]
+    exact ArithmeticMarkers.numberedRead_eq i a
   · have h := wangCode_lt g d i
     unfold numericalCycleRead
     rw [ite_eq_left (by change 20 ≤ 20+wangCode k m g d i ∧ 20+wangCode k m g d i < _; omega)]
@@ -262,9 +262,6 @@ private theorem numericalCycleStep_eq (i : SlotRow k m) (a : RowLabel i) :
   · have h : i.val < 20 := by simpa [fourValueRows_length] using i.isLt
     unfold numericalCycleStep
     rw [ite_eq_left (show slotRowNumber (.inl i : SlotRow k m) < 20 from h)]
-    change rowR (fourValueRows 0) i.val / (rowDigits (fourValueRows 0) i.val).getD a.val 0 =
-      fourValueStep i a
-    rw [List.getD_eq_getElem _ _ a.isLt]
     rfl
   · have h := wangCode_lt g d i
     unfold numericalCycleStep

@@ -53,11 +53,12 @@ theorem decode_letters (o : SharedCoordinates.Outputs s.layout) (hw : w ≤ m)
     obtain ⟨i,rfl⟩ := columnIndex_bijective.2 n
     have hh : ∃ a, s.letterActive c o (0,z) i a := by
       rcases i with i | g
-      · obtain ⟨a,ha⟩ := s.arithmetic_active o hd.1 (arithmeticRow i) i.isLt (0,z)
-        refine ⟨(arithmeticLetterEquiv c i).symm a,?_⟩
+      · obtain ⟨a,ha⟩ := s.arithmetic_active o hd.1 i (0,z)
+        let a' : FourValueLabel (arithmeticRow i) := a
+        refine ⟨(arithmeticLetterEquiv c i).symm a',?_⟩
         change s.labelActive o (0,z) (.inl (arithmeticRow i))
-          (arithmeticLetterEquiv c i ((arithmeticLetterEquiv c i).symm a))
-        rw [Equiv.apply_symm_apply]
+          (arithmeticLetterEquiv c i ((arithmeticLetterEquiv c i).symm a'))
+        rw [(arithmeticLetterEquiv c i).apply_symm_apply a']
         exact ha
       · choose a ha using fun d => s.exists_word_at o g d w hw (selected g d) z
         refine ⟨(wangLetterEquiv c g).symm a,?_⟩

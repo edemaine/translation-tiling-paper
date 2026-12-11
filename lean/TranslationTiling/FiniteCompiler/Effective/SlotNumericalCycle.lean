@@ -18,14 +18,14 @@ local instance numericalCycleAmbientDecEq : DecidableEq (SharedCoordinates.Ambie
 is read, so its other modulus is one. -/
 def cycleReadModuli (i : SlotRow k m) (a : RowLabel i) : ℕ × ℕ :=
   match i with
-  | .inl j => ((fourValueLayout 0).firstSize j,(fourValueLayout 0).secondSize j)
+  | .inl j => ArithmeticMarkers.baseFrame.cycleModuli j a
   | .inr (.inl j) => (1,s.marker j a)
   | .inr (.inr _) => (1,1)
 
 private theorem cycleReadModuli_pos (i : SlotRow k m) (a : RowLabel i) :
     0 < (s.cycleReadModuli i a).1 ∧ 0 < (s.cycleReadModuli i a).2 := by
   rcases i with i | i | i
-  · exact (fourValueModuli_positive i).2
+  · exact ArithmeticMarkers.baseFrame.cycleModuli_pos i a
   · exact ⟨Nat.one_pos,(s.prime_isPrime (.inl (i,some a))).pos⟩
   · exact ⟨Nat.one_pos,Nat.one_pos⟩
 
@@ -34,10 +34,12 @@ private theorem cycleRead_zero (a : ∀ i : SlotRow k m, RowLabel i) (n : ℕ) (
       n % (s.cycleReadModuli i (a i)).1 = 0 ∧ n % (s.cycleReadModuli i (a i)).2 = 0 := by
   change s.readForRow i (a i) (decode s.layout n) = 0 ↔ _
   rcases i with i | i | i
-  · let A := (fourValueLayout 0).firstSize i
-    let B := (fourValueLayout 0).secondSize i
-    change ((n : ZMod A),(n : ZMod B)) = (0,0) ↔ n % A = 0 ∧ n % B = 0
-    simp only [Prod.mk.injEq,ZMod.natCast_eq_zero_iff,Nat.dvd_iff_mod_eq_zero]
+  · let b := a (.inl i)
+    let A := (ArithmeticMarkers.baseFrame.cycleModuli i b).1
+    let B := (ArithmeticMarkers.baseFrame.cycleModuli i b).2
+    change s.arithmeticRead i b (decode s.layout n) = (0,0) ↔ n % A = 0 ∧ n % B = 0
+    rw [s.arithmeticRead_decode]
+    simp only [Prod.mk.injEq,ZMod.natCast_eq_zero_iff,Nat.dvd_iff_mod_eq_zero,A,B]
   · let j := a (.inr (.inl i))
     let B := s.marker i j
     change s.observeMarker i j (decode s.layout n) = (0 : ZMod B) ↔ n % 1 = 0 ∧ n % B = 0
@@ -49,14 +51,14 @@ private theorem cycleRead_zero (a : ∀ i : SlotRow k m, RowLabel i) (n : ℕ) (
 /-- Natural representative of the low step used by the cycle. -/
 def cycleStepCode (i : SlotRow k m) (a : RowLabel i) : ℕ :=
   match i with
-  | .inl j => fourValueStep j a
+  | .inl _ => 1
   | .inr (.inl _) => 1
   | .inr (.inr _) => 0
 
 private theorem cycleStepCode_cast (i : SlotRow k m) (a : RowLabel i) :
     (cycleStepCode i a : SharedCoordinates.Low s.layout i) = s.labelStep i a := by
   rcases i with i | i | i
-  · rfl
+  · exact Nat.cast_one
   · change ((1 : ℕ) : ZMod (s.low i)) = 1
     exact Nat.cast_one
   · rfl

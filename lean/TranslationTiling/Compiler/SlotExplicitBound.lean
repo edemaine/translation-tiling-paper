@@ -5,7 +5,7 @@ import TranslationTiling.FiniteCompiler.Effective.SlotParameterEvaluation
 
 namespace TranslationTiling.Compiler.Size
 
-open FiniteCompiler.Packed FiniteCompiler.Packed.SlotParameters
+open FiniteCompiler FiniteCompiler.Packed FiniteCompiler.Packed.SlotParameters
 open FiniteCompiler.SharedCoordinates FiniteCompiler.Effective
 
 noncomputable section
@@ -14,7 +14,7 @@ set_option maxRecDepth 40000
 attribute [local irreducible] slotSearchCap slotPrimeAt
 
 def slotExplicitBound (n : ℕ) : ℝ :=
-  if n ≤ 1 then 2^1985 else
+  if n ≤ 1 then 2^1309 else
     ((n : ℝ)+4)^(5*Real.logb 2 (Real.logb 2 ((n : ℝ)+4)) +
       5*Real.logb 2 (Real.logb 2 (Real.logb 2 ((n : ℝ)+4)))+330+1322/Real.logb 2 ((n : ℝ)+4))
 
@@ -63,8 +63,8 @@ private theorem slot_digits_at_four {n k : ℕ} (hk : 1 ≤ k) (hn : n ≤ 108^k
       omega
   exact le_antisymm (max_le hk h) h'
 
-private theorem arithmeticBaseline_length_exact : arithmeticBaseline.length = 424 := by
-  decide +kernel
+private theorem arithmeticBaseline_length_exact : ArithmeticMarkers.baseline.length = 422 :=
+  ArithmeticMarkers.baseline_length
 
 private def shortVolumeCheck (k m w A B C e : ℕ) : Prop :=
   let D := (slotRadix m w)^k
@@ -73,13 +73,13 @@ private def shortVolumeCheck (k m w A B C e : ℕ) : Prop :=
   let X := slotStackTestCap P count
   let H := max (2^68) ((C*B^3*A^2)^(min m (m+1-w)))
   let S := 4*Rails.Strips.countCapAt 35 (fun _ => H)
-  S+4229 ≤ 2^811 ∧
+  S+4229 ≤ slotPeriodLowerBound k m ∧
     mssPieceCap*(2^1893*((C^2*B^3)^(2*k*m)*A^(4*m)))*reservedCap X P*216*4222*(S+1) ≤ 2^e
 
 private theorem shortSize_of {k m w A B C e : ℕ}
     (hm : m ≠ 0) (hs : ¬ (k = 1 ∧ m = 1)) (hs₂ : ¬ (k = 2 ∧ m = 1)) (ha : fallbackCap m = A) (hb : markerCap k m = B)
     (hc : SlotParameters.lowCap k m = C) (h : shortVolumeCheck k m w A B C e) :
-    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius k m w)+4229 ≤ 2^811) ∧
+    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius k m w)+4229 ≤ slotPeriodLowerBound k m) ∧
       slotShortEstimate k m w ≤ 2^e := by
   simpa only [shortVolumeCheck,slotAssemblyRadius,slotOffsetFactorCap,ite_eq_right hs,ite_eq_right hs₂,slotShortEstimate,assemblyPrimeCap,slotPrimeCap,
     slotStackPrimeCap,ite_eq_right hm,ha,hb,hc,
@@ -94,7 +94,7 @@ private theorem shortVolumeChecks :
   decide +kernel
 
 private theorem shortSize_3_1 :
-    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 3 1 1)+4229 ≤ 2^811) ∧
+    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 3 1 1)+4229 ≤ slotPeriodLowerBound 3 1) ∧
       slotShortEstimate 3 1 1 ≤ 2^2606 := by
   have hA : fallbackCap 1 = 2208 := slotSearchCap_2048_4
   have hm : ¬ 24 ≤ (1 : ℕ) := by decide
@@ -109,7 +109,7 @@ private theorem shortSize_3_1 :
     (by simpa only [SlotParameters.lowCap,ite_eq_right hm] using hC) shortVolumeChecks.1
 
 private theorem shortSize_1_4 :
-    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 1 4 3)+4229 ≤ 2^811) ∧
+    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 1 4 3)+4229 ≤ slotPeriodLowerBound 1 4) ∧
       slotShortEstimate 1 4 3 ≤ 2^3007 := by
   have hA : fallbackCap 4 = 2592 := slotSearchCap_2048_16
   have hm : ¬ 24 ≤ (4 : ℕ) := by decide
@@ -124,7 +124,7 @@ private theorem shortSize_1_4 :
     (by simpa only [SlotParameters.lowCap,ite_eq_right hm] using hC) shortVolumeChecks.2.1
 
 private theorem shortSize_2_4 :
-    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 2 4 3)+4229 ≤ 2^811) ∧
+    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 2 4 3)+4229 ≤ slotPeriodLowerBound 2 4) ∧
       slotShortEstimate 2 4 3 ≤ 2^3711 := by
   have hA : fallbackCap 4 = 2592 := slotSearchCap_2048_16
   have hm : ¬ 24 ≤ (4 : ℕ) := by decide
@@ -139,7 +139,7 @@ private theorem shortSize_2_4 :
     (by simpa only [SlotParameters.lowCap,ite_eq_right hm] using hC) shortVolumeChecks.2.2.1
 
 private theorem shortSize_3_4 :
-    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 3 4 3)+4229 ≤ 2^811) ∧
+    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 3 4 3)+4229 ≤ slotPeriodLowerBound 3 4) ∧
       slotShortEstimate 3 4 3 ≤ 2^4432 := by
   have hA : fallbackCap 4 = 2592 := slotSearchCap_2048_16
   have hm : ¬ 24 ≤ (4 : ℕ) := by decide
@@ -160,7 +160,7 @@ private theorem widthEight_sizes :
   decide +kernel
 
 private theorem widthEight_two :
-    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 2 8 6)+4229 ≤ 2^811) ∧
+    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 2 8 6)+4229 ≤ slotPeriodLowerBound 2 8) ∧
       slotShortEstimate 2 8 6 ≤ 2^5500 := by
   have ha : fallbackCap 8 = 3104 := slotSearchCap_2048_32
   have hb : separateMarkerCap 2 8 = 6208 := by
@@ -174,7 +174,7 @@ private theorem widthEight_two :
     (by simpa only [SlotParameters.lowCap,show ¬24 ≤ (8:ℕ) by decide,ite_false] using hc) widthEight_sizes.1
 
 private theorem widthEight_three :
-    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 3 8 6)+4229 ≤ 2^811) ∧
+    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius 3 8 6)+4229 ≤ slotPeriodLowerBound 3 8) ∧
       slotShortEstimate 3 8 6 ≤ 2^7020 := by
   have ha : fallbackCap 8 = 3104 := slotSearchCap_2048_32
   have hb : separateMarkerCap 3 8 = 7744 := by
@@ -308,10 +308,10 @@ private theorem small_slot_log {T : LeanWang.TileSet} (hn : 2 ≤ T.length)
   have ht := explicit_small_width hlt
   let k := slotPackedDigits T.length 1
   have bound {j : ℕ} (hj : k = j)
-      (hf : 4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius j 4 3)+4229 ≤ 2^811) :
+      (hf : 4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius j 4 3)+4229 ≤ slotPeriodLowerBound j 4) :
       scaledCubeCount (compileSlot T) ≤ slotShortEstimate j 4 3 := by
     have hb := compileSlot_widthFour T (by omega) ht (show
-      4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius k 4 3)+4229 ≤ 2^811 by
+      4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius k 4 3)+4229 ≤ slotPeriodLowerBound k 4 by
         rw [hj]
         exact hf)
     change scaledCubeCount (compileSlot T) ≤ slotShortEstimate k 4 3 at hb
@@ -645,10 +645,10 @@ private theorem compileCompactSlot_small_log_of (ranked : Option Bool) {T : Lean
         (by norm_num) (by norm_num) (by decide) (by decide))
   let k := slotPackedDigits T.length 1
   have bound {j : ℕ} (hj : k = j)
-      (hf : 4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius j 4 3)+4229 ≤ 2^811) :
+      (hf : 4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius j 4 3)+4229 ≤ slotPeriodLowerBound j 4) :
       scaledCubeCount (compileSlot T) ≤ slotShortEstimate j 4 3 := by
     have hb := compileSlot_widthFour T (by omega) (explicit_small_width hlt) (show
-      4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius k 4 3)+4229 ≤ 2^811 by rw [hj]; exact hf)
+      4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius k 4 3)+4229 ≤ slotPeriodLowerBound k 4 by rw [hj]; exact hf)
     change scaledCubeCount (compileSlot T) ≤ slotShortEstimate k 4 3 at hb
     rwa [hj] at hb
   by_cases h₂ : T.length ≤ 11664
@@ -717,7 +717,7 @@ private theorem ternarySlot_cert {k : ℕ} (hk : 11 ≤ k) (hk' : k ≤ 41) :
   interval_cases k <;> decide +kernel
 
 private theorem ternarySlot_size {k : ℕ} (hk : 11 ≤ k) (hk' : k ≤ 41) :
-    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius k 1 1)+4229 ≤ 2^811) ∧
+    (4*Rails.Strips.countCapAt 35 (fun _ => slotAssemblyRadius k 1 1)+4229 ≤ slotPeriodLowerBound k 1) ∧
       slotShortEstimate k 1 1 ≤ 2^ternaryVolumeExponent k := by
   let B := slotWindowCap 2208 (6*41)
   let C := slotWindowCap (2208*B) (2*41)

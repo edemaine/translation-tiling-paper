@@ -162,16 +162,14 @@ theorem keptArithmetic_full :
       · change 1225 ∣ smallArithmeticOrder
         decide +kernel
 
-theorem fullFibres_arithmeticLift {N M : ℕ} [NeZero N] [NeZero M] (h : M ∣ N)
-    (hm : smallArithmeticOrder ∣ M) {lows : List ℕ} (hlows : ∀ r ∈ lows, r ∣ M)
-    {F : CyclicTile} (hF : FullFibres (reducedOrder_dvd arithmeticOrder arithmeticOrder_discarded) F) :
-    FullFibres h (SlotParameters.numericalArithmeticLift N arithmeticOrder lows F) := by
-  letI : NeZero arithmeticOrder := ⟨(show 0 < arithmeticOrder from
-    arithmeticOrder_factor.symm ▸ Nat.mul_pos smallArithmeticOrder_pos discardedOrder_pos).ne'⟩
-  letI : NeZero smallArithmeticOrder := ⟨smallArithmeticOrder_pos.ne'⟩
+theorem fullFibres_arithmeticLiftWith {N M A B : ℕ} [NeZero N] [NeZero M] [NeZero A] [NeZero B]
+    (h : M ∣ N) (hBA : B ∣ A)
+    (hm : B ∣ M) {lows : List ℕ} (hlows : ∀ r ∈ lows, r ∣ M)
+    {F : CyclicTile} (hF : FullFibres hBA F) :
+    FullFibres h (SlotParameters.numericalArithmeticLift N A lows F) := by
   have mem (x : Plane) {n : ℕ} (hn : n < N) :
-      (x,n) ∈ SlotParameters.numericalArithmeticLift N arithmeticOrder lows F ↔
-        cyclicPoint arithmeticOrder (x,n) ∈ cyclicTileSet arithmeticOrder F ∧ KernelTest lows n := by
+      (x,n) ∈ SlotParameters.numericalArithmeticLift N A lows F ↔
+        cyclicPoint A (x,n) ∈ cyclicTileSet A F ∧ KernelTest lows n := by
     rw [mem_cyclicTileSet_at]
     simp only [SlotParameters.numericalArithmeticLift,List.mem_flatMap,List.mem_map,List.mem_filter,
       List.mem_range,decide_eq_true_eq,Prod.mk.injEq]
@@ -189,10 +187,19 @@ theorem fullFibres_arithmeticLift {N M : ℕ} [NeZero N] [NeZero M] (h : M ∣ N
   · intro x a b ha hb he
     rw [mem x ha,mem x hb,hF,hF,quotientMap_point,quotientMap_point]
     refine and_congr ?_ (kernelTest_congr hlows he)
-    have hab : (a : ZMod smallArithmeticOrder) = b := (ZMod.val_injective _)
+    have hab : (a : ZMod B) = b := (ZMod.val_injective _)
       (by simpa only [ZMod.val_natCast] using eq_mod_of_eq_mod hm he)
-    change (x,(a : ZMod smallArithmeticOrder)) ∈ _ ↔ (x,(b : ZMod smallArithmeticOrder)) ∈ _
+    change (x,(a : ZMod B)) ∈ _ ↔ (x,(b : ZMod B)) ∈ _
     rw [hab]
+
+theorem fullFibres_arithmeticLift {N M : ℕ} [NeZero N] [NeZero M] (h : M ∣ N)
+    (hm : smallArithmeticOrder ∣ M) {lows : List ℕ} (hlows : ∀ r ∈ lows, r ∣ M)
+    {F : CyclicTile} (hF : FullFibres (reducedOrder_dvd arithmeticOrder arithmeticOrder_discarded) F) :
+    FullFibres h (SlotParameters.numericalArithmeticLift N arithmeticOrder lows F) := by
+  letI : NeZero arithmeticOrder := ⟨(show 0 < arithmeticOrder from
+    arithmeticOrder_factor.symm ▸ Nat.mul_pos smallArithmeticOrder_pos discardedOrder_pos).ne'⟩
+  letI : NeZero smallArithmeticOrder := ⟨smallArithmeticOrder_pos.ne'⟩
+  exact fullFibres_arithmeticLiftWith h _ hm hlows hF
 
 end
 end TranslationTiling.FiniteCompiler.Packed

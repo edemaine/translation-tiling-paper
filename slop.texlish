@@ -3532,13 +3532,24 @@ $163$, which represented the two shared Wang coordinates. The current Wang
 masks use private markers and fallback primes, and every retained mask
 is a full preimage under the quotient. A tiling of the smaller deck
 lifts by setting both discarded coordinates of each translation to
-zero, which also satisfies the two omitted invariance tests. The
-quotient divides the size estimate by $199\cdot163=32{,}437$. See
+zero. For the ranked compiler, this also satisfies the two omitted
+invariance tests. The quotient divides the size estimate by
+$199\cdot163=32{,}437$. See
 \leanfile{FiniteCompiler/Effective/QuotientCompilerDeck.lean}.
+
+In the ordinary slot compiler, each arithmetic Sudoku column uses one
+squared low prime and one marker prime per symbol. Columns on the same
+slope share an auxiliary prime. For each symbol, the low prime is a
+positive integer combination of the shared prime and that symbol's
+marker prime. This lets one mask enforce activation for the column
+while each guard reads only the marker for its selected symbol. All
+of these masks lift through the quotient. See
+\leanfile{FiniteCompiler/Effective/ArithmeticMarkerData.lean} and
+\leanfile{FiniteCompiler/Effective/ArithmeticMarkerCorrectness.lean}.
 
 A one-tile alphabet needs zero digits in the same construction.
 It needs at most $2876$ tests, and its stacking prime is at most
-$82{,}920{,}961$, giving at most $2^{1985}$ unit cubes.
+$82{,}920{,}961$, giving at most $2^{1309}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3597,7 +3608,7 @@ $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{1985}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{1309}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

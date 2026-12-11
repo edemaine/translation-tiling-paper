@@ -15,7 +15,7 @@ variable {k m : ℕ} (s : SlotParameters k m)
 def rowFunction (o : SharedCoordinates.Outputs s.layout) (x : Plane) (i : SlotRow k m)
     (a : RowLabel i) (u : SharedCoordinates.Low s.layout i) : s.Observed i a :=
   match i with
-  | .inl j => fourValuePrivateAt (s.oldSlice o 0) x j u
+  | .inl j => ArithmeticMarkers.baseFrame.rowFunction (s.oldSlice o 0) x j a u
   | .inr (.inl j) => s.markerAt o j a (slotLine j.1 x) u
   | .inr (.inr _) => 0
 
@@ -43,7 +43,7 @@ theorem cycleRead_local (o : SharedCoordinates.Outputs s.layout) (h : s.cycleDep
     s.cycleRead a (SharedCoordinates.point s.layout o (x,u)).2 i =
       s.rowFunction o x i (a i) (u i) := by
   rcases i with i | i | i
-  · exact s.arithmetic_privateAt o h.1 h.2.1 (x,u) i
+  · exact s.arithmetic_privateAt o h.1 h.2.1 (x,u) i (a (.inl i))
   · exact s.marker_factors o i (a (wangRow i)) (h.2.2 i _) (x,u)
   · rfl
 

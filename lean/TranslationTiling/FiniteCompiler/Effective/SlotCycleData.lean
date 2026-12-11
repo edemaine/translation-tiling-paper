@@ -1,3 +1,4 @@
+import TranslationTiling.FiniteCompiler.Effective.SlotFrame
 import TranslationTiling.FiniteCompiler.Effective.SlotCycle
 import TranslationTiling.FiniteCompiler.Effective.FourValueDigits
 import TranslationTiling.FiniteCompiler.Effective.SlotObservations
@@ -17,7 +18,7 @@ abbrev RowLabel : SlotRow k m → Type
 
 def Observed (i : SlotRow k m) (a : RowLabel i) : Type :=
   match i with
-  | .inl j => ZMod ((fourValueLayout 0).firstSize j) × ZMod ((fourValueLayout 0).secondSize j)
+  | .inl j => ArithmeticMarkers.baseFrame.CycleObserved j a
   | .inr (.inl j) => ZMod (s.marker j a)
   | .inr (.inr _) => ZMod 1
 
@@ -26,8 +27,7 @@ instance observed_add (i : SlotRow k m) (a : RowLabel i) : AddCommGroup (s.Obser
 
 instance observed_fintype (i : SlotRow k m) (a : RowLabel i) : Fintype (s.Observed i a) := by
   rcases i with i | i | i
-  · unfold Observed
-    infer_instance
+  · exact ArithmeticMarkers.baseFrame.cycleFinite i a
   · haveI : NeZero (s.marker i a) := ⟨(s.prime_isPrime (.inl (i,some a))).ne_zero⟩
     exact inferInstanceAs (Fintype (ZMod (s.marker i a)))
   · exact inferInstanceAs (Fintype (ZMod 1))
@@ -37,7 +37,7 @@ instance observed_decEq (i : SlotRow k m) (a : RowLabel i) : DecidableEq (s.Obse
 
 def readForRow (i : SlotRow k m) (a : RowLabel i) : Factor s.layout →+ s.Observed i a :=
   match i with
-  | .inl j => privateUseful s.layout (.inl j)
+  | .inl j => s.arithmeticRead j a
   | .inr (.inl j) => s.observeMarker j a
   | .inr (.inr _) => 0
 
@@ -49,7 +49,7 @@ theorem cycleRead_target (a : ∀ i : SlotRow k m, RowLabel i) : Function.Surjec
   rintro ⟨x,y⟩
   let f (i : SlotRow k m) : ZMod (s.layout.firstSize i) × ZMod (s.layout.secondSize i) :=
     match i with
-    | .inl j => y (.inl j)
+    | .inl j => ((ArithmeticMarkers.baseFrame.usefulCycleRead_surj j (a (.inl j))) (y (.inl j))).choose
     | .inr (.inl j) =>
       let b := a (.inr (.inl j))
       (0,(s.markerCRT j).symm (Function.update 0 b (y (.inr (.inl j)))))
@@ -58,7 +58,7 @@ theorem cycleRead_target (a : ∀ i : SlotRow k m, RowLabel i) : Function.Surjec
   refine ⟨SharedCoordinates.point s.layout o x,Prod.ext (baseProjection_point s.layout o x) ?_⟩
   funext i
   rcases i with i | i | i
-  · rfl
+  · exact ((ArithmeticMarkers.baseFrame.usefulCycleRead_surj i (a (.inl i))) (y (.inl i))).choose_spec
   · let j := a (.inr (.inl i))
     let u : ∀ v, ZMod (s.marker i v) := Function.update 0 j (y (.inr (.inl i)))
     change s.markerRead i j ((s.markerCRT i).symm u) = y (.inr (.inl i))
@@ -68,13 +68,13 @@ theorem cycleRead_target (a : ∀ i : SlotRow k m, RowLabel i) : Function.Surjec
 
 def labelSubgroup (i : SlotRow k m) (a : RowLabel i) : AddSubgroup (SharedCoordinates.Low s.layout i) :=
   match i with
-  | .inl j => fourValueDigitSubgroup j a
+  | .inl _ => ⊤
   | .inr (.inl _) => ⊤
   | .inr (.inr _) => ⊥
 
 def labelStep (i : SlotRow k m) (a : RowLabel i) : s.labelSubgroup i a :=
   match i with
-  | .inl j => ⟨(fourValueStep j a : SharedCoordinates.Low (fourValueLayout 0) j),fourValueStep_mem j a⟩
+  | .inl _ => ⟨1,AddSubgroup.mem_top _⟩
   | .inr (.inl _) => ⟨1,AddSubgroup.mem_top _⟩
   | .inr (.inr _) => 0
 
@@ -82,7 +82,7 @@ theorem labelStep_spans (i : SlotRow k m) (a : RowLabel i) (u : SharedCoordinate
     (hu : u ∈ s.labelSubgroup i a) :
     ∃ n : ℕ, n • (s.labelStep i a : SharedCoordinates.Low s.layout i) = u := by
   rcases i with i | i | i
-  · exact fourValueStep_spans i a u hu
+  · exact ⟨u.val,by rw [nsmul_eq_mul,show ((s.labelStep (.inl i) a : s.labelSubgroup (.inl i) a) : SharedCoordinates.Low s.layout (.inl i)) = 1 from rfl,mul_one,ZMod.natCast_zmod_val]⟩
   · change ∃ n : ℕ, n • (1 : SharedCoordinates.Low s.layout (Sum.inr (Sum.inl i))) = u
     exact ⟨u.val,by rw [nsmul_eq_mul,mul_one,ZMod.natCast_zmod_val]⟩
   · have h : u = 0 := AddSubgroup.mem_bot.mp hu
@@ -124,7 +124,8 @@ theorem rowCycleMask_satisfiable {t : ℕ} [NeZero t] (cycle : ZMod t ↪ SlotRo
   refine ⟨o,(s.rowCycleMask_iff cycle a o (fun _ _ _ => 0) ?_).mpr ?_⟩
   · intro x v i
     rcases i with i | i | i
-    · rfl
+    · change ArithmeticMarkers.baseFrame.usefulCycleRead i (a (.inl i)) 0 = 0
+      exact map_zero _
     · change s.markerRead i (a (.inr (.inl i))) 0 = 0
       exact map_zero _
     · rfl

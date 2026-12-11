@@ -162,7 +162,7 @@ private theorem budget_log_le (T : TileSet) (hn : 2≤T.length) (ha : 4≤splitA
   exact (by change 2*Real.logb 2 (a+4)≤26+u+8*Real.logb 2 u at hl; linarith)
 
 def splitIdPublicBound (n : ℕ) : ℝ :=
-  if n≤1 then 2^1985 else
+  if n≤1 then 2^1309 else
     (n+2)^(2.303623*(Real.logb 2 (Real.logb 2 (n+2))+
       Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+191)*(2:ℝ)^1838
 

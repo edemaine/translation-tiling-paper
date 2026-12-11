@@ -16,7 +16,7 @@ local instance slotPolycubeAlphabet : AlphabetFamily (system c) := GuardedCompil
 variable (s : SlotParameters k m)
 
 private theorem slotDeck_strip_of (hwm : w ≤ m) {H : ℕ → ℕ}
-    (hArith : ∀ j < 17, arithmeticStripRadii.getD j 0 ≤ H j)
+    (hArith : ∀ j < 17, ArithmeticMarkers.radii.getD j 0 ≤ H j)
     (hmask : ∀ (g : Bool) (d : Fin k) (S : Finset (Fin m)) (hS : S.card = m+1-w)
       (v : SharedCoordinates.Ambient s.layout),
       v ∈ s.activationTest g d S (selected_nonempty hwm hS) →
@@ -24,7 +24,7 @@ private theorem slotDeck_strip_of (hwm : w ≤ m) {H : ℕ → ℕ}
     (F : Finset (SharedCoordinates.Ambient s.layout)) (hF : F ∈ s.slotDeck c hwm)
     (v : SharedCoordinates.Ambient s.layout) (hv : v ∈ F) :
     TestSupportAt 35 H v.1 := by
-  have hH : 1 ≤ H 0 := (by decide : 1 ≤ arithmeticStripRadii.getD 0 0).trans (hArith 0 (by decide))
+  have hH : 1 ≤ H 0 := (by decide : 1 ≤ ArithmeticMarkers.radii.getD 0 0).trans (hArith 0 (by decide))
   have hz : TestSupportAt 35 H 0 := Or.inl (by simp)
   rcases (s.slotDeck_membership c hwm F).mp hF with
     rfl | ha | hb | ⟨i,j,hj⟩ | ⟨g,i,hi⟩ | ⟨g,d,S,hS,rfl⟩ | ⟨t,i,a,_,rfl⟩ | ⟨p,hp,rfl⟩
@@ -47,7 +47,7 @@ theorem slotDeck_strip (hwm : w ≤ m) {Q : ℕ}
     (F : Finset (SharedCoordinates.Ambient s.layout)) (hF : F ∈ s.slotDeck c hwm)
     (v : SharedCoordinates.Ambient s.layout) (hv : v ∈ F) :
     TestSupportAt 35 (fun _ => slotRadius Q m) v.1 := by
-  apply s.slotDeck_strip_of c hwm (fun j _ => (arithmeticStripRadii_le j).trans (le_max_left ..)) _ F hF v hv
+  apply s.slotDeck_strip_of c hwm (fun j _ => (markerArithmeticRadii_le j).trans (le_max_left ..)) _ F hF v hv
   intro g d S hS v hv
   have := shiftCount_neZero (selected_nonempty hwm hS)
   exact strip_mono (le_max_right ..) (s.mask_strip hQ g d S v hv)
@@ -81,15 +81,13 @@ theorem slotDeck_strip_refined (hwm : w ≤ m)
     rw [slotAssemblyRadii_getD h hj]
     exact (Nat.pow_le_pow_right (slotOffsetFactorCap_pos k m) (le_min hcard hS.le)).trans (le_max_right ..)
 
-private def fixedPicker : FourValuePicker 0 where
-  fixed i _ _ := ⟨0,(by decide +kernel : ∀ i : FourValueRow 0,
-    0 < (rowDigits (fourValueRows 0) i).length) i⟩
-  wang i _ := Fin.elim0 i
+private def fixedPicker : ArithmeticMarkers.Picker := fun i _ =>
+  ⟨0,by rw [ArithmeticMarkers.labels_length]; split <;> decide⟩
 
 theorem slotDeck_has_mass (hwm : w ≤ m)
     (F : Finset (SharedCoordinates.Ambient s.layout)) (hF : F ∈ s.slotDeck c hwm) :
     ∃ o : SharedCoordinates.Outputs s.layout, Tiles F (Set.range (SharedCoordinates.point s.layout o)) := by
-  let old := fourValueModel fixedPicker
+  let old := ArithmeticMarkers.board fixedPicker
   let pick : SlotPicker k m := fun _ _ => some 0
   let o := s.slotModel old pick
   have h := s.model_dependencies fixedPicker pick

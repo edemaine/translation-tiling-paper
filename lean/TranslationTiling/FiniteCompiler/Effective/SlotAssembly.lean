@@ -74,7 +74,7 @@ theorem slotSlopeFactorCap_le (k m : ℕ) (g : Bool) :
   · simp only [slotSlopeFactorCap,ite_eq_right h,le_rfl]
 
 def twoDigitStripRadii : List ℕ :=
-  arithmeticStripRadii.set 0 (twoDigitOffsetCap true)
+  ArithmeticMarkers.radii.set 0 (twoDigitOffsetCap true)
 
 /-- Arithmetic strips use their own widths. In the two-digit layout,
 the activation displacements increase only the radius of the horizontal strip. -/
@@ -82,22 +82,22 @@ def slotAssemblyRadii (k m w : ℕ) : List ℕ :=
   if k = 2 ∧ m = 1 ∧ w = 1 then twoDigitStripRadii
   else
     let A := (slotOffsetFactorCap k m)^(min m (m+1-w))
-    arithmeticStripRadii.map (fun x => max x A)
+    ArithmeticMarkers.radii.map (fun x => max x A)
 
 theorem slotAssemblyRadii_getD {k m w j : ℕ} (hsmall : ¬(k = 2 ∧ m = 1 ∧ w = 1))
     (hj : j < 17) :
     (slotAssemblyRadii k m w).getD j 0 =
-      max (arithmeticStripRadii.getD j 0)
+      max (ArithmeticMarkers.radii.getD j 0)
         ((slotOffsetFactorCap k m)^(min m (m+1-w))) := by
-  have h : j < arithmeticStripRadii.length := by simpa [arithmeticStripRadii] using hj
+  have h : j < ArithmeticMarkers.radii.length := by simpa [ArithmeticMarkers.radii] using hj
   simp [slotAssemblyRadii,hsmall,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem,h]
 
 theorem slotAssemblyRadii_arithmetic_le {k m w j : ℕ} (hj : j < 17) :
-    arithmeticStripRadii.getD j 0 ≤ (slotAssemblyRadii k m w).getD j 0 := by
+    ArithmeticMarkers.radii.getD j 0 ≤ (slotAssemblyRadii k m w).getD j 0 := by
   by_cases h : k = 2 ∧ m = 1 ∧ w = 1
   · obtain ⟨rfl,rfl,rfl⟩ := h
     exact (by decide +kernel : ∀ j : Fin 17,
-      arithmeticStripRadii.getD j 0 ≤ (slotAssemblyRadii 2 1 1).getD j 0) ⟨j,hj⟩
+      ArithmeticMarkers.radii.getD j 0 ≤ (slotAssemblyRadii 2 1 1).getD j 0) ⟨j,hj⟩
   · rw [slotAssemblyRadii_getD h hj]
     exact le_max_left ..
 
@@ -107,6 +107,12 @@ theorem arithmeticStripRadii_le (j : ℕ) : arithmeticStripRadii.getD j 0 ≤ fo
   · rw [List.getD_eq_getElem?_getD,List.getElem?_eq_none (by simpa [arithmeticStripRadii] using hj)]
     exact Nat.zero_le _
 
+theorem markerArithmeticRadii_le (j : ℕ) : ArithmeticMarkers.radii.getD j 0 ≤ fourValueRadius 0 := by
+  by_cases hj : j < 17
+  · exact (by decide +kernel : ∀ j : Fin 17, ArithmeticMarkers.radii.getD j 0 ≤ fourValueRadius 0) ⟨j,hj⟩
+  · rw [List.getD_eq_getElem?_getD,List.getElem?_eq_none (by simpa [ArithmeticMarkers.radii] using hj)]
+    exact Nat.zero_le _
+
 theorem slotAssemblyRadii_le {k m w j : ℕ} (hj : j < 17) :
     (slotAssemblyRadii k m w).getD j 0 ≤ slotAssemblyRadius k m w := by
   by_cases h : k = 2 ∧ m = 1 ∧ w = 1
@@ -114,7 +120,7 @@ theorem slotAssemblyRadii_le {k m w j : ℕ} (hj : j < 17) :
     exact (by decide +kernel : ∀ j : Fin 17,
       (slotAssemblyRadii 2 1 1).getD j 0 ≤ slotAssemblyRadius 2 1 1) ⟨j,hj⟩
   · rw [slotAssemblyRadii_getD h hj]
-    exact max_le_max_right _ (arithmeticStripRadii_le j)
+    exact max_le_max_right _ (markerArithmeticRadii_le j)
 
 theorem slotAssemblyRadius_le (k m w Q : ℕ) (hA : fallbackCap m ≤ Q)
     (hB : markerCap k m ≤ Q) (hC : lowCap k m ≤ Q) :
@@ -254,7 +260,7 @@ theorem slot_assembly_decoded (K : CyclicTile) (Fs : List CyclicTile) {P H : ℕ
 
 theorem slot_assembly_decodedBySlope (K : CyclicTile) (Fs : List CyclicTile) {P : ℕ} {H : List ℕ}
     (hPrime : PrimeBound (order s.layout) P) (hP : 3 < P)
-    (hQuotient : QuotientReady (order s.layout) s.period (K :: Fs))
+    (hQuotient : QuotientReady (order s.layout) s.period (K :: Fs) (K :: Fs))
     (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
     (hs : ∀ F ∈ Fs, ∀ v ∈ F.toFinset.image (decodePoint s.layout),
       TestSupportAt 35 (fun j => H.getD j 0) v.1)
@@ -262,7 +268,7 @@ theorem slot_assembly_decodedBySlope (K : CyclicTile) (Fs : List CyclicTile) {P 
       Tiles (F.toFinset.image (decodePoint s.layout)) (Set.range (SharedCoordinates.point s.layout o))) :
     let Cs := K :: Fs
     let X := slotStackTestCap P Cs.length
-    let U := quotientAssemblyBySlope (((order s.layout,P,X),s.period,H),Cs)
+    let U := quotientAssemblyAllBySlope (((order s.layout,P,X),s.period,H),Cs)
     U ≠ [] ∧ FaceConnected U ∧
       ((∃ A : Set (SharedCoordinates.Ambient s.layout), ∀ F ∈ Cs,
         Tiles (F.toFinset.image (decodePoint s.layout)) A) ↔ TranslationTiling.Tiles U) ∧
@@ -275,7 +281,7 @@ theorem slot_assembly_decodedBySlope (K : CyclicTile) (Fs : List CyclicTile) {P 
   have hroot : P.sqrt+1 ≤ X := (le_max_left ..).trans (le_max_right ..)
   have hP₂ : P ≤ X^2 := (Nat.lt_succ_sqrt' P).le.trans (Nat.pow_le_pow_left hroot _)
   have hX₂ : 3 ≤ X^2 := by nlinarith
-  exact s.slot_assembly_decodedWith (fun L => quotientAssemblyBySlope (((order s.layout,P,X),s.period,H),L))
+  exact s.slot_assembly_decodedWith (fun L => quotientAssemblyAllBySlope (((order s.layout,P,X),s.period,H),L))
     (fun J => rectangularVolumeCap (fun j => H.getD j 0) s.period J (reservedPrimeCapWith true X P)) discardedOrder K Fs (H := fun j => H.getD j 0) (fun J hm hn ht hk =>
     by
       obtain ⟨hu,hc,he,hv⟩ := quotientAssemblyBySlope_precise (J := J) hQuotient s.positive_order

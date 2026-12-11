@@ -1,3 +1,4 @@
+import TranslationTiling.FiniteCompiler.Effective.ArithmeticMarkerQuotient
 import TranslationTiling.FiniteCompiler.Effective.QuotientCompilerDeck
 import TranslationTiling.FiniteCompiler.Effective.SlotNumericalDeck
 
@@ -144,7 +145,10 @@ private theorem cycleFull (xs : GuardedAssignments)
         (numericalCycleRead k m p.1 p.2).2 ∣ M
       rcases hx p hpx with hp | ⟨g,d,j,v,hp⟩
       · simp only [numericalCycleRead,show ¬ (20 ≤ p.1 ∧ p.1 < 20+2*k*m) by omega,ite_false,ite_true,hp]
-        exact ⟨hlow,(rowDivisors s hs (by omega : p.1 < 20+2*k*m+4*m)).2⟩
+        have hd := ArithmeticMarkers.numberedRead_dvd p.1 p.2 hp
+        have hv := (rowDivisors s hs (by omega : p.1 < 20+2*k*m+4*m)).2
+        simp only [numericalSlotRow,hp,ite_true] at hv
+        exact ⟨hlow,hd.1.trans hv.1,hd.2.trans hv.2⟩
       · have hl := wangCode_lt g d j
         simp only [hp,numericalCycleRead,show 20 ≤ 20+wangCode k m g d j ∧
           20+wangCode k m g d j < 20+2*k*m by omega,Nat.add_sub_cancel_left]
@@ -206,49 +210,34 @@ private theorem testsFull (T : LeanWang.TileSet) (w : ℕ) :
     exact cycleFull s hs (expandSlotMask k m w p) (fun x => guardRead_valid p w x) _ hF'
 
 theorem quotientReady (T : LeanWang.TileSet) (w : ℕ) :
-    QuotientReady N s.period (numericalKernel N s.period :: numericalSlotTests T N k m w) := by
-  have he : N = arithmeticOrder * ∏ i : AddedRow k m, rowModulus s.layout (.inr i) := by
-    rw [s.order_split,fourValueLayout_order]
+    let L := numericalKernel N s.period :: numericalSlotTests T N k m w
+    QuotientReady N s.period L L := by
+  have he : N = order ArithmeticMarkers.layout * ∏ i : AddedRow k m, rowModulus s.layout (.inr i) :=
+    s.order_split
+  have hfactor : M = ArithmeticMarkers.quotientOrder * ∏ i : AddedRow k m, rowModulus s.layout (.inr i) := by
+    have hb : order ArithmeticMarkers.layout = ArithmeticMarkers.quotientOrder * discardedOrder :=
+      reducedOrder_factor (discardedOrder_dvd_layout _)
+    rw [he,hb,mul_right_comm ArithmeticMarkers.quotientOrder discardedOrder]
+    exact Nat.mul_div_cancel _ discardedOrder_pos
   have hc : Nat.Coprime M discardedOrder := by
-    rw [he,reducedOrder_arithmetic_mul]
-    apply Nat.Coprime.mul_left smallArithmeticOrder_coprime
-    have h := arithmetic_coprime s
-    change Nat.Coprime arithmeticOrder _ at h
-    rw [arithmeticOrder_factor] at h
-    exact (h.coprime_dvd_left (dvd_mul_left ..)).symm
-  have hd : smallArithmeticOrder ∣ M := by rw [he,reducedOrder_arithmetic_mul]; exact dvd_mul_right ..
+    rw [hfactor]
+    apply Nat.Coprime.mul_left ArithmeticMarkers.quotientOrder_coprime
+    exact ((arithmetic_coprime s).coprime_dvd_left (discardedOrder_dvd_layout _)).symm
+  have hd : ArithmeticMarkers.quotientOrder ∣ M := by rw [hfactor]; exact dvd_mul_right ..
   have hs' (r : ℕ) (hr : r ∈ extraLows k m) : r ∣ M := by
     obtain ⟨i,rfl⟩ := (extraLows_mem s hs r).mp hr
     exact (lowsDivisors s hs _) ((numericalSlotLows_mem s hs _).mpr ⟨.inr i,rfl⟩)
-  let : DecidableEq (SharedCoordinates.Ambient s.layout) := fun a b => Classical.propDecidable (a = b)
-  have hK : (numericalKernel N s.period).toFinset.image (decodePoint s.layout) = productKernel s.layout := s.numericalKernel_decodes
-  have hrows (r : ℕ) : r ∈ guardedModuli arithmeticRows ++ extraLows k m ↔
-      ∃ i, s.layout.lowSize i = r := by
-    rw [List.mem_append,extraLows_mem s hs]
-    have h0 : r ∈ guardedModuli arithmeticRows ↔
-        ∃ i : FourValueRow 0, s.layout.lowSize (.inl i) = r := by
-      simp only [guardedModuli,List.mem_map,List.mem_range]
-      constructor
-      · rintro ⟨j,hj,rfl⟩
-        exact ⟨⟨j,by simpa [fourValueRows_length] using hj⟩,rfl⟩
-      · rintro ⟨i,rfl⟩
-        exact ⟨i,by simpa [fourValueRows_length] using i.isLt,rfl⟩
-    rw [h0]
-    constructor
-    · rintro (⟨i,hi⟩ | ⟨i,hi⟩)
-      · exact ⟨.inl i,hi⟩
-      · exact ⟨.inr i,hi⟩
-    · rintro ⟨i,hi⟩
-      cases i with
-      | inl i => exact Or.inl ⟨i,hi⟩
-      | inr i => exact Or.inr ⟨i,hi⟩
-  have hb : arithmeticOrder ∣ N := by rw [he]; exact dvd_mul_right ..
-  simpa only [numericalSlotTests,numericalArithmeticMasks,List.append_assoc,List.cons_append,
-    show order (fourValueLayout 0) = arithmeticOrder from fourValueLayout_order 0] using
-    quotientReady_of_tests s.positive_order s.period_pos (discardedOrder_dvd_layout s.layout)
-      hc (period_dvd_reduced s.layout) hb hd
-      (extraLows k m) hs' (lowKernel_of_rows s.layout hrows s.period_pos s.period_dvd hK s.crt
-        (fun n => map_natCast s.crt n)) _ (testsFull s hs T w)
+  apply quotientReady_full (by simp) (discardedOrder_dvd_layout s.layout) hc (period_dvd_reduced s.layout)
+  intro F hF
+  rcases List.mem_cons.mp hF with rfl|hF
+  · exact fullFibres_numericalKernel _ s.period_pos (period_dvd_reduced s.layout)
+  · unfold numericalSlotTests at hF
+    simp only [List.append_assoc] at hF
+    rcases List.mem_append.mp hF with hA|hF
+    · obtain ⟨G,hG,rfl⟩ := List.mem_map.mp hA
+      exact fullFibres_arithmeticLiftWith hQ ArithmeticMarkers.quotientOrder_dvd hd hs'
+        (ArithmeticMarkers.baseline_full G hG)
+    · exact testsFull s hs T w F (by simpa only [List.append_assoc] using hF)
 
 end
 end TranslationTiling.FiniteCompiler.Packed.SlotParameters

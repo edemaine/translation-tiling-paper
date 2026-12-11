@@ -41,6 +41,25 @@ theorem omitSharedTests_split (A B : List CyclicTile) (D E : CyclicTile) (h : A.
 def coversDeck (N : ℕ) (L : List CyclicTile) : Prop :=
   ∃ A : Set (Plane × ZMod N), ∀ F ∈ L, Tiles (cyclicTileSet N F) A
 
+theorem coversDeck_full {M : ℕ} (hc : M.Coprime discardedOrder)
+    {L : List CyclicTile} (hfull : ∀ F ∈ L, FullFibres (dvd_mul_right M discardedOrder) F) :
+    coversDeck (M*discardedOrder) L ↔ coversDeck M L := by
+  constructor
+  · rintro ⟨S,hS⟩
+    exact ⟨Prod.fst '' (quotientEquiv hc '' S),fun F hF =>
+      ((tiles_fullFibres hc (hfull F hF) S).mp (hS F hF)).2⟩
+  · rintro ⟨S,hS⟩
+    let T : Set ((Plane × ZMod M) × ZMod discardedOrder) := (fun x => (x,0)) '' S
+    let Q := (quotientEquiv hc).symm '' T
+    have eQ : quotientEquiv hc '' Q = T := by simp [Q,Set.image_image,Function.comp_def]
+    have hinj : Set.InjOn Prod.fst T := by
+      rintro _ ⟨x,hx,rfl⟩ _ ⟨y,hy,rfl⟩ he
+      exact congrArg (fun x => (x,(0 : ZMod discardedOrder))) he
+    have hT : Prod.fst '' T = S := by simp [T,Set.image_image,Function.comp_def]
+    refine ⟨Q,fun F hF => (tiles_fullFibres hc (hfull F hF) Q).mpr ?_⟩
+    rw [eQ,hT]
+    exact ⟨hinj,hS F hF⟩
+
 theorem coversDeck_indexed (N : ℕ) (L : List CyclicTile) :
     coversDeck N L ↔ ∃ A : Set (Plane × ZMod N),
       ∀ i : Fin L.length, Tiles (cyclicTileSet N (L.getD i.val [])) A := by
@@ -102,6 +121,17 @@ def quotientAssemblyBySlope (z : GuardedAssemblyBySlopeData) : Tile 3 :=
   guardedAssemblyBySlope
     (((reducedOrder z.1.1.1,z.1.1.2.1,z.1.1.2.2),z.1.2.1,z.1.2.2),omitSharedTests z.2)
 
+def quotientAssemblyAllBySlope (z : GuardedAssemblyBySlopeData) : Tile 3 :=
+  guardedAssemblyBySlope
+    (((reducedOrder z.1.1.1,z.1.1.2.1,z.1.1.2.2),z.1.2.1,z.1.2.2),z.2)
+
+theorem quotientAssemblyAllBySlope_computable : Computable quotientAssemblyAllBySlope :=
+  guardedAssemblyBySlope_computable.comp (show Primrec
+    (fun z : GuardedAssemblyBySlopeData =>
+      (((reducedOrder z.1.1.1,z.1.1.2.1,z.1.1.2.2),z.1.2.1,z.1.2.2),z.2)) from by
+        unfold reducedOrder
+        fun_prop).to_comp
+
 theorem quotientAssembly_computable : Computable quotientAssembly :=
   guardedAssembly_computable.comp (show Primrec
     (fun (z : GuardedAssemblyData) => (((reducedOrder z.1.1.1,z.1.1.2.1,z.1.1.2.2),z.1.2.1,z.1.2.2),
@@ -114,19 +144,38 @@ theorem quotientAssemblyBySlope_computable : Computable quotientAssemblyBySlope 
 
 /-- The numerical properties that allow the same geometric assembly to run in
 the smaller cyclic factor. -/
-structure QuotientReady (N R : ℕ) (L : List CyclicTile) : Prop where
+structure QuotientReady (N R : ℕ) (L : List CyclicTile)
+    (kept : List CyclicTile := omitSharedTests L) : Prop where
   divides : discardedOrder ∣ N
   coprime : (reducedOrder N).Coprime discardedOrder
   period_dvd : R ∣ reducedOrder N
-  head_mem : L.getD 0 [] ∈ omitSharedTests L
-  head_eq : (omitSharedTests L).getD 0 [] = L.getD 0 []
-  full : ∀ F ∈ omitSharedTests L, FullFibres (reducedOrder_dvd N divides) F
-  covers : coversDeck N L ↔ coversDeck (reducedOrder N) (omitSharedTests L)
+  head_mem : L.getD 0 [] ∈ kept
+  head_eq : (kept).getD 0 [] = L.getD 0 []
+  full : ∀ F ∈ kept, FullFibres (reducedOrder_dvd N divides) F
+  covers : coversDeck N L ↔ coversDeck (reducedOrder N) kept
+  sublist : kept.Sublist L
 
-private theorem QuotientReady.mass {N R J : ℕ} {L : List CyclicTile}
-    (h : QuotientReady N R L) (hN : 0<N)
+theorem quotientReady_full {N R : ℕ} {L : List CyclicTile} (hne : L ≠ [])
+    (hdiv : discardedOrder ∣ N) (hcop : (reducedOrder N).Coprime discardedOrder)
+    (hp : R ∣ reducedOrder N)
+    (hfull : ∀ F ∈ L, FullFibres (reducedOrder_dvd N hdiv) F) :
+    QuotientReady N R L L :=
+  ⟨hdiv,hcop,hp,getD_mem_of_lt _ _ _ (List.length_pos_iff.mpr hne),rfl,hfull,
+    (by
+      obtain ⟨M,hM⟩ : ∃ M, N = M*discardedOrder :=
+        ⟨reducedOrder N,reducedOrder_factor hdiv⟩
+      subst N
+      have he : reducedOrder (M*discardedOrder) = M := Nat.mul_div_cancel _ discardedOrder_pos
+      rw [he] at hcop
+      have hf : ∀ F ∈ L, FullFibres (dvd_mul_right M discardedOrder) F := by
+        simpa only [he] using hfull
+      simpa only [he] using coversDeck_full hcop hf),
+    List.Sublist.refl _⟩
+
+private theorem QuotientReady.mass {N R J : ℕ} {L kept : List CyclicTile}
+    (h : QuotientReady N R L kept) (hN : 0<N)
     (hmass : ∀ F ∈ L, (cyclicTileSet N F).card ≤ J) :
-    ∀ F ∈ omitSharedTests L, (cyclicTileSet (reducedOrder N) F).card ≤ J/discardedOrder := by
+    ∀ F ∈ kept, (cyclicTileSet (reducedOrder N) F).card ≤ J/discardedOrder := by
   intro F hF
   have heq : ∀ {N M : ℕ} (he : N=M*discardedOrder)
       (hc : M.Coprime discardedOrder) (hd : M ∣ N),
@@ -136,10 +185,10 @@ private theorem QuotientReady.mass {N R J : ℕ} {L : List CyclicTile}
     exact fullFibres_card hc hf
   have hc := heq (reducedOrder_factor h.divides) h.coprime _ (h.full F hF)
   exact (Nat.le_div_iff_mul_le discardedOrder_pos).mpr
-    (hc ▸ hmass F ((omitSharedTests_sublist L).subset hF))
+    (hc ▸ hmass F (h.sublist.subset hF))
 
-private theorem QuotientReady.primeBound {N R P : ℕ} {L : List CyclicTile}
-    (h : QuotientReady N R L) (hn : 0<N) (hp : PrimeBound N P) :
+private theorem QuotientReady.primeBound {N R P : ℕ} {L kept : List CyclicTile}
+    (h : QuotientReady N R L kept) (hn : 0<N) (hp : PrimeBound N P) :
     PrimeBound (reducedOrder N) P := by
   intro p hp'
   have hm := Nat.le_of_dvd hn (reducedOrder_dvd N h.divides)
@@ -148,12 +197,12 @@ private theorem QuotientReady.primeBound {N R P : ℕ} {L : List CyclicTile}
   · exact Or.inr (Or.inl (fun hd => h' (hd.trans (reducedOrder_dvd N h.divides))))
   · exact Or.inr (Or.inr h')
 
-private theorem QuotientReady.project_column {N R : ℕ} {L : List CyclicTile}
-    (h : QuotientReady N R L)
+private theorem QuotientReady.project_column {N R : ℕ} {L kept : List CyclicTile}
+    (h : QuotientReady N R L kept)
     (hker : ∀ k : ℤ, (((0:Plane),((R:ℤ)*k:ℤ)) : Plane × ZMod N) ∈
       cyclicTileSet N (L.getD 0 [])) :
     ∀ k : ℤ, (((0:Plane),((R:ℤ)*k:ℤ)) : Plane × ZMod (reducedOrder N)) ∈
-      cyclicTileSet (reducedOrder N) ((omitSharedTests L).getD 0 []) := by
+      cyclicTileSet (reducedOrder N) ((kept).getD 0 []) := by
   intro k
   rw [h.head_eq]
   have hp := (h.full _ h.head_mem _).mp (hker k)
@@ -161,13 +210,13 @@ private theorem QuotientReady.project_column {N R : ℕ} {L : List CyclicTile}
     ((R:ℤ)*k : ℤ)) ∈ _ at hp
   rwa [map_intCast] at hp
 
-private theorem QuotientReady.reduced_pos {N R : ℕ} {L : List CyclicTile}
-    (h : QuotientReady N R L) (hN : 0<N) : 0<reducedOrder N := by
+private theorem QuotientReady.reduced_pos {N R : ℕ} {L kept : List CyclicTile}
+    (h : QuotientReady N R L kept) (hN : 0<N) : 0<reducedOrder N := by
   have he := reducedOrder_factor h.divides
   exact Nat.pos_of_ne_zero (by intro hz; rw [hz,zero_mul] at he; omega)
 
-theorem quotientAssemblyBySlope_precise {N P X R J : ℕ} {H : List ℕ} {L : List CyclicTile}
-    (hq : QuotientReady N R L)
+theorem quotientAssemblyBySlope_precise {N P X R J : ℕ} {H : List ℕ} {L kept : List CyclicTile}
+    (hq : QuotientReady N R L kept)
     (hN : 0 < N) (hP : 3 < P) (hX : 2313 ≤ X) (hpr : PrimeBound N P)
     (hP₁ : P ≤ X^2) (hP₂ : P+3 ≤ 2*X^2)
     (hR : 0 < R) (hsX : L.length ≤ X)
@@ -175,12 +224,12 @@ theorem quotientAssemblyBySlope_precise {N P X R J : ℕ} {H : List ℕ} {L : Li
     (hmass : ∀ F ∈ L, (cyclicTileSet N F).card ≤ J)
     (hstrip : ∀ F ∈ L, ∀ f ∈ F, TestSupportAt 35 (fun s => H.getD s 0) f.1)
     (hker : ∀ k : ℤ, (((0:Plane),((R:ℤ)*k:ℤ)) : Plane × ZMod N) ∈ cyclicTileSet N (L.getD 0 [])) :
-    let U := quotientAssemblyBySlope (((N,P,X),R,H),L)
+    let U := guardedAssemblyBySlope (((reducedOrder N,P,X),R,H),kept)
     U ≠ [] ∧ FaceConnected U ∧ (coversDeck N L ↔ TranslationTiling.Tiles U) ∧
       discardedOrder*U.length ≤ rectangularVolumeCap (fun s => H.getD s 0) R J
         (reservedPrimeCapWith true X P) := by
   have hm := hq.reduced_pos hN
-  have hs := omitSharedTests_sublist L
+  have hs := hq.sublist
   obtain ⟨hne',hconn,hiff,hvol⟩ := guardedAssemblyBySlope_precise
     hm hP hX (hq.primeBound hN hpr) hP₁ hP₂ hR (Nat.le_of_dvd hm hq.period_dvd)
     (List.length_pos_of_mem hq.head_mem) (hs.length_le.trans hsX)

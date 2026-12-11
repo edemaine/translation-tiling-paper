@@ -60,8 +60,7 @@ private theorem lowCode_eq {k m : ℕ} (s : SlotParameters k m)
 /-- Low and two useful moduli of a row in the numbered layout. -/
 def numericalSlotRow (k m i : ℕ) : ℕ × ℕ × ℕ :=
   if i < 20 then
-    let rs := fourValueRows 0
-    (rowR rs i,sharedObservedA rs i,rowB rs i)
+    ArithmeticMarkers.numberedRow i
   else if i < 20+2*k*m then
     let j := i-20
     (lowCode k m j,1,numericalMarker k m j 0 * numericalMarker k m j 1 * numericalMarker k m j 2)
@@ -88,7 +87,8 @@ theorem numericalSlotRow_eq {k m : ℕ} (s : SlotParameters k m)
       (s.layout.lowSize i,s.layout.firstSize i,s.layout.secondSize i) := by
   rcases i with a | ⟨g,d,i⟩ | ⟨g,i,b⟩
   · have ha : a.val < 20 := by simpa only [fourValueRows_length, mul_zero, add_zero] using a.isLt
-    simp [numericalSlotRow,slotRowNumber,ha,layout,fourValueLayout]
+    simpa only [numericalSlotRow,slotRowNumber,ha,ite_true,layout] using
+      ArithmeticMarkers.numberedRow_eq (show ArithmeticMarkers.Row from a)
   · change numericalSlotRow k m (20+wangCode k m g d i) =
       (s.low (g,d,i),1,∏ j, s.marker (g,d,i) j)
     unfold numericalSlotRow

@@ -27,15 +27,15 @@ private theorem extraLows_primrec : Primrec (fun z : ℕ × ℕ => extraLows z.1
 
 /-- The old arithmetic tiles are lifted by the kernel in every added row. -/
 def numericalArithmeticMasks (N k m : ℕ) : List CyclicTile :=
-  arithmeticBaseline.map (numericalArithmeticLift N (order (fourValueLayout 0)) (extraLows k m))
+  ArithmeticMarkers.baseline.map (numericalArithmeticLift N (order ArithmeticMarkers.layout) (extraLows k m))
 
 theorem numericalArithmeticMasks_primrec : Primrec (fun z : ℕ × ℕ × ℕ =>
     numericalArithmeticMasks z.1 z.2.1 z.2.2) := by
   unfold numericalArithmeticMasks
-  apply mapList (Primrec.const arithmeticBaseline)
+  apply mapList (Primrec.const ArithmeticMarkers.baseline)
   let args (z : (ℕ × ℕ × ℕ) × CyclicTile) :
       (ℕ × ℕ × List ℕ) × CyclicTile :=
-    ((z.1.1,order (fourValueLayout 0),extraLows z.1.2.1 z.1.2.2),z.2)
+    ((z.1.1,order ArithmeticMarkers.layout,extraLows z.1.2.1 z.1.2.2),z.2)
   have hlo : Primrec (fun z : (ℕ × ℕ × ℕ) × CyclicTile => extraLows z.1.2.1 z.1.2.2) :=
     extraLows_primrec.comp (by fun_prop)
   have ha : Primrec args := by unfold args; fun_prop
@@ -193,7 +193,7 @@ theorem numericalSlotTests_length (T : LeanWang.TileSet) (N k m w : ℕ) :
 
 theorem numericalSlotTests_length_emptyWord (T : LeanWang.TileSet) (N : ℕ) :
     (numericalSlotTests T N 0 0 0).length+1 ≤ 2876 := by
-  have ha : arithmeticBaseline.length = 424 := by decide +kernel
+  have ha : ArithmeticMarkers.baseline.length = 422 := ArithmeticMarkers.baseline_length
   have hg := (numericalGuardMasks_length_le_raw T N 0 0 0).trans
     (by simpa using rawGuardedMasks_length_singleton T)
   have hs := numericalSeedMasks_length N 0 0
@@ -301,12 +301,13 @@ theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
     (hPr : PrimeBound (order s.layout) P) (hP : 3 < P) (hA : ∀ i, s.fallback i ≤ fallbackCap m)
     (hB : ∀ i j, s.marker i j ≤ markerCap k m) (hC : ∀ i, s.low i ≤ lowCap k m)
     (hQuotient : QuotientReady (order s.layout) s.period
+      (numericalKernel (order s.layout) s.period :: numericalSlotTests T (order s.layout) k m w)
       (numericalKernel (order s.layout) s.period :: numericalSlotTests T (order s.layout) k m w)) :
     let K := numericalKernel (order s.layout) s.period
     let Fs := numericalSlotTests T (order s.layout) k m w
     let H := slotAssemblyRadii k m w
     let X := slotStackTestCap P (K :: Fs).length
-    let U := quotientAssemblyBySlope (((order s.layout,P,X),s.period,H),K :: Fs)
+    let U := quotientAssemblyAllBySlope (((order s.layout,P,X),s.period,H),K :: Fs)
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
       discardedOrder*U.length ≤ rectangularVolumeCap (fun j => H.getD j 0) s.period (order s.layout / s.period)
         (reservedPrimeCapWith true X P) := by

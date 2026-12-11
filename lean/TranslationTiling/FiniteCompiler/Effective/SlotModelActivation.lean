@@ -48,7 +48,7 @@ def rotation (pick : SlotPicker k m) (x : SharedCoordinates.Base s.layout)
     (Equiv.subLeft (x.2 (wangRow (g,d,i)))).trans
       ((s.blocks (g,d,i) (chosen s g d S pick x i)).T (x.1.1-(s.offset g d S (0,u)).1))
 
-theorem model_high_source (old : FourValueOutputGraph 0) (pick : SlotPicker k m)
+theorem model_high_source (old : ArithmeticMarkers.Board) (pick : SlotPicker k m)
     (x : SharedCoordinates.Base s.layout) (v : LowShifts s g d S × ShiftType s g d S)
     (i : SelectedSlot S) :
     (s.slotModel old pick).high (s.source g d S x v) (wangRow (g,d,i)) =
@@ -110,7 +110,7 @@ private def center (pick : SlotPicker k m) (x : SharedCoordinates.Base s.layout)
       if restores s g d S pick x t (i,some b) then (x.1.1 : ZMod (s.marker (g,d,i) b)) else 0
 
 theorem model_mask [Fintype (Factor s.layout)]
-    (old : FourValueOutputGraph 0) (pick : SlotPicker k m)
+    (old : ArithmeticMarkers.Board) (pick : SlotPicker k m)
     (ha : ∀ x : Plane, ∃ i : SelectedSlot S, stateAt pick (g,d,i) x ≠ none) :
     Tiles (s.mask g d S) (Set.range (SharedCoordinates.point s.layout (s.slotModel old pick))) := by
   apply (s.mask_iff g d S _).mpr

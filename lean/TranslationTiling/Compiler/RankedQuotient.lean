@@ -290,11 +290,18 @@ theorem quotientReady (w : ℕ) (guards : List CyclicTile) (hguards : ∀ F ∈ 
     simp only [Finset.mem_image,List.mem_toFinset,p]
   have hk := lowKernel_of_rows p.layout hrows p.period_pos p.period_dvd hK p.crt
     (fun n => map_natCast p.crt n)
-  simpa only [rankedDeckWithGuards,rankedArithmeticCodes,numericalOrder_eq,numericalPeriod_eq,
-    List.append_assoc,List.cons_append,
-    show order (fourValueLayout 0) = arithmeticOrder from fourValueLayout_order 0] using
-    quotientReady_of_tests p.positive_order p.period_pos (discardedOrder_dvd_layout p.layout)
-      hc (period_dvd_reduced p.layout) hb hd (rankedExtraLows k m) hs' hk _ (testsFull w guards hguards)
+  let Fs := numericalAnchorMasks N k m ++ numericalMarkerMasks N k m ++
+    numericalFallbackMasks N k m ++ rankedActivationCodes k m w ++ rankedSeedCodes k m ++ guards
+  have hdeck : rankedDeckWithGuards guards k m w =
+      numericalKernel N p.period ::
+        arithmeticBaseline.map (SlotParameters.numericalArithmeticLift N arithmeticOrder
+          (rankedExtraLows k m)) ++ Fs := by
+    simp only [rankedDeckWithGuards,rankedArithmeticCodes,numericalOrder_eq,numericalPeriod_eq,
+      Fs,p,List.append_assoc,List.cons_append,fourValueLayout_order]
+  rw [hdeck]
+  exact quotientReady_of_tests p.positive_order p.period_pos (discardedOrder_dvd_layout p.layout)
+    hc (period_dvd_reduced p.layout) hb hd (rankedExtraLows k m) hs' hk Fs (testsFull w guards hguards)
+
 
 end
 end TranslationTiling.FiniteCompiler.Packed.RankedAxisParameters

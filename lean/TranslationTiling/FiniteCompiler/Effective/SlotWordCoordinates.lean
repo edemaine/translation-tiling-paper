@@ -31,8 +31,12 @@ def wangLetterEquiv (g : Bool) :
   (finCongr (wangArity (k := k) (m := m) (w := w) g)).trans (slotWordEquiv k m w)
 
 theorem arithmeticLine (i : Fin 18) (x : Plane) :
-    fourValueLineValue (arithmeticRow i) x = lineValue (system c) (arithmeticColumn i) x := by
-  simp only [fourValueLineValue,lineValue,arithmetic_slope]
+    ArithmeticMarkers.line i x = lineValue (system c) (arithmeticColumn i) x := by
+  have hs : ArithmeticMarkers.slope i = (tailSlopes 0).getD i.val 0 :=
+    (by decide +kernel : ∀ j : Fin 18, ArithmeticMarkers.slope j = (tailSlopes 0).getD j.val 0) i
+  simpa only [ArithmeticMarkers.line,hs,fourValueLineValue,arithmeticRow] using
+    (show fourValueLineValue (arithmeticRow i) x = lineValue (system c) (arithmeticColumn i) x by
+      simp only [fourValueLineValue,lineValue,arithmetic_slope])
 
 theorem wangLine (g : Bool) (x : Plane) :
     slotLine g x = lineValue (system c) (wangColumn g) x := by
@@ -47,12 +51,9 @@ theorem arithmetic_active_on_line (o : SharedCoordinates.Outputs s.layout)
   have he : s.rowFunction o x (.inl (arithmeticRow i)) a =
       s.rowFunction o (0,lineValue (system c) (arithmeticColumn i) x) (.inl (arithmeticRow i)) a := by
     funext u
-    apply (s.arithmetic_dependence o hd.1 0).privateAt_line
-    · change i.val < (fourValueRows 0).length-2
-      rw [fourValueRows_length]
-      exact i.isLt
-    · rw [← arithmeticLine c]
-      simp [fourValueLineValue]
+    apply ArithmeticMarkers.baseFrame.rowFunction_line (s.arithmetic_dependence o hd.1 0) i a
+    rw [arithmeticLine c]
+    simp [ArithmeticMarkers.line]
   unfold labelActive
   rw [he]
 
@@ -61,21 +62,9 @@ def seedLabel (t : Fin 2) : FourValueLabel (fourValueSeedRow 0 t) :=
 
 theorem seedLabel_active (o : SharedCoordinates.Outputs s.layout) (t : Fin 2) (x : Plane) :
     s.labelActive o x (.inl (fourValueSeedRow 0 t)) (seedLabel t) ↔
-      DigitActive (fourValuePrivateAt (s.oldSlice o 0) x (fourValueSeedRow 0 t)) ⊤ := by
-  have ht : fourValueDigitSubgroup (fourValueSeedRow 0 t) (seedLabel t) = ⊤ := by
-    ext z
-    simp only [fourValueDigitSubgroup_iff,AddSubgroup.mem_top,iff_true]
-    intro j hj
-    exfalso
-    apply hj
-    apply Fin.ext
-    have hh := j.isLt
-    have hd := seedRow_digits (k := 0) t
-    change j.val = 0
-    omega
-  change DigitActive _ (fourValueDigitSubgroup _ _) ↔ _
-  rw [ht]
-  rfl
+      DigitActive (ArithmeticMarkers.baseFrame.rowFunction (s.oldSlice o 0) x
+        (fourValueSeedRow 0 t) (seedLabel t)) ⊤ :=
+  Iff.rfl
 
 /-- Reading a letter means that each of its selected rows is active. -/
 def letterActive (o : SharedCoordinates.Outputs s.layout) (x : Plane) :

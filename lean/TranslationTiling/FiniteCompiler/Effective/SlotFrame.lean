@@ -1,3 +1,4 @@
+import TranslationTiling.FiniteCompiler.Effective.ArithmeticMarkerCorrectness
 import TranslationTiling.FiniteCompiler.Effective.SlotFinite
 import TranslationTiling.FiniteCompiler.Effective.SlotInvariance
 import TranslationTiling.FiniteCompiler.Effective.FourValueDeckCorrect
@@ -12,7 +13,7 @@ noncomputable section
 variable {k m : ℕ} (s : SlotParameters k m)
 
 def arithmeticTiles : List (Finset (SharedCoordinates.Ambient s.layout)) :=
-  arithmeticBaseline.map fun F => s.oldTileLift (F.toFinset.image (decodePoint (fourValueLayout 0)))
+  ArithmeticMarkers.baseline.map fun F => s.oldTileLift (F.toFinset.image (decodePoint ArithmeticMarkers.layout))
 
 def anchorTests : List (Finset (SharedCoordinates.Ambient s.layout)) :=
   (Finset.univ : Finset (FourValueRow 0 × AddedRow k m)).toList.map fun (i,j) =>
@@ -65,29 +66,31 @@ theorem fourValueHolds_shift (d : Plane) (F : CyclicTile) (a : FourValueOutputGr
   exact tiles_map_translate_iff A B t
 
 theorem arithmetic_holds (h : ∀ F ∈ s.arithmeticTiles, Holds F) (F : CyclicTile)
-    (hF : F ∈ sharedDependence (fourValueRows 0) (tailSlopes 0) ++ fourValueActivation 0)
-    (v : s.ExtraLow) : fourValueHolds 0 (s.oldSlice o v) F := by
-  rw [← arithmeticMaskRecords_original] at hF
-  obtain ⟨⟨d,F'⟩,hentry,he⟩ := List.mem_map.mp hF
-  change F' = F at he
-  subst F'
-  have hmask : shiftCyclicMask d F ∈ arithmeticBaseline := by
-    unfold arithmeticBaseline
-    exact List.mem_map.mpr ⟨(d,F),hentry,rfl⟩
-  apply (fourValueHolds_shift d F (s.oldSlice o v)).mp
-  exact (s.oldTileLift_iff _ o).mp
-    (h _ (List.mem_map.mpr ⟨shiftCyclicMask d F,hmask,rfl⟩)) v
+    (hF : F ∈ ArithmeticMarkers.baseline) (v : s.ExtraLow) :
+    ArithmeticMarkers.boardHolds (s.oldSlice o v) F :=
+  (s.oldTileLift_iff _ o).mp (h _ (List.mem_map.mpr ⟨F,hF,rfl⟩)) v
 
 theorem arithmetic_dependence (h : ∀ F ∈ s.arithmeticTiles, Holds F) (v : s.ExtraLow) :
-    HasFourValueDependence 0 (tailSlopes 0) (s.oldSlice o v) :=
-  (fourValueDependence_iff _ _ _).mp (fun F hF =>
-    s.arithmetic_holds o h F (List.mem_append_left _ hF) v)
+    ArithmeticMarkers.baseFrame.Dependence (s.oldSlice o v) :=
+  ArithmeticMarkers.baseline_dependence _ (fun F hF => s.arithmetic_holds o h F hF v)
+
+def arithmeticRead (i : FourValueRow 0) (a : FourValueLabel i) :
+    Factor s.layout →+ ArithmeticMarkers.baseFrame.CycleObserved i a :=
+  (ArithmeticMarkers.baseFrame.usefulCycleRead i a).comp (privateUseful s.layout (.inl i))
+
+theorem arithmeticRead_decode (i : FourValueRow 0) (a : FourValueLabel i) (n : ℕ) :
+    s.arithmeticRead i a (decode s.layout n) =
+      ((n : ZMod (ArithmeticMarkers.baseFrame.cycleModuli i a).1),
+       (n : ZMod (ArithmeticMarkers.baseFrame.cycleModuli i a).2)) :=
+  ArithmeticMarkers.baseFrame.cycleRead_decode i a n
 
 theorem arithmetic_privateAt (h : ∀ F ∈ s.arithmeticTiles, Holds F)
-    (ha : ∀ F ∈ s.anchorTests, Holds F) (x : SharedCoordinates.Base s.layout) (i : FourValueRow 0) :
-    o.privateOutput x (.inl i) = fourValuePrivateAt (s.oldSlice o 0) x.1 i (x.2 (.inl i)) := by
+    (ha : ∀ F ∈ s.anchorTests, Holds F) (x : SharedCoordinates.Base s.layout)
+    (i : FourValueRow 0) (a : FourValueLabel i) :
+    s.arithmeticRead i a (SharedCoordinates.point s.layout o x).2 =
+      ArithmeticMarkers.baseFrame.rowFunction (s.oldSlice o 0) x.1 i a (x.2 (.inl i)) := by
   let f (x : SharedCoordinates.Base s.layout) := o.privateOutput x (.inl i)
-  let x₀ : FourValueBase 0 := (x.1,fun j => x.2 (.inl j))
+  let x₀ : ArithmeticMarkers.BoardBase := (x.1,fun j => x.2 (.inl j))
   let J : Set (SlotRow k m) := Set.range Sum.inl
   have hl : ∀ j ∉ J, ∀ b, f (b-lowStep s.layout j) = f b := by
     intro j hj
@@ -98,22 +101,30 @@ theorem arithmetic_privateAt (h : ∀ F ∈ s.arithmeticTiles, Holds F)
   have hx := factor_selected_lows s.layout f J hl x.1 x.2 (s.joinBase x₀ 0).2 (by
     rintro _ ⟨j,rfl⟩
     rfl)
-  exact hx.trans ((s.arithmetic_dependence o h 0).privateAt_eq x₀ i)
+  change ArithmeticMarkers.baseFrame.usefulCycleRead i a (f x) = _
+  rw [hx]
+  exact ArithmeticMarkers.baseFrame.cycle_factors (s.arithmetic_dependence o h 0) i a x₀
 
 theorem arithmetic_active (h : ∀ F ∈ s.arithmeticTiles, Holds F)
-    (i : FourValueRow 0) (hi : i.val < 18) (x : Plane) :
-    ∃ j : FourValueLabel i, DigitActive (fourValuePrivateAt (s.oldSlice o 0) x i)
-      (fourValueDigitSubgroup i j) := by
-  apply fourValue_fixed_active i hi (s.arithmetic_dependence o h 0)
-  apply s.arithmetic_holds o h
-  exact List.mem_append_right _ ((fourValueActivation_members _ _).mpr
-    (Or.inl (Or.inl ⟨i,hi,rfl⟩)))
+    (i : ArithmeticMarkers.Ordinary) (x : Plane) :
+    ∃ a : FourValueLabel (k := 0) (ArithmeticMarkers.ordinaryRow i),
+      DigitActive (ArithmeticMarkers.baseFrame.rowFunction (s.oldSlice o 0) x
+        (ArithmeticMarkers.ordinaryRow i) a) ⊤ := by
+  obtain ⟨j,hj⟩ := ArithmeticMarkers.baseline_active (s.oldSlice o 0)
+    (fun F hF => s.arithmetic_holds o h F hF 0) i x
+  let e := finCongr (ArithmeticMarkers.arity_eq i)
+  refine ⟨e j, (ArithmeticMarkers.baseFrame.cycle_active_ordinary _ i _ x).mpr ?_⟩
+  have he : ArithmeticMarkers.ofLegacy i (e j) = j := e.symm_apply_apply j
+  rw [he]
+  exact hj
 
-theorem arithmetic_seed_active (h : ∀ F ∈ s.arithmeticTiles, Holds F) (t : Fin 2) :
-    ∃ x : Plane, DigitActive (fourValuePrivateAt (s.oldSlice o 0) x (fourValueSeedRow 0 t)) ⊤ := by
-  apply fourValue_seed_active (s.arithmetic_dependence o h 0) t
-  apply s.arithmetic_holds o h
-  exact List.mem_append_right _ ((fourValueActivation_members _ _).mpr (Or.inr ⟨t,rfl⟩))
+theorem arithmetic_seed_active (h : ∀ F ∈ s.arithmeticTiles, Holds F) (t : Fin 2)
+    (a : FourValueLabel (k := 0) (ArithmeticMarkers.seedRow t)) :
+    ∃ x : Plane, DigitActive
+      (ArithmeticMarkers.baseFrame.rowFunction (s.oldSlice o 0) x (ArithmeticMarkers.seedRow t) a) ⊤ := by
+  obtain ⟨x,hx⟩ := ArithmeticMarkers.baseline_seed_active (s.oldSlice o 0)
+    (fun F hF => s.arithmetic_holds o h F hF 0) t
+  exact ⟨x,(ArithmeticMarkers.baseFrame.cycle_active_seed _ t a x).mpr hx⟩
 
 end
 end TranslationTiling.FiniteCompiler.Packed.SlotParameters

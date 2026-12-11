@@ -1,3 +1,4 @@
+import TranslationTiling.FiniteCompiler.Effective.ArithmeticMarkerDependence
 import TranslationTiling.FiniteCompiler.Effective.SlotMasks
 import TranslationTiling.FiniteCompiler.Effective.SlotBlocks
 
@@ -11,7 +12,7 @@ variable {k m : ℕ} (s : SlotParameters k m)
 
 abbrev SlotPicker (k m : ℕ) := WangSlot k m → ℤ → Option (Fin 3)
 
-def oldBase (x : SharedCoordinates.Base s.layout) : FourValueBase 0 :=
+def oldBase (x : SharedCoordinates.Base s.layout) : ArithmeticMarkers.BoardBase :=
   (x.1,fun i => x.2 (.inl i))
 
 def markerValue (i : WangSlot k m) (state : Option (Fin 3)) (j : Fin 3)
@@ -33,7 +34,7 @@ def fallbackContribution (pick : SlotPicker k m) (g : Bool) (d : Fin k) (i : Fin
     (x : SharedCoordinates.Base s.layout) : ZMod (s.fallback (g,i,false)) :=
   s.firstValue (g,d,i) (stateAt pick (g,d,i) x.1) (x.2 (wangRow (g,d,i)))
 
-def slotModel (old : FourValueOutputGraph 0) (pick : SlotPicker k m) :
+def slotModel (old : ArithmeticMarkers.Board) (pick : SlotPicker k m) :
     SharedCoordinates.Outputs s.layout where
   fixed x := old.fixed (s.oldBase x)
   privateOutput x
@@ -46,7 +47,7 @@ def slotModel (old : FourValueOutputGraph 0) (pick : SlotPicker k m) :
     | .inr (.inl i) => (s.blocks i (stateAt pick i x.1)).T x.1.1 (x.2 (wangRow i))
     | .inr (.inr _) => 0
 
-@[simp] theorem observeMarker_model (old : FourValueOutputGraph 0) (pick : SlotPicker k m)
+@[simp] theorem observeMarker_model (old : ArithmeticMarkers.Board) (pick : SlotPicker k m)
     (i : WangSlot k m) (j : Fin 3) (x : SharedCoordinates.Base s.layout) :
     s.observeMarker i j (SharedCoordinates.point s.layout (s.slotModel old pick) x).2 =
       s.slotMarkerAt pick i j x := by
@@ -54,13 +55,13 @@ def slotModel (old : FourValueOutputGraph 0) (pick : SlotPicker k m) :
   rw [← markerCRT_apply]
   exact congrFun ((s.markerCRT i).apply_symm_apply (fun j => s.slotMarkerAt pick i j x)) j
 
-@[simp] theorem observeFallback_model (old : FourValueOutputGraph 0) (pick : SlotPicker k m)
+@[simp] theorem observeFallback_model (old : ArithmeticMarkers.Board) (pick : SlotPicker k m)
     (g : Bool) (i : Fin m) (x : SharedCoordinates.Base s.layout) :
     s.observeFallback (g,i,false) (SharedCoordinates.point s.layout (s.slotModel old pick) x).2 =
       ∑ d : Fin k, s.fallbackContribution pick g d i x :=
   rfl
 
-@[simp] theorem high_model (old : FourValueOutputGraph 0) (pick : SlotPicker k m)
+@[simp] theorem high_model (old : ArithmeticMarkers.Board) (pick : SlotPicker k m)
     (i : WangSlot k m) (x : SharedCoordinates.Base s.layout) :
     (s.slotModel old pick).high x (wangRow i) =
       (s.blocks i (stateAt pick i x.1)).T x.1.1 (x.2 (wangRow i)) :=

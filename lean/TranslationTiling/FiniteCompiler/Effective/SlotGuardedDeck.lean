@@ -48,7 +48,7 @@ theorem slot_sound (hwm : w ≤ m) (o : SharedCoordinates.Outputs s.layout)
   obtain ⟨W,hW⟩ := s.decode_letters c o hwm hd hf ha
   apply guarded_of_slot_selection c W
   · intro t
-    obtain ⟨x,hx⟩ := s.arithmetic_seed_active o hd.1 t
+    obtain ⟨x,hx⟩ := s.arithmetic_seed_active o hd.1 t (seedLabel t)
     refine ⟨x,fun n => ?_⟩
     obtain ⟨i,rfl⟩ := columnIndex_bijective.2 n
     rcases i with i | g
@@ -68,17 +68,15 @@ theorem slot_complete (hwm : w ≤ m) (h : LeanWang.TilesPlane T) :
   obtain ⟨W,hW,hseed⟩ := exists_wordArray_of_wang c h
   let p := arithmeticPicker c W
   let q := wordPicker c W
-  let o := s.slotModel (fourValueModel p) q
+  let o := s.slotModel (ArithmeticMarkers.board p) q
   have hd := s.model_dependencies p q
-  refine ⟨o,hd,s.model_fallbackTests (fourValueModel p) q,s.model_activations c W hwm,?_,?_⟩
+  refine ⟨o,hd,s.model_fallbackTests (ArithmeticMarkers.board p) q,s.model_activations c W hwm,?_,?_⟩
   · intro t i a ha
     apply (s.seedMask_spec c t i a o hd).mpr
     intro x hx
     have hz := (s.seedLabel_active o t x).mp hx.1
-    change DigitActive (fourValuePrivateAt (s.oldSlice (s.slotModel (fourValueModel p) q) 0) x
-      (fourValueSeedRow 0 t)) ⊤ at hz
     rw [s.slice_model] at hz
-    have hr := (fourValueModel_seed_active p t x).mp hz
+    have hr := (ArithmeticMarkers.board_seed_active p t (seedLabel t) x).mp hz
     have he := (s.model_letter c W x (.inl i) a).mp hx.2
     exact ha (he.symm ▸ hseed t (arithmeticColumn i) x hr)
   · intro b hb
