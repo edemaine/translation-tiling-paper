@@ -162,9 +162,9 @@ private theorem budget_log_le (T : TileSet) (hn : 2≤T.length) (ha : 4≤splitA
   exact (by change 2*Real.logb 2 (a+4)≤26+u+8*Real.logb 2 u at hl; linarith)
 
 def splitIdPublicBound (n : ℕ) : ℝ :=
-  if n≤1 then 2^1309 else
+  if n≤1 then 2^1308 else
     (n+2)^(2.303623*(Real.logb 2 (Real.logb 2 (n+2))+
-      Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+191)*(2:ℝ)^1838
+      Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+188)*(2:ℝ)^1090
 
 private theorem log_input_ge (n : ℕ) (hn : 2≤n) :
     2 ≤ Real.logb 2 ((n:ℝ)+2) := by
@@ -187,7 +187,7 @@ private theorem splitIdPublicBound_of_log {n : ℕ} (hn : 2 ≤ n) {P : Tile 3}
     (hne : P ≠ []) (hlog :
       let u := Real.logb 2 ((n:ℝ)+2)
       let g := Real.logb 2 u
-      Real.logb 2 (scaledCubeCount P:ℝ) ≤ 1852+u*(2.303623*(g+Real.logb 2 g)+191)) :
+      Real.logb 2 (scaledCubeCount P:ℝ) ≤ 1104+u*(2.303623*(g+Real.logb 2 g)+188)) :
     (P.length:ℝ) ≤ splitIdPublicBound n := by
   let x := (n:ℝ)+2
   let u := Real.logb 2 x
@@ -195,7 +195,7 @@ private theorem splitIdPublicBound_of_log {n : ℕ} (hn : 2 ≤ n) {P : Tile 3}
   have hp : 0<(P.length:ℝ) := by exact_mod_cast List.length_pos_iff.mpr hne
   have hx : 0<x := by dsimp [x]; positivity
   rw [splitIdPublicBound,if_neg (by omega : ¬n≤1)]
-  change _ ≤ x^(2.303623*(g+Real.logb 2 g)+191)*(2:ℝ)^1838
+  change _ ≤ x^(2.303623*(g+Real.logb 2 g)+188)*(2:ℝ)^1090
   apply (Real.logb_le_logb (by norm_num : (1:ℝ)<2) hp
     (mul_pos (Real.rpow_pos_of_pos hx _) (by positivity))).mp
   rw [Real.logb_mul (Real.rpow_pos_of_pos hx _).ne' (by positivity),lg_two_pow,
@@ -211,7 +211,7 @@ private theorem ranked_large_split_log {n : ℕ} (hn : 4 ≤ n)
     let v := Real.logb 2 ((n:ℝ)+4)
     let g := Real.logb 2 u
     let f := Real.logb 2 v
-    v*(4.607245*(f+Real.logb 2 f)+21) ≤ 1852+u*(2.303623*(g+Real.logb 2 g)+191) := by
+    v*(4.607245*(f+Real.logb 2 f)+21) ≤ 1104+u*(2.303623*(g+Real.logb 2 g)+188) := by
   let u := Real.logb 2 ((n:ℝ)+2)
   let v := Real.logb 2 ((n:ℝ)+4)
   let g := Real.logb 2 u
@@ -251,7 +251,7 @@ private theorem ranked_large_split_log {n : ℕ} (hn : 4 ≤ n)
   have hcap : 4.607245*(f+Real.logb 2 f)+21 ≤ u := by
     have hu' : 1000≤u := (by norm_num : (1000:ℝ)≤2^47).trans hu2
     linarith
-  have hcmp : 4.607245*(g+Real.logb 2 g)+32≤2.303623*(g+Real.logb 2 g)+191 := by
+  have hcmp : 4.607245*(g+Real.logb 2 g)+32≤2.303623*(g+Real.logb 2 g)+188 := by
     linarith
   change v*(4.607245*(f+Real.logb 2 f)+21) ≤ _
   calc
@@ -352,7 +352,7 @@ theorem compileSplitId_public (T : TileSet) (h : 51≤axisInputLog T.length) :
       (show 0≤4*g+13 by linarith)
     nlinarith only [he,hbig,hg1,hg2]
   have hbound : v*(4.607245*(f+Real.logb 2 f)+21) ≤
-      (2.303623*(g+Real.logb 2 g)+191)*u+1852 := by
+      (2.303623*(g+Real.logb 2 g)+188)*u+1104 := by
     have hmul := mul_le_mul hv
       (show 4.607245*(f+Real.logb 2 f)+21≤4.607245*(g+Real.logb 2 g)+21 by linarith)
       hpos (by linarith)

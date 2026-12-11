@@ -3549,7 +3549,7 @@ of these masks lift through the quotient. See
 
 A one-tile alphabet needs zero digits in the same construction.
 It needs at most $2876$ tests, and its stacking prime is at most
-$82{,}920{,}961$, giving at most $2^{1309}$ unit cubes.
+$82{,}920{,}961$, giving at most $2^{1308}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3598,17 +3598,20 @@ $\lg(K+4)\leq \tfrac12\lg(n+2)+4\lg\lg(n+2)+13$,
 so the leading coefficient drops to $9/\lg 15$.
 
 Below the split-index cutoff we use the previously described layouts.
-For the intermediate-size layouts, we round the base-two logarithms of
-the prime bounds up to multiples of $1/4$ and check the resulting
-affine bounds at their breakpoints and by comparing their slopes.
+The prime table bounds the fixed arithmetic cyclic order by $2^{1216}$.
+For small inputs we use the volume estimates for their specific strips.
+For the intermediate-size layouts, we round base-two logarithms of prime
+bounds up to multiples of $1/4$ and check the resulting affine bounds at
+their breakpoints and by comparing their slopes. We subdivide the last
+interval into four to tighten its prime bounds.
 The uniform bound for $n\geq2$ is
 $$
-  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+191}\cdot 2^{1838}.
+  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+188}\cdot 2^{1090}.
 $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{1309}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{1308}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 
