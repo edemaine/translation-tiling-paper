@@ -19,7 +19,7 @@ def storage (i : Row) : Row :=
   simp [storage,ordinaryRow,i.isLt]
 
 @[simp] theorem storage_seed (t : Fin 2) : storage (seedRow t) = seedRow t := by
-  fin_cases t <;> rfl
+  rfl
 
 theorem eq_of_storage_seed (i : Row) (t : Fin 2) (h : storage i = seedRow t) : i = seedRow t :=
   (by decide +kernel : ∀ i : Row, ∀ t : Fin 2, storage i = seedRow t → i = seedRow t) i t h

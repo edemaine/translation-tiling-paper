@@ -226,8 +226,8 @@ private theorem lowProd_ge {k : ℕ} (hk : 7≤k) :
 
 /-- The fixed arithmetic frame, low period, and ranked prime bounds. -/
 theorem ternaryOrders_of_range (windows : WindowCertificate) {k : ℕ} (hk : 7≤k) (hK : k≤647) :
-    (rankedSlotOrders k 1).1/35≤2^735*lowBound k^(4*k)*markerProduct k*fallbackProduct ∧
-    2^(158+22*k)≤(rankedSlotOrders k 1).2 := by
+    (rankedSlotOrders k 1).1/35≤2^718*lowBound k^(4*k)*markerProduct k*fallbackProduct ∧
+    2^(147+22*k)≤(rankedSlotOrders k 1).2 := by
   let L := ((List.range (2*k)).map (rankedLowAt k 1)).prod
   let M := ((List.range (2*k)).map (fun i =>
     rankedMarkerAt k 1 i 0*rankedMarkerAt k 1 i 1*rankedMarkerAt k 1 i 2)).prod
@@ -251,9 +251,9 @@ theorem ternaryOrders_of_range (windows : WindowCertificate) {k : ℕ} (hk : 7�
   · simp only [rankedSlotOrders,Nat.mul_one,hf]
     change ArithmeticMarkers.CommonEight.fullOrder*(L^2*M*fallbackProduct)/35≤_
     rw [hF,mul_assoc,Nat.mul_div_cancel_left _ (by decide)]
-    have h₀ : F≤2^735 := ArithmeticMarkers.CommonEight.fixed_bounds.2
+    have h₀ : F≤2^718 := ArithmeticMarkers.CommonEight.fixed_bounds.2
     calc
-      _ ≤ 2^735*(lowBound k^(4*k)*markerProduct k*fallbackProduct) :=
+      _ ≤ 2^718*(lowBound k^(4*k)*markerProduct k*fallbackProduct) :=
         Nat.mul_le_mul h₀ (Nat.mul_le_mul (Nat.mul_le_mul hL (markerProd_le windows hk hK))
           (le_refl fallbackProduct))
       _ = _ := by ac_rfl

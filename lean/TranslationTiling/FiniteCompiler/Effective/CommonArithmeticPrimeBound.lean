@@ -10,7 +10,7 @@ set_option maxRecDepth 20000
 set_option maxHeartbeats 4000000
 
 def primeFactors : List ℕ :=
-  [5,7,199,163,2,3,269,313,293,337] ++
+  [5,7,199,163,2,3,41,47,53] ++
     table.flatMap (fun r => r.2.1 :: r.2.2.1 :: r.2.2.2.map Prod.fst)
 
 theorem prime_bound : Effective.PrimeBound (order layout) 2048 := by

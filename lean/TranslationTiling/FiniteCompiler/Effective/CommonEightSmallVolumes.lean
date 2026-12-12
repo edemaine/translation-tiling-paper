@@ -97,12 +97,12 @@ private theorem compileSlot_twoDigit_volume (T : LeanWang.TileSet)
   exact hvol
 
 theorem oneDigitCubeCount (T : LeanWang.TileSet) (hlo : 2≤T.length) (hhi : T.length≤3) :
-    (compileSlotWith T 1 1 1).length ≤ 2^974 := by
+    (compileSlotWith T 1 1 1).length ≤ 2^957 := by
   apply Nat.le_of_mul_le_mul_left _ discardedOrder_pos
   exact (compileSlot_twoOrThree_volume T hlo hhi).trans (by decide +kernel)
 
 theorem twoDigitCubeCount (T : LeanWang.TileSet) (hlo : 4≤T.length) (hhi : T.length≤9) :
-    (compileSlotWith T 2 1 1).length ≤ 2^1085 := by
+    (compileSlotWith T 2 1 1).length ≤ 2^1068 := by
   apply Nat.le_of_mul_le_mul_left _ discardedOrder_pos
   by_cases he : T.length=4
   · have hp : Nat.Prime 10650360373 := by rw [Nat.prime_def_minFac]; decide +kernel
@@ -216,7 +216,7 @@ private def widthOneVolume (k : ℕ) : ℕ :=
     (reservedCap X P)
 
 private theorem widthOneVolumeCheck {k : ℕ} (hk : 3 ≤ k) (hk' : k ≤ 6) :
-    widthOneVolume k ≤ discardedOrder*2^(121*k+867+k/6) := by
+    widthOneVolume k ≤ discardedOrder*2^(121*k+850) := by
   have hA : fallbackCap 1 = 2208 := slotSearchCap_2048_4
   interval_cases k
   all_goals simp only [widthOneVolume,slotDeckCap,arithmeticBaseline_length_exact,
@@ -232,7 +232,7 @@ theorem compileSlotWith_widthOne_bound (T : LeanWang.TileSet) {k : ℕ}
     (hk : 3 ≤ k) (hk' : k ≤ 6) (hn : 0 < T.length) (hn' : T.length ≤ 3^k) :
     let U := compileSlotWith T k 1 1
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ 2^(121*k+867+k/6) := by
+      U.length ≤ 2^(121*k+850) := by
   obtain ⟨hne,hconn,hiff,hv⟩ := compileSlotWith_narrowVolume T (k := k) (m := 1) (w := 1)
     hn (by decide) (by simpa only [show slotRadix 1 1 = 3 by decide] using hn')
   let nr := rankedSlotOrders k 1

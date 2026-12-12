@@ -23,12 +23,12 @@ def boardWithSeed (seed : Board) (pick : Picker) : Board where
 
 @[simp] theorem boardWithSeed_seed (seed : Board) (pick : Picker) (t : Fin 2) (x : BoardBase) :
     (boardWithSeed seed pick).privateOutput x (seedRow t) = seed.privateOutput x (seedRow t) := by
-  have hn : ¬(seedRow t).val < 16 := by change ¬16+t.val < 16; omega
+  have hn : ¬(seedRow t).val < 16 := by change ¬(16 : ℕ) < 16; decide
   simp only [boardWithSeed,hn,ite_false]
 
 @[simp] theorem boardWithSeed_seed_high (seed : Board) (pick : Picker) (t : Fin 2) (x : BoardBase) :
     (boardWithSeed seed pick).high x (seedRow t) = seed.high x (seedRow t) := by
-  have hn : ¬(seedRow t).val < 16 := by change ¬16+t.val < 16; omega
+  have hn : ¬(seedRow t).val < 16 := by change ¬(16 : ℕ) < 16; decide
   simp [boardWithSeed,hn]
 
 theorem boardWithSeed_observe (seed : Board) (pick : Picker) (i : Ordinary) (x : BoardBase) :
@@ -98,11 +98,11 @@ theorem boardWithSeed_dependence (seed : Board) (pick : Picker)
     rw [baseFrame.owned_eq_at _ _ (storage_seed t)]
     change (boardWithSeed seed pick).privateOutput x (seedRow t) = (boardWithSeed seed pick).privateOutput y (seedRow t) ↔ _
     rw [boardWithSeed_seed,boardWithSeed_seed]
-  have hindex (j : Row) : j.val < 16 ∨ ∃ t : Fin 2, j = seedRow t :=
-    (by decide +kernel : ∀ j : Row, j.val < 16 ∨ ∃ t : Fin 2, j = seedRow t) j
+  have hindex (j : Row) : j.val < 16 ∨ (∃ t : Fin 2, j = seedRow t) ∨ j = 17 :=
+    (by decide +kernel : ∀ j : Row, j.val < 16 ∨ (∃ t : Fin 2, j = seedRow t) ∨ j = 17) j
   constructor
   · intro i j hj x
-    obtain hi|⟨t,rfl⟩ := hindex i
+    obtain hi|⟨t,rfl⟩|rfl := hindex i
     · let k : Ordinary := ⟨i.val,hi⟩
       have he : ordinaryRow k = i := Fin.ext rfl
       rw [← he] at hj ⊢
@@ -116,6 +116,8 @@ theorem boardWithSeed_dependence (seed : Board) (pick : Picker)
       · simp [lowStep]
       · have hn : seedRow t ≠ j := fun he => hj ⟨seedRow t,rfl,he⟩
         simp [lowStep,Ne.symm hn,hn]
+    · change (_ : ZMod 1 × ZMod 1) = _
+      exact Subsingleton.elim ..
   constructor
   · intro i x
     apply boardWithSeed_owned_congr seed pick i

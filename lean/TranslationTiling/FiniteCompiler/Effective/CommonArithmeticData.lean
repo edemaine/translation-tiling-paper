@@ -11,22 +11,22 @@ set_option maxHeartbeats 4000000
 /-- Each arithmetic row is a slope, the prime shared on that slope, a low prime,
 and a list of marker primes with their two positive block counts. -/
 def table : List (ℕ × ℕ × ℕ × List (ℕ × ℕ × ℕ)) := [
-  (0, 17, 283, [(43, 4, 5), (79, 12, 1), (181, 6, 1), (113, 10, 1)]),
-  (2, 13, 359, [(307, 4, 1), (173, 1, 2), (281, 6, 1), (229, 10, 1)]),
-  (3, 23, 409, [(101, 9, 2), (271, 6, 1), (317, 4, 1), (179, 10, 1)]),
-  (4, 19, 479, [(211, 3, 2), (137, 18, 1), (251, 12, 1), (97, 15, 2)]),
-  (5, 29, 389, [(61, 5, 4), (151, 3, 2), (157, 8, 1), (331, 2, 1)]),
-  (6, 31, 373, [(47, 9, 2), (109, 5, 2), (311, 2, 1), (83, 4, 3)]),
-  (7, 11, 263, [(197, 6, 1), (131, 12, 1), (73, 4, 3), (241, 2, 1)]),
-  (11, 37, 349, [(127, 6, 1), (53, 8, 1), (67, 4, 3), (41, 5, 4)]),
-  (0, 17, 521, [(43, 18, 5), (79, 26, 1), (181, 20, 1), (113, 24, 1), (487, 2, 1), (419, 6, 1)]),
-  (2, 13, 593, [(307, 22, 1), (173, 19, 2), (281, 24, 1), (229, 28, 1), (103, 6, 5), (277, 3, 2)]),
-  (3, 23, 547, [(101, 15, 2), (271, 12, 1), (317, 10, 1), (179, 16, 1), (167, 2, 3), (239, 3, 2)]),
-  (4, 19, 821, [(211, 21, 2), (137, 36, 1), (251, 30, 1), (97, 33, 2), (191, 3, 4), (223, 8, 3)]),
-  (5, 29, 563, [(61, 11, 4), (151, 9, 2), (157, 14, 1), (331, 8, 1), (89, 1, 6), (149, 4, 3)]),
-  (6, 31, 683, [(47, 19, 2), (109, 15, 2), (311, 12, 1), (83, 14, 3), (233, 7, 2), (59, 3, 10)]),
-  (7, 11, 461, [(197, 24, 1), (131, 30, 1), (73, 22, 3), (241, 20, 1), (107, 3, 4), (139, 4, 3)]),
-  (11, 37, 571, [(127, 12, 1), (53, 14, 1), (67, 10, 3), (41, 11, 4), (193, 5, 2), (71, 2, 7)])
+  (0, 23, 337, [(157, 1, 2), (107, 10, 1), (61, 12, 1), (97, 2, 3)]),
+  (2, 11, 349, [(283, 6, 1), (173, 16, 1), (239, 10, 1), (151, 18, 1)]),
+  (3, 37, 463, [(241, 6, 1), (167, 8, 1), (71, 1, 6), (389, 2, 1)]),
+  (4, 31, 479, [(139, 2, 3), (131, 7, 2), (193, 3, 2), (293, 6, 1)]),
+  (5, 29, 443, [(149, 5, 2), (211, 8, 1), (269, 6, 1), (109, 4, 3)]),
+  (6, 13, 353, [(223, 10, 1), (83, 8, 3), (197, 12, 1), (79, 15, 2)]),
+  (7, 19, 347, [(43, 16, 1), (233, 6, 1), (271, 4, 1), (103, 2, 3)]),
+  (11, 17, 263, [(229, 2, 1), (59, 12, 1), (89, 5, 2), (127, 8, 1)]),
+  (0, 23, 521, [(157, 9, 2), (107, 18, 1), (61, 20, 1), (97, 10, 3), (383, 6, 1), (113, 3, 4)]),
+  (2, 11, 577, [(283, 1, 2), (173, 21, 2), (239, 9, 2), (151, 25, 2), (181, 36, 1), (313, 24, 1)]),
+  (3, 37, 907, [(241, 18, 1), (167, 20, 1), (71, 13, 6), (389, 14, 1), (179, 10, 3), (137, 6, 5)]),
+  (4, 31, 727, [(139, 10, 3), (131, 15, 2), (193, 11, 2), (293, 14, 1), (317, 3, 2), (67, 4, 9)]),
+  (5, 29, 683, [(149, 3, 4), (211, 9, 2), (269, 5, 2), (109, 1, 6), (277, 14, 1), (73, 16, 3)]),
+  (6, 13, 457, [(223, 18, 1), (83, 16, 3), (197, 20, 1), (79, 23, 2), (431, 2, 1), (379, 6, 1)]),
+  (7, 19, 499, [(43, 24, 1), (233, 14, 1), (271, 12, 1), (103, 10, 3), (101, 5, 4), (461, 2, 1)]),
+  (11, 17, 433, [(229, 12, 1), (59, 22, 1), (89, 15, 2), (127, 18, 1), (331, 6, 1), (191, 3, 2)])
 ]
 
 abbrev Row := Fin 18
@@ -77,26 +77,26 @@ theorem owner_marker (i : Ordinary) (j : Label i) :
     marker (owner i) (ownerLabel i j) = marker i j) i j
 
 def ordinaryRow (i : Ordinary) : Row := ⟨i.val, i.isLt.trans (by decide)⟩
-def seedRow (t : Fin 2) : Row := ⟨16+t.val, by have := t.isLt; omega⟩
+/-- Both seeds use row 16. Row 17 is trivial and preserves the numbering of the Wang slots. -/
+def seedRow (_ : Fin 2) : Row := 16
 
 def lowSize (i : Row) : ℕ :=
-  if h : i.val < 16 then low ⟨i.val,h⟩ else if i.val = 16 then 293 else 337
+  if h : i.val < 16 then low ⟨i.val,h⟩ else if i.val = 16 then 53 else 1
 
 def firstSize (i : Row) : ℕ :=
   if h : i.val < 16 then
     let j : Ordinary := ⟨i.val,h⟩
     if owner j = j then shared j else 1
-  else if i.val = 16 then 2 else 3
+  else if i.val = 16 then 6 else 1
 
 def secondSize (i : Row) : ℕ :=
   if h : i.val < 16 then
     let j : Ordinary := ⟨i.val,h⟩
     if owner j = j then ((blocks j).map Prod.fst).prod else 1
-  else if i.val = 16 then 269 else 313
+  else if i.val = 16 then 41*47 else 1
 
-theorem lowPrime (i : Row) : (lowSize i).Prime :=
-  (by decide +kernel : ∀ i : Row, (lowSize i).Prime) i
-
+theorem low_pos (i : Row) : 0 < lowSize i :=
+  (by decide +kernel : ∀ i : Row, 0 < lowSize i) i
 theorem first_pos (i : Row) : 0 < firstSize i :=
   (by decide +kernel : ∀ i : Row, 0 < firstSize i) i
 
@@ -123,7 +123,7 @@ def layout : Layout Row where
   lowSize := lowSize
   firstSize := firstSize
   secondSize := secondSize
-  lowSize_pos i := (lowPrime i).pos
+  lowSize_pos := low_pos
 
 @[simp] theorem low_ordinary (i : Ordinary) : layout.lowSize (ordinaryRow i) = low i := by
   simp [layout,lowSize,ordinaryRow,i.isLt]
@@ -135,7 +135,7 @@ def layout : Layout Row where
     layout.secondSize (ordinaryRow (owner i)) = ((blocks (owner i)).map Prod.fst).prod := by
   simp [layout,secondSize,ordinaryRow,(owner i).isLt,owner_idempotent]
 
-def radii : List ℕ := [62784465076684530, 35, 375847204721894990, 389944228350358404, 233804825811884451, 51818770062376419, 19245232928187384, 17121413550293816, 35, 35, 35, 2676466083688508, 35, 35, 35, 35, 35]
+def radii : List ℕ := [25774946972857265, 35, 317664586447027220, 457397806285633400, 246439999488318581, 184603034960837946, 139772685571639451, 61727308707709913, 35, 35, 35, 35534434194330786, 35, 35, 35, 35, 35]
 
 def period : ℕ := ((List.finRange 18).map lowSize).prod
 
@@ -150,7 +150,7 @@ theorem order_eq : order layout = fullOrder := by
 /-- Removing the two unused prime factors and the kernel of the common seed observation. -/
 def quotientOrder := fullOrder / (35*199*163)
 
-theorem fixed_bounds : 2^158 ≤ period ∧ fullOrder / 35 ≤ 2^735 := by decide +kernel
+theorem fixed_bounds : 2^147 ≤ period ∧ fullOrder / 35 ≤ 2^718 := by decide +kernel
 
 theorem quotient_factor : fullOrder = quotientOrder * (35*199*163) := by decide +kernel
 

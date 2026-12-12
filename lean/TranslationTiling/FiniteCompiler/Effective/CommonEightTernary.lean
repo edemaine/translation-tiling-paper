@@ -43,26 +43,26 @@ theorem compileTernary_correct (T : LeanWang.TileSet) (hT : 0<T.length) :
     simpa only [compileTernary,ternaryWidth,if_neg h,k] using And.intro hne (And.intro hconn hiff)
 
 theorem compileTernary_oneTile (T : LeanWang.TileSet) (hT : T.length=1) :
-    (compileTernary T).length≤2^765 := by
+    (compileTernary T).length≤2^748 := by
   simpa only [compileTernary,ternaryWidth,hT,show Nat.clog 3 1=0 by decide,if_pos le_rfl] using
     (compileSlotWith_emptyWord T hT).2.2.2
 
-private theorem growth2 : (974:ℝ)≤eightGrowth 2 := by
+private theorem growth2 : (957:ℝ)≤eightGrowth 2 := by
   apply eightGrowth_ge_of_dyadic (u:=128) (g:=64) (l:=0) <;> decide +kernel
 
-private theorem growth4 : (1085:ℝ)≤eightGrowth 4 := by
+private theorem growth4 : (1068:ℝ)≤eightGrowth 4 := by
   apply eightGrowth_ge_of_dyadic (u:=165) (g:=87) (l:=28) <;> decide +kernel
 
-private theorem growth10 : (1230:ℝ)≤eightGrowth 10 := by
-  apply eightGrowth_ge_of_dyadic (u:=229) (g:=117) (l:=55) <;> decide +kernel
+private theorem growth10 : (1213:ℝ)≤eightGrowth 10 := by
+  apply eightGrowth_ge_of_scaled_dyadic (b:=8) (u:=917) (g:=471) (l:=225) <;> decide +kernel
 
-private theorem growth28 : (1351:ℝ)≤eightGrowth 28 := by
+private theorem growth28 : (1334:ℝ)≤eightGrowth 28 := by
   apply eightGrowth_ge_of_dyadic (u:=314) (g:=146) (l:=76) <;> decide +kernel
 
-private theorem growth82 : (1472:ℝ)≤eightGrowth 82 := by
+private theorem growth82 : (1455:ℝ)≤eightGrowth 82 := by
   apply eightGrowth_ge_of_dyadic (u:=409) (g:=171) (l:=90) <;> decide +kernel
 
-private theorem growth244 : (1594:ℝ)≤eightGrowth 244 := by
+private theorem growth244 : (1576:ℝ)≤eightGrowth 244 := by
   apply eightGrowth_ge_of_dyadic (u:=508) (g:=191) (l:=100) <;> decide +kernel
 
 
@@ -88,35 +88,35 @@ theorem compileTernary_small_log (T : LeanWang.TileSet) (hlo : 2≤T.length) (hh
     rw [lg_two_pow] at hr
     exact hr.trans (hg.trans (eightGrowth_mono hn hT))
   interval_cases k
-  · apply finish (n:=2) (e:=974) (by decide) hlo growth2
+  · apply finish (n:=2) (e:=957) (by decide) hlo growth2
     exact oneDigitCubeCount T hlo (by change T.length≤3^1 at hu; omega)
   · have hlo' : 4≤T.length := by
       change 3^(2-1)<T.length at hl
       omega
-    apply finish (n:=4) (e:=1085) (by decide) hlo' growth4
+    apply finish (n:=4) (e:=1068) (by decide) hlo' growth4
     exact twoDigitCubeCount T hlo' hu
   · have hlo' : 10≤T.length := by
       change 3^(3-1)<T.length at hl
       omega
-    apply finish (n:=10) (e:=1230) (by decide) hlo' growth10
+    apply finish (n:=10) (e:=1213) (by decide) hlo' growth10
     exact (compileSlotWith_widthOne_bound T (k:=3) (by decide : 3≤3) (by decide) (by omega)
         (show T.length≤3^3 from hu)).2.2.2
   · have hlo' : 28≤T.length := by
       change 3^(4-1)<T.length at hl
       omega
-    apply finish (n:=28) (e:=1351) (by decide) hlo' growth28
+    apply finish (n:=28) (e:=1334) (by decide) hlo' growth28
     exact (compileSlotWith_widthOne_bound T (k:=4) (by decide : 3≤4) (by decide) (by omega)
         (show T.length≤3^4 from hu)).2.2.2
   · have hlo' : 82≤T.length := by
       change 3^(5-1)<T.length at hl
       omega
-    apply finish (n:=82) (e:=1472) (by decide) hlo' growth82
+    apply finish (n:=82) (e:=1455) (by decide) hlo' growth82
     exact (compileSlotWith_widthOne_bound T (k:=5) (by decide : 3≤5) (by decide) (by omega)
         (show T.length≤3^5 from hu)).2.2.2
   · have hlo' : 244≤T.length := by
       change 3^(6-1)<T.length at hl
       omega
-    apply finish (n:=244) (e:=1594) (by decide) hlo' growth244
+    apply finish (n:=244) (e:=1576) (by decide) hlo' growth244
     exact (compileSlotWith_widthOne_bound T (k:=6) (by decide : 3≤6) (by decide) (by omega)
         (show T.length≤3^6 from hu)).2.2.2
 

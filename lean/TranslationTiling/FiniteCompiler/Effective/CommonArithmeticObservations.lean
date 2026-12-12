@@ -1,3 +1,4 @@
+import TranslationTiling.FiniteCompiler.Effective.CommonVerticalSeedModel
 import TranslationTiling.FiniteCompiler.Effective.CommonArithmeticDependence
 import TranslationTiling.FiniteCompiler.Effective.CommonArithmeticPrimeBound
 import TranslationTiling.FiniteCompiler.Effective.FourValueDigits
@@ -15,9 +16,11 @@ set_option maxHeartbeats 2500000
 theorem ordinary_toOrdinary (i : Row) (hi : i.val < 16) : ordinaryRow ⟨i.val,hi⟩ = i := Fin.ext rfl
 
 def cycleArity (i : Row) : ℕ :=
-  if i.val<8 then 4 else if i.val<16 then 6 else 1
+  if i.val<8 then 4 else if i.val<16 then 6 else if i.val=16 then 2 else 1
 
 abbrev CycleLabel (i : Row) := Fin (cycleArity i)
+
+def seedCycleLabel (t : Fin 2) : CycleLabel (seedRow t) := t
 
 theorem arity_eq (i : Ordinary) :
     (blocks i).length = cycleArity (ordinaryRow i) :=
@@ -32,20 +35,28 @@ variable (F : Frame L)
 
 namespace Frame
 
-def cycleModuli (i : Row) (a : CycleLabel i) : ℕ × ℕ :=
+def cycleModuli (_frame : Frame L) (i : Row) (a : CycleLabel i) : ℕ × ℕ :=
   if h : i.val < 16 then
     let j : Ordinary := ⟨i.val,h⟩
     let b : Label j := ordinaryLabel j ((ordinary_toOrdinary i h).symm ▸ a)
     (1,marker j b)
-  else (L.firstSize (F.row i),L.secondSize (F.row i))
+  else if i.val = 16 then
+    (CommonVerticalSeed.a ⟨a.val%2, Nat.mod_lt _ (by decide)⟩,
+      CommonVerticalSeed.b ⟨a.val%2, Nat.mod_lt _ (by decide)⟩)
+  else (1,1)
+
+theorem cycleModuli_seed (t : Fin 2) :
+    F.cycleModuli (seedRow t) (seedCycleLabel t) = (CommonVerticalSeed.a t, CommonVerticalSeed.b t) := by
+  fin_cases t <;> rfl
 
 theorem cycleModuli_pos (i : Row) (a : CycleLabel i) :
     0 < (F.cycleModuli i a).1 ∧ 0 < (F.cycleModuli i a).2 := by
   unfold cycleModuli
   split
   · exact ⟨Nat.one_pos,(marker_prime ..).pos⟩
-  · rw [F.first_eq,F.second_eq]
-    exact ⟨first_pos _,second_pos _⟩
+  · split
+    · exact ⟨NeZero.pos _,NeZero.pos _⟩
+    · decide
 
 abbrev CycleObserved (i : Row) (a : CycleLabel i) :=
   ZMod (F.cycleModuli i a).1 × ZMod (F.cycleModuli i a).2
@@ -60,7 +71,14 @@ theorem cycleModuli_first_dvd (i : Row) (a : CycleLabel i) :
     (F.cycleModuli i a).1 ∣ L.firstSize (F.row (storage i)) := by
   by_cases hi : i.val < 16
   · simp [cycleModuli,hi]
-  · simp [cycleModuli,storage,hi]
+  · rw [show storage i=i by simp [storage,hi],F.first_eq]
+    simp only [cycleModuli,dite_eq_right hi]
+    split
+    · rename_i he
+      have hi' : i = (16 : Row) := Fin.ext he
+      subst i
+      fin_cases a <;> decide
+    · exact one_dvd _
 
 theorem cycleModuli_second_dvd (i : Row) (a : CycleLabel i) :
     (F.cycleModuli i a).2 ∣ L.secondSize (F.row (storage i)) := by
@@ -71,7 +89,14 @@ theorem cycleModuli_second_dvd (i : Row) (a : CycleLabel i) :
     rw [moduli_label] at h
     simp only [cycleModuli,storage,dite_eq_left hi]
     exact h
-  · simp [cycleModuli,storage,hi]
+  · rw [show storage i=i by simp [storage,hi],F.second_eq]
+    simp only [cycleModuli,dite_eq_right hi]
+    split
+    · rename_i he
+      have hi' : i = (16 : Row) := Fin.ext he
+      subst i
+      fin_cases a <;> decide
+    · exact one_dvd _
 
 def usefulCycleRead (i : Row) (a : CycleLabel i) :
     (ZMod (L.firstSize (F.row (storage i))) × ZMod (L.secondSize (F.row (storage i)))) →+ F.CycleObserved i a :=
@@ -149,28 +174,6 @@ theorem cycle_active_ordinary (o : SharedCoordinates.Outputs L) (i : Ordinary)
   constructor
   · rintro ⟨p,q,h,hne⟩; exact ⟨p,q,h,fun he => hne ((F.cycle_ordinary crt i a _ _).mpr he)⟩
   · rintro ⟨p,q,h,hne⟩; exact ⟨p,q,h,fun he => hne ((F.cycle_ordinary crt i a _ _).mp he)⟩
-
-theorem cycle_seed (t : Fin 2) (a : CycleLabel (seedRow t)) (v w : Factor L) :
-    F.cycleRead (seedRow t) a v = F.cycleRead (seedRow t) a w ↔
-      privateUseful L (F.row (seedRow t)) v = privateUseful L (F.row (seedRow t)) w := by
-  have ht : ¬(seedRow t).val < 16 := by change ¬16+t.val < 16; omega
-  have hm : F.cycleModuli (seedRow t) a =
-      (L.firstSize (F.row (seedRow t)),L.secondSize (F.row (seedRow t))) := by simp [cycleModuli,ht]
-  let e := (ZMod.ringEquivCongr (congrArg Prod.fst hm)).prodCongr (ZMod.ringEquivCongr (congrArg Prod.snd hm))
-  have he (v : Factor L) : e (F.cycleRead (seedRow t) a v) = privateUseful L (F.row (seedRow t)) v := by
-    obtain ⟨n,_,hn⟩ := decode_bounded_surjective L crt v
-    rw [← hn,F.cycleRead_decode,privateUseful_decode]
-    exact map_natCast e n
-  rw [← he v,← he w,e.injective.eq_iff]
-
-theorem cycle_active_seed (o : SharedCoordinates.Outputs L) (t : Fin 2)
-    (a : CycleLabel (seedRow t)) (x : Plane) (u : ∀ j, SharedCoordinates.Low L j) :
-    DigitActive (F.rowFunction o x u (seedRow t) a) ⊤ ↔
-      DigitActive (fun l => o.privateOutput (x,Function.update u (F.row (seedRow t)) l) (F.row (seedRow t))) ⊤ := by
-  constructor
-  · rintro ⟨p,q,h,hne⟩; exact ⟨p,q,h,fun he => hne ((F.cycle_seed crt t a _ _).mpr he)⟩
-  · rintro ⟨p,q,h,hne⟩; exact ⟨p,q,h,fun he => hne ((F.cycle_seed crt t a _ _).mp he)⟩
-
 
 end Frame
 end

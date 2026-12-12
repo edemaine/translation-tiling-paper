@@ -91,9 +91,9 @@ def seedLabels (g : Guard) :
   | some j => arithmeticLetterEquiv c _ (seedLetter c g j)
 
 /-- The first assignment queries the seed and the others query the arithmetic board. -/
-def seedAssignments (g : Guard) := (16+(seedTag g).val,0) :: assignments g
+def seedAssignments (g : Guard) := (16,(seedTag g).val) :: assignments g
 
-def verticalSeedTests := templates.map fun (t,xs) => (16+t.val,0) :: xs
+def verticalSeedTests := templates.map fun (t,xs) => (16,t.val) :: xs
 
 theorem verticalSeedTests_mem (xs : List (ℕ × ℕ)) :
     xs ∈ verticalSeedTests ↔ ∃ g : Guard, seedAssignments g = xs := by
@@ -111,14 +111,14 @@ theorem seedAssignments_nodup (g : Guard) : ((seedAssignments g).map Prod.fst).N
   simp only [List.map_map,List.mem_map,List.mem_finRange,true_and,not_exists]
   intro j he
   have := (seedColumn g j).isLt
-  change (seedColumn g j).val = 16 + _ at he
+  change (seedColumn g j).val = 16 at he
   omega
 
 theorem verticalSeedTests_index {xs : List (ℕ × ℕ)} (hs : xs ∈ verticalSeedTests)
     {p : ℕ × ℕ} (hp : p ∈ xs) : p.1 < 18 := by
   obtain ⟨g,rfl⟩ := (verticalSeedTests_mem _).mp hs
   rcases List.mem_cons.mp hp with rfl | ha
-  · have := (seedTag g).isLt; dsimp; omega
+  · change 16 < 18; decide
   · rw [seedAssignments_eq] at ha
     obtain ⟨j,_,rfl⟩ := List.mem_map.mp ha
     exact (seedColumn g j).isLt.trans (by decide)

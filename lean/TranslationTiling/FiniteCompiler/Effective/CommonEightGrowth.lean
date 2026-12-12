@@ -7,7 +7,7 @@ noncomputable section
 def eightGrowth (n : ℕ) : ℝ :=
   let u := Real.logb 2 ((n:ℝ)+2)
   let g := Real.logb 2 u
-  (2.303623*(g+Real.logb 2 g)+110)*u+815
+  (2.303623*(g+Real.logb 2 g)+110)*u+797
 
 private theorem lower_two_log {n : ℕ} (hn : 2≤n) :
     2≤Real.logb 2 ((n:ℝ)+2) := by
@@ -34,43 +34,70 @@ theorem eightGrowth_mono {m n : ℕ} (hm : 2≤m) (h : m≤n) : eightGrowth m≤
   have hc : 0≤2.303623*(g+Real.logb 2 g)+110 := by linarith
   have hcoef : 2.303623*(g+Real.logb 2 g)+110 ≤ 2.303623*(f+Real.logb 2 f)+110 := by
     linarith
-  change (2.303623*(g+Real.logb 2 g)+110)*u+815 ≤ (2.303623*(f+Real.logb 2 f)+110)*v+815
+  change (2.303623*(g+Real.logb 2 g)+110)*u+797 ≤ (2.303623*(f+Real.logb 2 f)+110)*v+797
   exact add_le_add_left (mul_le_mul hcoef huv (by linarith) (hc.trans hcoef)) _
 
 /-- Dyadic lower bounds for three nested logarithms certify a cube exponent. -/
-theorem eightGrowth_ge_of_dyadic {n e u g l : ℕ} (hn : 2≤n)
-    (hu : (2:ℕ)^u≤(n+2)^64) (hg : (2:ℕ)^(g+384)≤u^64)
-    (hl : (2:ℕ)^(l+384)≤g^64) (hu0 : 0<u) (hg0 : 0<g)
-    (he : 4096000000*e≤4096000000*815+u*(7040000000+2303623*(g+l))) :
+theorem eightGrowth_ge_of_scaled_dyadic {n e b u g l : ℕ} (hn : 2≤n)
+    (hu : (2:ℕ)^u≤(n+2)^(2^b)) (hg : (2:ℕ)^(g+b*2^b)≤u^(2^b))
+    (hl : (2:ℕ)^(l+b*2^b)≤g^(2^b)) (hu0 : 0<u) (hg0 : 0<g)
+    (he : 1000000*(2^b)^2*e≤1000000*(2^b)^2*797+u*(110000000*2^b+2303623*(g+l))) :
     (e:ℝ)≤eightGrowth n := by
+  let s : ℝ := 2^b
   let U := Real.logb 2 ((n:ℝ)+2)
   let G := Real.logb 2 U
   let L := Real.logb 2 G
-  have hu' : (u:ℝ)/64≤U := lg_lower (by decide)
-    (show (2:ℝ)^u≤((n:ℝ)+2)^64 by exact_mod_cast hu) (by positivity)
-  have hlog64 : Real.logb 2 64=6 := by
-    rw [show (64:ℝ)=2^(6:ℕ) by norm_num,lg_two_pow]
-    norm_num
-  have hscale {x : ℕ} (hx : 0<x) : Real.logb 2 ((x:ℝ)/64)=Real.logb 2 (x:ℝ)-6 := by
-    rw [Real.logb_div (by exact_mod_cast hx.ne') (by norm_num),hlog64]
-  have hg₁ : ((g+384:ℕ):ℝ)/64≤Real.logb 2 (u:ℝ) :=
-    lg_lower (by decide) (show (2:ℝ)^(g+384)≤(u:ℝ)^64 by exact_mod_cast hg) (by positivity)
-  have hg₂ := lg_mono (show 0<(u:ℝ)/64 by positivity) hu'
+  have hs : 0<s := by dsimp [s]; positivity
+  have hu' : (u:ℝ)/s≤U := by
+    have h := lg_lower (show 0<2^b by positivity)
+      (show (2:ℝ)^u≤((n:ℝ)+2)^(2^b : ℕ) by exact_mod_cast hu) (by positivity)
+    simpa [s] using h
+  have hscale {x : ℕ} (hx : 0<x) : Real.logb 2 ((x:ℝ)/s)=Real.logb 2 (x:ℝ)-b := by
+    rw [Real.logb_div (by exact_mod_cast hx.ne') hs.ne',show s=(2:ℝ)^b from rfl,lg_two_pow]
+  have hg₁ : ((g+b*2^b:ℕ):ℝ)/s≤Real.logb 2 (u:ℝ) := by
+    have h := lg_lower (show 0<2^b by positivity)
+      (show (2:ℝ)^(g+b*2^b)≤(u:ℝ)^(2^b : ℕ) by exact_mod_cast hg) (by positivity)
+    simpa only [Nat.cast_pow,Nat.cast_ofNat,s] using h
+  have hg₂ := lg_mono (show 0<(u:ℝ)/s by positivity) hu'
   rw [hscale hu0] at hg₂
-  have hg' : (g:ℝ)/64≤G := by push_cast at hg₁; linarith
-  have hl₁ : ((l+384:ℕ):ℝ)/64≤Real.logb 2 (g:ℝ) :=
-    lg_lower (by decide) (show (2:ℝ)^(l+384)≤(g:ℝ)^64 by exact_mod_cast hl) (by positivity)
-  have hl₂ := lg_mono (show 0<(g:ℝ)/64 by positivity) hg'
-  rw [hscale hg0] at hl₂
-  have hl' : (l:ℝ)/64≤L := by push_cast at hl₁; linarith
-  have hcast : (4096000000:ℝ)*e≤4096000000*815+(u:ℝ)*(7040000000+2303623*((g:ℝ)+l)) :=
-    by exact_mod_cast he
-  have hC : 2.303623*((g:ℝ)/64+l/64)+110 ≤ 2.303623*(G+L)+110 := by
+  have hg' : (g:ℝ)/s≤G := by
+    have heq : ((g+b*2^b:ℕ):ℝ)/s = (g:ℝ)/s+b := by
+      push_cast
+      change ((g:ℝ)+b*s)/s = _
+      rw [add_div,mul_div_cancel_right₀ _ hs.ne']
+    rw [heq] at hg₁
     linarith
-  have hC0 : 0≤2.303623*((g:ℝ)/64+l/64)+110 := by positivity
-  have hprod := mul_le_mul hC hu' (show 0≤(u:ℝ)/64 by positivity) (hC0.trans hC)
-  change (e:ℝ)≤(2.303623*(G+L)+110)*U+815
-  nlinarith only [hcast,hprod]
+  have hl₁ : ((l+b*2^b:ℕ):ℝ)/s≤Real.logb 2 (g:ℝ) := by
+    have h := lg_lower (show 0<2^b by positivity)
+      (show (2:ℝ)^(l+b*2^b)≤(g:ℝ)^(2^b : ℕ) by exact_mod_cast hl) (by positivity)
+    simpa only [Nat.cast_pow,Nat.cast_ofNat,s] using h
+  have hl₂ := lg_mono (show 0<(g:ℝ)/s by positivity) hg'
+  rw [hscale hg0] at hl₂
+  have hl' : (l:ℝ)/s≤L := by
+    have heq : ((l+b*2^b:ℕ):ℝ)/s = (l:ℝ)/s+b := by
+      push_cast
+      change ((l:ℝ)+b*s)/s = _
+      rw [add_div,mul_div_cancel_right₀ _ hs.ne']
+    rw [heq] at hl₁
+    linarith
+  have hcast : 1000000*s^2*(e:ℝ)≤1000000*s^2*797+(u:ℝ)*(110000000*s+2303623*((g:ℝ)+l)) := by
+    dsimp only [s]
+    exact_mod_cast he
+  have hnum : (e:ℝ)≤(2.303623*((g:ℝ)/s+l/s)+110)*(u/s)+797 := by
+    clear_value s
+    apply (mul_le_mul_iff_left₀ (show 0<1000000*s^2 by positivity)).mp
+    convert hcast using 1 <;> field_simp [hs.ne'] <;> ring
+  have hC : 2.303623*((g:ℝ)/s+l/s)+110 ≤ 2.303623*(G+L)+110 := by linarith
+  have hC0 : 0≤2.303623*((g:ℝ)/s+l/s)+110 := by positivity
+  have hprod := mul_le_mul hC hu' (show 0≤(u:ℝ)/s by positivity) (hC0.trans hC)
+  exact hnum.trans (add_le_add_left hprod _)
+
+theorem eightGrowth_ge_of_dyadic {n e u g l : ℕ} (hn : 2≤n)
+    (hu : (2:ℕ)^u≤(n+2)^64) (hg : (2:ℕ)^(g+384)≤u^64)
+    (hl : (2:ℕ)^(l+384)≤g^64) (hu0 : 0<u) (hg0 : 0<g)
+    (he : 4096000000*e≤4096000000*797+u*(7040000000+2303623*(g+l))) :
+    (e:ℝ)≤eightGrowth n :=
+  eightGrowth_ge_of_scaled_dyadic (b:=6) hn hu hg hl hu0 hg0 he
 
 end
 end TranslationTiling.Compiler.Size

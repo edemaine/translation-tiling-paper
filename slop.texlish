@@ -3539,7 +3539,7 @@ mod-$5$ and mod-$7$ Sudoku boards. Each physical column has six symbol
 markers, and the mod-$5$ board reads four of them. This gives $48$
 symbol markers in total. Each board still addresses its low coordinates
 independently. The fixed cyclic order after dividing out the seed
-factor of $35$ is at most $2^{735}$, including the factor $32{,}437$
+factor of $35$ is at most $2^{718}$, including the factor $32{,}437$
 removed by the preceding quotient. The sampled columns let each mixed Wang test read at most
 one board at each physical column, so the shared markers can be read
 independently once the other low addresses are fixed.
@@ -3549,7 +3549,11 @@ and \leanfile{FiniteCompiler/Effective/CommonPackedPatternCorrect.lean}.
 The two seeds constrain column zero to disjoint sets of symbols. At the
 first seed we also exclude $(2a,3a,4a)$ on columns $2,3,4$ for every
 nonzero $a$ on each board. Together these tests force every column to be
-nonconstant. The seeds need only the height modulo $35$, so all the
+nonconstant. Both tests share a cyclic coordinate of order $53^2$. The low digit
+has two block decompositions, $53=6\cdot2+41=2\cdot3+47$, and each test
+reads its own pair of useful residues. The offsets in each activation mask
+preserve the other test's useful residues, and the active test determines
+the high-digit permutation. The seeds need only the height modulo $35$, so all the
 ordinary slot masks are full preimages under a further projection whose
 fibers have size $35$. This divides the number of points in each mask
 by another factor of $35$ before stacking.
@@ -3567,7 +3571,7 @@ A one-tile alphabet needs zero digits in the same construction. Each
 mask point with a nonzero planar displacement vanishes modulo all but
 one low prime. This limits the number of planar ports. With at most
 $2876$ tests and a stacking prime of at most $82{,}920{,}961$, the
-construction uses at most $2^{765}$ unit cubes.
+construction uses at most $2^{748}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3624,12 +3628,12 @@ each ranked word and check the estimates on dyadic subintervals.
 For $n\geq 2^{2^{51}}$, the general split-index estimates apply.
 The uniform bound for $n\geq2$ is
 $$
-  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+110}\cdot 2^{815}.
+  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+110}\cdot 2^{797}.
 $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/CommonEightBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{765}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{748}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

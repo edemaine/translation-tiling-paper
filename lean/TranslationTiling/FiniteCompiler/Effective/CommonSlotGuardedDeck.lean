@@ -49,7 +49,7 @@ theorem slot_sound (hwm : w ≤ m) (o : SharedCoordinates.Outputs s.layout)
   apply Sudoku.EightArithmetic.projected_query_soundness T _ hh.2.2 hh.1 hh.2.1
   apply nonconstant_of_templates c W hh.1 hh.2.1
   intro t
-  obtain ⟨x,hx⟩ := s.arithmetic_seed_active o hd.1 t (seedLabel t)
+  obtain ⟨x,hx⟩ := s.arithmetic_seed_active o hd.1 t
   refine ⟨x,fun g ht hm => ?_⟩
   obtain ⟨j,hj⟩ := (s.seedMask_spec c g o hd).mp (hs g) x 0
   cases j with
@@ -82,7 +82,7 @@ theorem slot_complete (hwm : w ≤ m) (h : LeanWang.TilesPlane T) :
     change DigitActive (ArithmeticMarkers.CommonEight.baseFrame.rowFunction (s.oldSlice o 0) x
       (fun i => u (.inl i)) (ArithmeticMarkers.CommonEight.seedRow (seedTag g)) (seedLabel (seedTag g))) ⊤ at ha
     rw [s.slice_model] at ha
-    apply hseed g x ((ArithmeticMarkers.CommonEight.board_seed_active p _ _ x _).mp ha)
+    apply hseed g x ((ArithmeticMarkers.CommonEight.board_seed_active p _ x _).mp ha)
     apply (seed_matches_word c W x g).mpr
     intro j
     exact (s.model_letter c W x u (.inl (seedColumn g j)) _).mp (hall (some j))

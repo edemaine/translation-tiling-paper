@@ -93,9 +93,12 @@ theorem baseline_full :
   · unfold seedRaw CommonVerticalSeed.raw
     apply fullFibres_flatMap
     intro j _
-    have hr : (CommonVerticalSeed.low t)^2 ∣ quotientOrder := (boardSeeds.low_eq t) ▸ (row_divisors (seedRow t)).1
-    have ha : CommonVerticalSeed.a t ∣ quotientOrder := (boardSeeds.first_eq t) ▸ (row_divisors (seedRow t)).2.1
-    have hb : CommonVerticalSeed.b t ∣ quotientOrder := (boardSeeds.second_eq t) ▸ (row_divisors (seedRow t)).2.2
+    have hr : (CommonVerticalSeed.low t)^2 ∣ quotientOrder := by
+      change 53^2 ∣ quotientOrder
+      rw [← boardSeeds.low_eq]
+      exact (row_divisors boardSeeds.row).1
+    have ha : CommonVerticalSeed.a t ∣ quotientOrder := (boardSeeds.firstDivisor t).trans (row_divisors (seedRow t)).2.1
+    have hb : CommonVerticalSeed.b t ∣ quotientOrder := (boardSeeds.secondDivisor t).trans (row_divisors (seedRow t)).2.2
     exact fullFibres_activationBatchCodes _ rfl hr ha hb (otherLows_dvd (seedRow t))
       (by change 35 ∣ quotientOrder; decide +kernel)
 

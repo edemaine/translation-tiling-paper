@@ -11,7 +11,7 @@ set_option maxHeartbeats 4000000
 
 theorem positive_order : 0 < order layout :=
   Nat.mul_pos (by decide)
-    (Finset.prod_pos fun i _ => Nat.mul_pos (Nat.mul_pos (pow_pos (lowPrime i).pos _) (first_pos i)) (second_pos i))
+    (Finset.prod_pos fun i _ => Nat.mul_pos (Nat.mul_pos (pow_pos (low_pos i) _) (first_pos i)) (second_pos i))
 
 instance : NeZero (order layout) := ⟨positive_order.ne'⟩
 instance (i : Row) : NeZero (layout.firstSize i) := ⟨(first_pos i).ne'⟩

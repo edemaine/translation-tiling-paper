@@ -62,9 +62,7 @@ theorem arithmetic_active_on_line (o : SharedCoordinates.Outputs s.layout)
   unfold labelActive
   rw [he]
 
-def seedLabel (t : Fin 2) : ArithmeticMarkers.CommonEight.CycleLabel (ArithmeticMarkers.CommonEight.seedRow t) :=
-  ⟨0,(by decide +kernel : ∀ j : Fin 2, 0<ArithmeticMarkers.CommonEight.cycleArity
-    (ArithmeticMarkers.CommonEight.seedRow j)) t⟩
+abbrev seedLabel := ArithmeticMarkers.CommonEight.seedCycleLabel
 
 theorem seedLabel_active (o : SharedCoordinates.Outputs s.layout) (t : Fin 2) (x : Plane) :
     s.labelActive o x (.inl (ArithmeticMarkers.CommonEight.seedRow t)) (seedLabel t) ↔

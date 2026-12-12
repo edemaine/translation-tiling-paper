@@ -1,5 +1,5 @@
 import TranslationTiling.FiniteCompiler.ActivationOffsets
-import TranslationTiling.FiniteCompiler.SharedSeedInverse
+import TranslationTiling.FiniteCompiler.Effective.CommonSeedInverse
 
 namespace TranslationTiling.FiniteCompiler.ArithmeticMarkers.CommonVerticalSeed
 
@@ -7,10 +7,10 @@ open SharedSeed
 noncomputable section
 set_option maxHeartbeats 2000000
 
-def a (t : Fin 2) := if t=0 then 2 else 3
-def b (t : Fin 2) := if t=0 then 269 else 313
-def low (t : Fin 2) := if t=0 then 293 else 337
-def other (t : Fin 2) := if t=0 then 3 else 2
+abbrev a (t : Fin 2) := if t=0 then 2 else 3
+abbrev b (t : Fin 2) := if t=0 then 41 else 47
+abbrev low (_ : Fin 2) := 53
+def other (t : Fin 2) := if t=0 then 3*47 else 2*41
 
 instance (t : Fin 2) : NeZero (a t) := ⟨by fin_cases t <;> decide⟩
 instance (t : Fin 2) : NeZero (b t) := ⟨by fin_cases t <;> decide⟩
@@ -95,27 +95,31 @@ def active (t : Fin 2) (y : ZMod 35) : Prop :=
 def common (x : Plane) : ZMod 35 :=
   sharedOutput labels (Equiv.refl _) x.1 (x.2 : ZMod 35)
 
-private def firstBlocks := LabeledBlocks.digit 2 269 293 12 1 (by decide)
-private def secondBlocks := LabeledBlocks.digit 3 313 337 8 1 (by decide)
+private def firstBlocks := LabeledBlocks.digit 2 41 53 6 1 (by decide)
+private def secondBlocks := LabeledBlocks.digit 3 47 53 2 1 (by decide)
 
 def useful : (t : Fin 2) → ZMod 35 → ZMod (low t) → Pair t
   | 0,y,u => usefulOne firstBlocks u (labels y)
   | 1,y,u => usefulTwo secondBlocks u (labels y)
 
-def high : (t : Fin 2) → Plane → ZMod (low t) → ZMod (low t)
-  | 0,x,u => highOne firstBlocks x.1 u (labels x.2)
-  | 1,x,u => highTwo secondBlocks x.1 u (labels x.2)
+def high (_ : Fin 2) (x : Plane) (u : ZMod 53) : ZMod 53 :=
+  commonHigh firstBlocks secondBlocks x.1 u (labels x.2)
 
 theorem useful_active (t : Fin 2) (y : ZMod 35) :
     (∃ u v, useful t y u ≠ useful t y v) ↔ active t y := by
-  letI : Fact (1 < 269) := ⟨by decide⟩
-  letI : Fact (1 < 313) := ⟨by decide⟩
+  letI : Fact (1 < 41) := ⟨by decide⟩
+  letI : Fact (1 < 47) := ⟨by decide⟩
   fin_cases t <;> cases h : labels y with
   | inl z =>
     simp [active,useful,h,ActiveOne,ActiveTwo,usefulOne,usefulTwo] <;> first | exact firstBlocks.C_nonconstant | rfl
   | inr s =>
     rcases s with v|v <;>
       simp [active,useful,h,ActiveOne,ActiveTwo,usefulOne,usefulTwo] <;> first | exact secondBlocks.C_nonconstant | rfl
+
+private theorem map_zero_of_dvd {m n : ℕ} (h : m ∣ n) {z : ℤ}
+    (hz : (z : ZMod n) = 0) : (z : ZMod m) = 0 := by
+  have he := congrArg (ZMod.castHom h (ZMod m)) hz
+  simpa only [map_intCast,map_zero] using he
 
 theorem forward_bijective (t : Fin 2) (x : Plane) (k : ZMod (low t)) :
     Function.Bijective (fun j : Index t =>
@@ -126,25 +130,23 @@ theorem forward_bijective (t : Fin 2) (x : Plane) (k : ZMod (low t)) :
   have ho (j : Index t) := congrArg Prod.snd (first_residues t j.1)
   fin_cases t
   · change ZMod (low 0) at k
-    have h := oneForward_bijective firstBlocks (shifts 0) labels (Equiv.refl _)
-      (fun j => first 0 j.1) hA hB ho x.1 (x.2 : ZMod 35) k
-    rw [show oneForward firstBlocks (shifts 0) labels (Equiv.refl _) (fun j => first 0 j.1)
-        x.1 (x.2 : ZMod 35) k = (fun j : Index 0 =>
-          let y := x-offset 0 j
-          ((useful 0 y.2 (k-j.1.1)+(shifts 0).e j.1.2,high 0 y (k-j.1.1)),common y)) from by
-      funext j
-      simp [oneForward,offset,useful,high,common,Prod.sub_def] <;> rfl] at h
-    exact h
-  · change ZMod (low 1) at k
-    have h := twoForward_bijective secondBlocks (shifts 1) labels (Equiv.refl _)
-      (fun j => first 1 j.1) hA hB ho x.1 (x.2 : ZMod 35) k
-    rw [show twoForward secondBlocks (shifts 1) labels (Equiv.refl _) (fun j => first 1 j.1)
-        x.1 (x.2 : ZMod 35) k = (fun j : Index 1 =>
-          let y := x-offset 1 j
-          ((useful 1 y.2 (k-j.1.1)+(shifts 1).e j.1.2,high 1 y (k-j.1.1)),common y)) from by
-      funext j
-      simp [twoForward,offset,useful,high,common,Prod.sub_def] <;> rfl] at h
-    exact h
+    have h₃ (j : Index 0) : (first 0 j.1 : ZMod 3) = 0 := by
+      simpa using map_zero_of_dvd (show 3 ∣ other 0 by decide) (ho j)
+    have h₄ (j : Index 0) : (first 0 j.1 : ZMod 47) = 0 := by
+      simpa using map_zero_of_dvd (show 47 ∣ other 0 by decide) (ho j)
+    convert
+      first_shared_low_bijective firstBlocks secondBlocks (shifts 0) labels (Equiv.refl _)
+        (fun j : Index 0 => first 0 j.1) hA hB h₃ h₄ x.1 (x.2 : ZMod 35) k using 1
+    all_goals first | rfl | (funext j; simp only [high,useful,offset,common,Prod.sub_def,Int.cast_sub,Int.cast_natCast,ZMod.natCast_zmod_val] <;> rfl)
+  · change ZMod 53 at k
+    have h₃ (j : Index 1) : (first 1 j.1 : ZMod 2) = 0 := by
+      simpa using map_zero_of_dvd (show 2 ∣ other 1 by decide) (ho j)
+    have h₄ (j : Index 1) : (first 1 j.1 : ZMod 41) = 0 := by
+      simpa using map_zero_of_dvd (show 41 ∣ other 1 by decide) (ho j)
+    convert
+      second_shared_low_bijective firstBlocks secondBlocks (shifts 1) labels (Equiv.refl _)
+        (fun j : Index 1 => first 1 j.1) hA hB h₃ h₄ x.1 (x.2 : ZMod 35) k using 1
+    all_goals first | rfl | (funext j; simp only [high,useful,offset,common,Prod.sub_def,Int.cast_sub,Int.cast_natCast,ZMod.natCast_zmod_val] <;> rfl)
 
 end
 end TranslationTiling.FiniteCompiler.ArithmeticMarkers.CommonVerticalSeed

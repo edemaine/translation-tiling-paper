@@ -120,13 +120,12 @@ theorem arithmetic_active (h : ∀ F ∈ s.arithmeticTiles, Holds F)
   rw [he]
   exact hj
 
-theorem arithmetic_seed_active (h : ∀ F ∈ s.arithmeticTiles, Holds F) (t : Fin 2)
-    (a : ArithmeticMarkers.CommonEight.CycleLabel (ArithmeticMarkers.CommonEight.seedRow t)) :
+theorem arithmetic_seed_active (h : ∀ F ∈ s.arithmeticTiles, Holds F) (t : Fin 2) :
     ∃ x : Plane, DigitActive
-      (ArithmeticMarkers.CommonEight.baseFrame.rowFunction (s.oldSlice o 0) x 0 (ArithmeticMarkers.CommonEight.seedRow t) a) ⊤ := by
-  obtain ⟨x,hx⟩ := ArithmeticMarkers.CommonEight.baseline_seed_active (s.oldSlice o 0)
+      (ArithmeticMarkers.CommonEight.baseFrame.rowFunction (s.oldSlice o 0) x 0
+        (ArithmeticMarkers.CommonEight.seedRow t) (ArithmeticMarkers.CommonEight.seedCycleLabel t)) ⊤ :=
+  ArithmeticMarkers.CommonEight.baseline_seed_active (s.oldSlice o 0)
     (fun F hF => s.arithmetic_holds o h F hF 0) t
-  exact ⟨x,(ArithmeticMarkers.CommonEight.baseFrame.cycle_active_seed ArithmeticMarkers.CommonEight.crt _ t a x 0).mpr hx⟩
 
 end
 end TranslationTiling.FiniteCompiler.Packed.CommonEight.SlotParameters
