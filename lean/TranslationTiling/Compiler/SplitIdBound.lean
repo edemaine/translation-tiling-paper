@@ -378,6 +378,71 @@ theorem compileSplitId_public (T : TileSet) (h : 51≤axisInputLog T.length) :
   rw [Real.logb_rpow_eq_mul_logb_of_pos (by positivity)] at hlog
   exact (hlog.trans_eq (mul_comm ..)).trans (by linarith only [hbound])
 
+theorem compileSplitId_large_log (T : TileSet) (h : 51≤axisInputLog T.length) :
+    let u := Real.logb 2 ((T.length:ℝ)+2)
+    Real.logb 2 (scaledCubeCount (compileSplitId T):ℝ) ≤
+      (2.303623*(Real.logb 2 u+Real.logb 2 (Real.logb 2 u))+11.5)*u := by
+  let n := T.length
+  let x := (n:ℝ)+2
+  let u := Real.logb 2 x
+  let g := Real.logb 2 u
+  let a := splitAlphabetBudget T
+  let v := Real.logb 2 ((a:ℝ)+4)
+  let f := Real.logb 2 v
+  have hn : 4≤T.length := by
+    by_contra! hh
+    have hm : axisInputLog T.length≤axisInputLog 3 :=
+      Nat.log_mono_right (Nat.log_mono_right (by omega))
+    have hz : axisInputLog 3=0 := by decide
+    omega
+  have hn' : 2≤T.length := by omega
+  obtain ⟨ha,haxis⟩ := splitBudget_ge h
+  have hu : 2≤u := log_input_ge n hn'
+  obtain ⟨huv,hvu⟩ := log_input_add_four n hn'
+  have huvg := lg_mono (show 0<u by linarith) huv
+  have hvg : Real.logb 2 (Real.logb 2 ((n:ℝ)+4))≤g+1 := by
+    have hh := lg_mono (show 0<Real.logb 2 ((n:ℝ)+4) by linarith)
+      (show Real.logb 2 ((n:ℝ)+4)≤2*u by linarith)
+    rwa [Real.logb_mul (by norm_num) (by linarith : u≠0),Real.logb_self_eq_one (by norm_num),add_comm (1:ℝ)] at hh
+  have hng := (axis_log_comparison n hn).1
+  have hn51 : (51:ℝ)≤axisInputLog n := by exact_mod_cast h
+  have hg : 50≤g := by linarith only [hvg,hng,hn51]
+  have hbig₀ := (axis_fallback_room n hn (show 48≤axisInputLog T.length by omega)).2
+  have hbig : 500*g^3≤u := by
+    have he := pow_le_pow_left₀ (show 0≤g by linarith) huvg 3
+    linarith only [he,hbig₀,hvu,hu]
+  have hvol := (compileSplitId_bound T h).2.2.2
+  have hf₄₈ : 48≤f := (show (48:ℝ)≤axisInputLog a by exact_mod_cast haxis).trans (axis_log_comparison a ha).1
+  have hvpos : 0<v := Real.logb_pos (by norm_num)
+    (by linarith [Nat.cast_nonneg (α:=ℝ) a])
+  have hv : v≤u/2+4*g+13 := budget_log_le T hn' ha
+  have hg2 : 50*g^2≤g^3 := by nlinarith only [mul_nonneg (show 0≤g-50 by linarith) (sq_nonneg g)]
+  have hg1 : 50*g≤g^2 := by nlinarith only [mul_nonneg (show 0≤g-50 by linarith) (show 0≤g by linarith)]
+  have hvu' : v≤u := by linarith only [hv,hbig,hg,hg2,hg1]
+  have hf : f≤g := lg_mono hvpos hvu'
+  have hlg := lg_mono (show 0<f by linarith) hf
+  have hsmall := (axis_log_remainders (g:=g) rfl (by linarith)).2
+  have hpos : 0≤4.607245*(f+Real.logb 2 f)+21 := by
+    linarith only [hf₄₈,Real.logb_nonneg (by norm_num : (1:ℝ)<2) (show 1≤f by linarith)]
+  have hrem : (4*g+13)*(4.607245*(g+Real.logb 2 g)+21)≤u := by
+    have he := mul_le_mul_of_nonneg_left
+      (show 4.607245*(g+Real.logb 2 g)+21≤6*g by linarith only [hsmall,hg])
+      (show 0≤4*g+13 by linarith)
+    nlinarith only [he,hbig,hg1,hg2]
+  have hbound : v*(4.607245*(f+Real.logb 2 f)+21) ≤
+      (2.303623*(g+Real.logb 2 g)+11.5)*u := by
+    have hmul := mul_le_mul hv
+      (show 4.607245*(f+Real.logb 2 f)+21≤4.607245*(g+Real.logb 2 g)+21 by linarith)
+      hpos (by linarith)
+    have hdiff : 0≤(g+Real.logb 2 g)*u :=
+      mul_nonneg (by linarith [Real.logb_nonneg (by norm_num : (1:ℝ)<2) (show 1≤g by linarith)]) (by linarith)
+    nlinarith only [hmul,hrem,hdiff,hu]
+  have hne := (compileSplitId_bound T h).1
+  have hp : 0<(scaledCubeCount (compileSplitId T):ℝ) := by exact_mod_cast scaledCubeCount_pos hne
+  have hlog := lg_mono hp hvol
+  rw [Real.logb_rpow_eq_mul_logb_of_pos (by positivity)] at hlog
+  exact (hlog.trans_eq (mul_comm ..)).trans hbound
+
 def compileSplitIdTotal (T : TileSet) : Tile 3 :=
   if 51≤axisInputLog T.length then compileSplitId T else compileRankedTotal T
 
@@ -430,6 +495,236 @@ theorem compileSplitIdTotal_computable : Computable compileSplitIdTotal := by
     fun_prop
   exact (Computable.cond ht.to_comp compileSplitId_computable compileRankedTotal_computable).of_eq
     (by intro T; by_cases h : 51≤axisInputLog T.length <;> simp [compileSplitIdTotal,h])
+
+private def splitIdMidArgs (T : TileSet) (m : ℕ) : TileSet × List ColorPair × List ColorPair × ℕ × ℕ × ℕ :=
+  let S := recode T
+  (S,pairList true S,pairList false S,rankedDigits (splitAlphabetBudget T) m,m,RankedAxis.peakWeight m)
+
+def compileSplitIdWith (T : TileSet) (m : ℕ) : Tile 3 :=
+  let z := splitIdMidArgs T m
+  compileRankedProjectedWith z.1 z.2.1 z.2.2.1 z.2.2.2.1 z.2.2.2.2.1 z.2.2.2.2.2
+
+set_option maxRecDepth 10000 in
+theorem compileSplitIdWith_computable (m : ℕ) : Computable (fun T => compileSplitIdWith T m) := by
+  let n := splitAlphabetBudget
+  let k (T : TileSet) := rankedDigits (n T) m
+  have hn : Primrec n := by unfold n splitAlphabetBudget; fun_prop
+  have hk : Primrec k := by
+    change Primrec (fun T : TileSet => rankedDigits (n T) m)
+    exact rankedDigits_primrec.comp (g := fun T : TileSet => (n T,m)) (hn.pair (Primrec.const m))
+  have ho := (pairList_primrec true).comp recode_primrec
+  have hi := (pairList_primrec false).comp recode_primrec
+  have hargs : Primrec (fun T => splitIdMidArgs T m) :=
+    recode_primrec.pair (ho.pair (hi.pair (hk.pair (Primrec.const (m,RankedAxis.peakWeight m)))))
+  unfold compileSplitIdWith
+  exact compileRankedProjectedWith_computable.comp hargs.to_comp
+
+abbrev compileSplitIdMid (T : TileSet) := compileSplitIdWith T 8
+
+theorem compileSplitIdMid_computable : Computable compileSplitIdMid := compileSplitIdWith_computable 8
+
+private theorem splitAlphabetBudget_four (T : TileSet) : 4≤splitAlphabetBudget T := by
+  have hs : 1≤(sideLength T)^2 := Nat.one_le_pow _ _ (by unfold sideLength; omega)
+  have hb : 1≤halfWidth T := by unfold halfWidth; exact le_max_left ..
+  have he : 2≤(2:ℕ)^halfWidth T :=
+    (show 2=(2:ℕ)^1 by decide) ▸ Nat.pow_le_pow_right (by decide) hb
+  unfold splitAlphabetBudget
+  calc
+    4 = 1*(2*2) := by decide
+    _ ≤ _ := Nat.mul_le_mul hs (Nat.mul_le_mul_left 2 he)
+
+set_option maxRecDepth 10000 in
+theorem compileSplitIdWith_facts (T : TileSet) (m : ℕ) (hm : 0<m) :
+    compileSplitIdWith T m ≠ [] ∧ FaceConnected (compileSplitIdWith T m) ∧
+    (TilesPlane T ↔ TranslationTiling.Tiles (compileSplitIdWith T m)) ∧
+    scaledCubeCount (compileSplitIdWith T m) ≤ rankedEstimate (rankedDigits (splitAlphabetBudget T) m) m := by
+  let S := recode T
+  let n := splitAlphabetBudget T
+  let w := RankedAxis.peakWeight m
+  let r := RankedAxis.radix m w
+  let k := rankedDigits n m
+  have hr' : 1<r := ranked_radix_one_lt hm
+  have hr : 0<r := by omega
+  have hd : 0<r^k := Nat.pow_pos hr
+  have hcap : n≤r^k :=
+    (Nat.le_pow_clog hr' n).trans (Nat.pow_le_pow_right hr (le_max_right ..))
+  have hp (out : Bool) (t : TileIn S) : ∃ i : Fin (r^k),
+      pairAt (pairList out S) i.val=colorPair out t.val := by
+    obtain ⟨i,hi,he⟩ := pairList_rep out t
+    rw [pairList_length] at hi
+    exact ⟨⟨i,hi.trans_le ((recode_alphabet_le T out).trans hcap)⟩,he⟩
+  obtain ⟨hne,hconn,hiff,hvol⟩ := compileRankedProjectedWith_correct S (pairList true S) (pairList false S)
+    k m w (RankedAxis.peakWeight_le m) rfl hd (recode_length_pos T) (hp true) (hp false)
+  let F := compileRankedProjectedWith S (pairList true S) (pairList false S) k m w
+  unfold compileSplitIdWith splitIdMidArgs
+  change F ≠ [] ∧ FaceConnected F ∧ (TilesPlane T ↔ TranslationTiling.Tiles F) ∧
+    scaledCubeCount F≤rankedEstimate k m
+  exact ⟨hne,hconn,(recode_tilesPlane_iff T).symm.trans hiff,hvol⟩
+
+theorem compileSplitIdMid_facts (T : TileSet) :
+    compileSplitIdMid T ≠ [] ∧ FaceConnected (compileSplitIdMid T) ∧
+    (TilesPlane T ↔ TranslationTiling.Tiles (compileSplitIdMid T)) ∧
+    scaledCubeCount (compileSplitIdMid T) ≤ rankedEstimate (rankedDigits (splitAlphabetBudget T) 8) 8 :=
+  compileSplitIdWith_facts T 8 (by decide)
+
+private theorem widthEightRadixLower : 2^26≤RankedAxis.radix 8 (RankedAxis.peakWeight 8) := by
+  have h := RankedAxis.pow_le_peak 8
+  have he : (3*8+1)*(2:ℕ)^26≤15^8 := by decide
+  exact Nat.le_of_mul_le_mul_left (he.trans h) (by decide)
+
+
+private def intervalStart (b i : ℕ) : ℕ := (16+i)*2^(b-4)
+private def intervalMaxDigits (b i : ℕ) : ℕ :=
+  ((intervalStart b (i+1)+2)/2+4*(b+2)+13+25)/26
+
+private theorem mid_interval {n : ℕ} (hb : 10≤axisInputLog n) :
+    ∃ i<16, intervalStart (axisInputLog n) i≤Nat.log 2 n ∧
+      Nat.log 2 n < intervalStart (axisInputLog n) (i+1) := by
+  let l := Nat.log 2 n
+  let b := axisInputLog n
+  let p := (2:ℕ)^(b-4)
+  have hp : 0<p := by positivity
+  have hlog : l≠0 := by
+    intro hz
+    change 10≤Nat.log 2 l at hb
+    rw [hz] at hb
+    exact (by decide : ¬10≤Nat.log 2 0) hb
+  have hbl : 2^b≤l := Nat.pow_log_le_self 2 hlog
+  have hlb : l<2^(b+1) := Nat.lt_pow_succ_log_self (by decide) _
+  have h16 : 16*p=2^b := by rw [show (16:ℕ)=2^4 by decide,←pow_add]; congr 1; omega
+  have h32 : 32*p=2^(b+1) := by rw [show (32:ℕ)=2^5 by decide,←pow_add]; congr 1; omega
+  have hlo : 16≤l/p := (Nat.le_div_iff_mul_le hp).mpr (h16.trans_le hbl)
+  have hhi : l/p<32 := (Nat.div_lt_iff_lt_mul hp).mpr (hlb.trans_eq h32.symm)
+  let i := l/p-16
+  refine ⟨i,by unfold i; omega,?_⟩
+  have he : 16+i=l/p := by unfold i; omega
+  change (16+i)*p≤l ∧ l<(16+(i+1))*p
+  rw [he,show 16+(i+1)=l/p+1 by omega]
+  exact ⟨Nat.div_mul_le_self _ _, (Nat.div_lt_iff_lt_mul hp).mp (Nat.lt_succ_self _)⟩
+
+private theorem interval_maxDigits_bound (T : TileSet) (hb : 10≤axisInputLog T.length) {i : ℕ}
+    (hi : i<16) (hhi : Nat.log 2 T.length < intervalStart (axisInputLog T.length) (i+1)) :
+    rankedDigits (splitAlphabetBudget T) 8 ≤ intervalMaxDigits (axisInputLog T.length) i := by
+  let n := T.length
+  let b := axisInputLog n
+  let l := Nat.log 2 n
+  let x := (n:ℝ)+2
+  let u := Real.logb 2 x
+  let A := splitAlphabetBudget T
+  let H := intervalStart b (i+1)
+  let V := (H+2)/2+4*(b+2)+13
+  let K := intervalMaxDigits b i
+  have hn : 2≤n := by
+    by_contra! h
+    have he : axisInputLog n≤axisInputLog 1 :=
+      Nat.log_mono_right (Nat.log_mono_right (by omega))
+    exact (by decide : ¬10≤axisInputLog 1) (hb.trans he)
+  have hu0 : 0<u := by unfold u x; exact Real.logb_pos (by norm_num) (by linarith [Nat.cast_nonneg (α:=ℝ) n])
+  have hu : u≤(H:ℝ)+1 := by
+    have hnl : n<2^(l+1) := Nat.lt_pow_succ_log_self (by decide) _
+    have hh : n+2≤2^(l+2) := by
+      rw [show l+2=l+1+1 by omega,pow_succ]
+      have hp : 1≤(2:ℕ)^(l+1) := Nat.one_le_pow _ _ (by decide)
+      omega
+    have h := lg_mono (show 0<x by unfold x; positivity)
+      (show x≤(2:ℝ)^(l+2) by unfold x; exact_mod_cast hh)
+    rw [lg_two_pow] at h
+    have hℕ : l+2≤H+1 := by change l < H at hhi; omega
+    exact h.trans (by exact_mod_cast hℕ)
+  have hH : H≤2^(b+1) := by
+    change (16+(i+1))*2^(b-4)≤2^(b+1)
+    rw [show b+1=5+(b-4) by change 10≤b at hb; omega,pow_add]
+    exact Nat.mul_le_mul_right _ (by omega)
+  have hg : Real.logb 2 u≤(b:ℝ)+2 := by
+    have h₁ : H+1≤2^(b+2) := by
+      rw [show b+2=b+1+1 by omega,pow_succ]
+      have hp : 1≤(2:ℕ)^(b+1) := Nat.one_le_pow _ _ (by decide)
+      omega
+    have h := lg_mono hu0 (hu.trans (by exact_mod_cast h₁ : (H:ℝ)+1≤(2:ℝ)^(b+2)))
+    rwa [lg_two_pow,Nat.cast_add,Nat.cast_ofNat] at h
+  have hV : Real.logb 2 ((A:ℝ)+4)≤V := by
+    have h := budget_log_le T hn (splitAlphabetBudget_four T)
+    change Real.logb 2 ((A:ℝ)+4)≤u/2+4*Real.logb 2 u+13 at h
+    have h₁ : (H:ℝ)+1≤2*((((H+2)/2:ℕ)):ℝ) := by exact_mod_cast (show H+1≤2*((H+2)/2) by omega)
+    unfold V
+    push_cast
+    linarith
+  have hK : V≤26*K := by dsimp [K,intervalMaxDigits,V,H]; omega
+  have hKpos : 1≤K := by unfold V at hK; omega
+  have hlog : Real.logb 2 ((A:ℝ)+4)≤(26*K:ℕ) :=
+    hV.trans (by exact_mod_cast hK)
+  have hA : A≤(2:ℕ)^(26*K) := by
+    have hh : Real.logb 2 ((A:ℝ)+4)≤Real.logb 2 ((2:ℝ)^(26*K)) := by rwa [lg_two_pow]
+    have hh' := (Real.logb_le_logb (by norm_num : (1:ℝ)<2) (by positivity) (by positivity)).mp hh
+    exact_mod_cast (show (A:ℝ)≤(2:ℝ)^(26*K) by linarith)
+  apply max_le hKpos
+  apply (Nat.clog_le_iff_le_pow (ranked_radix_one_lt (by decide))).mpr
+  rw [pow_mul] at hA
+  exact hA.trans (Nat.pow_le_pow_left widthEightRadixLower _)
+
+private theorem lg_natLog_pow_lower (m : ℕ) (hm : 0<m) :
+    (Nat.log 2 (m^4):ℝ)≤4*Real.logb 2 (m:ℝ) := by
+  have h := lg_natLog_le (Nat.pow_pos hm (n:=4))
+  simpa only [Nat.cast_pow,Real.logb_pow,Nat.cast_ofNat] using h
+
+/-- A finite interval certificate suffices without evaluating the selected tiling. -/
+theorem compileSplitIdMid_log_le (T : TileSet) (hb : 10≤axisInputLog T.length) (r : ℕ → ℕ)
+    (hR : ∀ k K : ℕ, k≤K → rankedEstimate k 8≤2^r K)
+    (hcert : ∀ b i : ℕ, 10≤b → b≤50 → i<16 →
+      let L := intervalStart b i
+      let K := intervalMaxDigits b i
+      4000000*r K≤L*(4000000*110+2303623*(Nat.log 2 (L^4)+Nat.log 2 (b^4))))
+    (hhi : axisInputLog T.length≤50) :
+    let u := Real.logb 2 ((T.length:ℝ)+2)
+    Real.logb 2 (scaledCubeCount (compileSplitIdMid T):ℝ) ≤
+      (2.303623*(Real.logb 2 u+Real.logb 2 (Real.logb 2 u))+110)*u := by
+  let n := T.length
+  let b := axisInputLog n
+  let u := Real.logb 2 ((n:ℝ)+2)
+  let g := Real.logb 2 u
+  obtain ⟨i,hi,hlo,hhi'⟩ := mid_interval hb
+  let L := intervalStart b i
+  let K := intervalMaxDigits b i
+  have hL : 0<L := by unfold L intervalStart; positivity
+  have hn : 2≤n := by
+    by_contra! h
+    have he : axisInputLog n≤axisInputLog 1 :=
+      Nat.log_mono_right (Nat.log_mono_right (by omega))
+    exact (by decide : ¬10≤axisInputLog 1) (hb.trans he)
+  have hLu : (L:ℝ)≤u :=
+    (show (L:ℝ)≤Nat.log 2 n by exact_mod_cast hlo).trans
+      ((lg_natLog_le (by omega : 0<n)).trans (lg_mono (by positivity) (by linarith)))
+  have hLg : Real.logb 2 (L:ℝ)≤g := lg_mono (by positivity) hLu
+  have hlogn : 0<Nat.log 2 n :=
+    (Nat.le_log_iff_pow_le (by decide) (by omega : n≠0)).mpr (by simpa using hn)
+  have hbg : (b:ℝ)≤g :=
+    (lg_natLog_le hlogn).trans (lg_mono (by positivity) ((lg_natLog_le (by omega : 0<n)).trans
+      (lg_mono (show 0<(n:ℝ) by positivity) (by linarith))))
+  have hblg : Real.logb 2 (b:ℝ)≤Real.logb 2 g := lg_mono (by positivity) hbg
+  have hcert' := hcert b i hb hhi hi
+  have hcertℝ : (4000000:ℝ)*r K≤(L:ℝ)*(4000000*110+2303623*
+      ((Nat.log 2 (L^4):ℝ)+Nat.log 2 (b^4))) := by exact_mod_cast hcert'
+  have hLL : (Nat.log 2 (L^4):ℝ)≤4*g :=
+    (lg_natLog_pow_lower L hL).trans (mul_le_mul_of_nonneg_left hLg (by norm_num))
+  have hBB : (Nat.log 2 (b^4):ℝ)≤4*Real.logb 2 g :=
+    (lg_natLog_pow_lower b (by change 10≤b at hb; omega)).trans (mul_le_mul_of_nonneg_left hblg (by norm_num))
+  have hcoef : 0≤2.303623*(g+Real.logb 2 g)+110 := by
+    have hg : 10≤g := (show (10:ℝ)≤b by exact_mod_cast hb).trans hbg
+    have hlg := Real.logb_nonneg (by norm_num : (1:ℝ)<2) (show 1≤g by linarith)
+    linarith
+  have hE : (r K:ℝ)≤(2.303623*(g+Real.logb 2 g)+110)*u := by
+    have h₁ := mul_le_mul_of_nonneg_left (show
+      4000000*110+2303623*((Nat.log 2 (L^4):ℝ)+Nat.log 2 (b^4)) ≤
+        4000000*(2.303623*(g+Real.logb 2 g)+110) by linarith) (show 0≤(L:ℝ) by positivity)
+    have h₂ := mul_le_mul_of_nonneg_left hLu hcoef
+    nlinarith only [hcertℝ,h₁,h₂]
+  have hK := interval_maxDigits_bound T hb hi hhi'
+  obtain ⟨hne,_,_,hvol⟩ := compileSplitIdMid_facts T
+  have hpos : 0 < (scaledCubeCount (compileSplitIdMid T):ℝ) := by exact_mod_cast scaledCubeCount_pos hne
+  have h := lg_mono hpos (show (scaledCubeCount (compileSplitIdMid T):ℝ)≤(2:ℝ)^r K by
+    exact_mod_cast hvol.trans (hR _ K hK))
+  rw [lg_two_pow] at h
+  exact h.trans hE
 
 end
 end TranslationTiling.Compiler.Size
