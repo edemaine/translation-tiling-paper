@@ -1,5 +1,5 @@
 import TranslationTiling.FiniteCompiler.Effective.SlotFrame
-import TranslationTiling.FiniteCompiler.Effective.SlotCycle
+import TranslationTiling.FiniteCompiler.Effective.GroupedArithmeticCycle
 import TranslationTiling.FiniteCompiler.Effective.FourValueDigits
 import TranslationTiling.FiniteCompiler.Effective.SlotObservations
 
@@ -18,7 +18,7 @@ abbrev RowLabel : SlotRow k m → Type
 
 def Observed (i : SlotRow k m) (a : RowLabel i) : Type :=
   match i with
-  | .inl j => ArithmeticMarkers.baseFrame.CycleObserved j a
+  | .inl j => ArithmeticMarkers.Grouped.baseFrame.CycleObserved j a
   | .inr (.inl j) => ZMod (s.marker j a)
   | .inr (.inr _) => ZMod 1
 
@@ -27,7 +27,7 @@ instance observed_add (i : SlotRow k m) (a : RowLabel i) : AddCommGroup (s.Obser
 
 instance observed_fintype (i : SlotRow k m) (a : RowLabel i) : Fintype (s.Observed i a) := by
   rcases i with i | i | i
-  · exact ArithmeticMarkers.baseFrame.cycleFinite i a
+  · exact ArithmeticMarkers.Grouped.baseFrame.cycleFinite i a
   · haveI : NeZero (s.marker i a) := ⟨(s.prime_isPrime (.inl (i,some a))).ne_zero⟩
     exact inferInstanceAs (Fintype (ZMod (s.marker i a)))
   · exact inferInstanceAs (Fintype (ZMod 1))
@@ -44,27 +44,42 @@ def readForRow (i : SlotRow k m) (a : RowLabel i) : Factor s.layout →+ s.Obser
 def cycleRead (a : ∀ i : SlotRow k m, RowLabel i) : Factor s.layout →+ (∀ i, s.Observed i (a i)) :=
   AddMonoidHom.pi fun i => s.readForRow i (a i)
 
-theorem cycleRead_target (a : ∀ i : SlotRow k m, RowLabel i) : Function.Surjective
-    (fun v : SharedCoordinates.Ambient s.layout => (baseProjection s.layout v,s.cycleRead a v.2)) := by
-  rintro ⟨x,y⟩
-  let f (i : SlotRow k m) : ZMod (s.layout.firstSize i) × ZMod (s.layout.secondSize i) :=
-    match i with
-    | .inl j => ((ArithmeticMarkers.baseFrame.usefulCycleRead_surj j (a (.inl j))) (y (.inl j))).choose
-    | .inr (.inl j) =>
-      let b := a (.inr (.inl j))
-      (0,(s.markerCRT j).symm (Function.update 0 b (y (.inr (.inl j)))))
-    | .inr (.inr _) => 0
-  let o : SharedCoordinates.Outputs s.layout := ⟨0,fun _ => f,0⟩
-  refine ⟨SharedCoordinates.point s.layout o x,Prod.ext (baseProjection_point s.layout o x) ?_⟩
-  funext i
+/-- Only rows with the same arithmetic slope share a physical output. -/
+def cycleOwner : SlotRow k m → SlotRow k m
+  | .inl i => .inl (ArithmeticMarkers.Grouped.storage i)
+  | .inr i => .inr i
+
+def ownerRead (i : SlotRow k m) (a : RowLabel i) :
+    ZMod (s.layout.firstSize (cycleOwner i)) × ZMod (s.layout.secondSize (cycleOwner i)) →+ s.Observed i a :=
+  match i with
+  | .inl j => ArithmeticMarkers.Grouped.baseFrame.usefulCycleRead j a
+  | .inr (.inl j) => (s.markerRead j a).comp (AddMonoidHom.snd ..)
+  | .inr (.inr _) => 0
+
+theorem ownerRead_surjective (i : SlotRow k m) (a : RowLabel i) :
+    Function.Surjective (s.ownerRead i a) := by
   rcases i with i | i | i
-  · exact ((ArithmeticMarkers.baseFrame.usefulCycleRead_surj i (a (.inl i))) (y (.inl i))).choose_spec
-  · let j := a (.inr (.inl i))
-    let u : ∀ v, ZMod (s.marker i v) := Function.update 0 j (y (.inr (.inl i)))
-    change s.markerRead i j ((s.markerCRT i).symm u) = y (.inr (.inl i))
-    rw [← markerCRT_apply]
-    exact (congrFun ((s.markerCRT i).apply_symm_apply u) j).trans (Function.update_self ..)
-  · exact Subsingleton.elim (α := ZMod 1) _ _
+  · exact ArithmeticMarkers.Grouped.baseFrame.usefulCycleRead_surj i a
+  · intro y
+    obtain ⟨z,hz⟩ := ZMod.castHom_surjective (Finset.dvd_prod_of_mem (s.marker i) (Finset.mem_univ a)) y
+    exact ⟨(0,z),hz⟩
+  · exact fun _ => ⟨0,Subsingleton.elim (α := ZMod 1) _ _⟩
+
+theorem cycleRead_selected {J : Type*} (rows : J → SlotRow k m)
+    (distinct : Function.Injective (cycleOwner ∘ rows)) (a : ∀ i : SlotRow k m, RowLabel i) :
+    Function.Surjective (fun v : SharedCoordinates.Ambient s.layout =>
+      (baseProjection s.layout v,fun j => s.cycleRead a v.2 (rows j))) := by
+  let place : J ↪ SlotRow k m := ⟨cycleOwner ∘ rows,distinct⟩
+  have h := selectedReads_surjective s.layout place
+    (fun j => s.ownerRead (rows j) (a (rows j))) (fun j => s.ownerRead_surjective _ _)
+  convert h using 1
+  funext v
+  refine Prod.ext rfl (funext fun j => ?_)
+  change s.readForRow (rows j) (a (rows j)) v.2 = s.ownerRead (rows j) (a (rows j)) _
+  have auxiliary (i : SlotRow k m) : s.readForRow i (a i) v.2 =
+      s.ownerRead i (a i) (privateUseful s.layout (cycleOwner i) v.2) := by
+    rcases i with i | i | i <;> rfl
+  exact auxiliary (rows j)
 
 def labelSubgroup (i : SlotRow k m) (a : RowLabel i) : AddSubgroup (SharedCoordinates.Low s.layout i) :=
   match i with
@@ -107,29 +122,36 @@ theorem rowCycleMask_vertical {t : ℕ} [NeZero t] (cycle : ZMod t ↪ SlotRow k
 
 theorem rowCycleMask_iff {t : ℕ} [NeZero t] (cycle : ZMod t ↪ SlotRow k m)
     (a : ∀ i : SlotRow k m, RowLabel i)
-    (o : SharedCoordinates.Outputs s.layout) (f : Plane → ∀ i, SharedCoordinates.Low s.layout i → s.Observed i (a i))
-    (h : ∀ x k i, s.cycleRead a (SharedCoordinates.point s.layout o (x,k)).2 i = f x i (k i)) :
+    (distinct : Function.Injective (cycleOwner ∘ cycle))
+    (o : SharedCoordinates.Outputs s.layout)
+    (f : Plane → (∀ i, SharedCoordinates.Low s.layout i) →
+      ∀ j, SharedCoordinates.Low s.layout (cycle j) → s.Observed (cycle j) (a (cycle j)))
+    (h : ∀ x u v, Frozen s.layout cycle u v → ∀ j,
+      s.cycleRead a (SharedCoordinates.point s.layout o (x,v)).2 (cycle j) = f x u j (v (cycle j))) :
     Tiles (s.rowCycleMask cycle a) (Set.range (SharedCoordinates.point s.layout o)) ↔
-      ∀ x, ∃ j, ¬ DigitActive (f x (cycle j)) (s.labelSubgroup (cycle j) (a (cycle j))) :=
-  productCycle_iff s.layout cycle _ _ (fun j => s.labelStep_spans (cycle j) (a (cycle j)))
-    _ (s.cycleRead_target a) o f h
+      ∀ x u, ∃ j, ¬ DigitActive (f x u j) (s.labelSubgroup (cycle j) (a (cycle j))) :=
+  productCycle_frozen_iff s.layout cycle _ _ (fun j => s.labelStep_spans (cycle j) (a (cycle j)))
+    _ (s.cycleRead_selected cycle distinct a) o f h
 
 /-- The mask has the graph-kernel mass even when the surrounding tests
 have no common solution. The graph with zero outputs suffices here. -/
 theorem rowCycleMask_satisfiable {t : ℕ} [NeZero t] (cycle : ZMod t ↪ SlotRow k m)
+    (distinct : Function.Injective (cycleOwner ∘ cycle))
     (a : ∀ i : SlotRow k m, RowLabel i) :
     ∃ o : SharedCoordinates.Outputs s.layout,
       Tiles (s.rowCycleMask cycle a) (Set.range (SharedCoordinates.point s.layout o)) := by
   let o : SharedCoordinates.Outputs s.layout := ⟨0,0,0⟩
-  refine ⟨o,(s.rowCycleMask_iff cycle a o (fun _ _ _ => 0) ?_).mpr ?_⟩
-  · intro x v i
+  refine ⟨o,(s.rowCycleMask_iff cycle a distinct o (fun _ _ _ _ => 0) ?_).mpr ?_⟩
+  · intro x u v _ j
+    change s.readForRow (cycle j) (a (cycle j)) _ = 0
+    generalize cycle j = i
     rcases i with i | i | i
-    · change ArithmeticMarkers.baseFrame.usefulCycleRead i (a (.inl i)) 0 = 0
+    · change ArithmeticMarkers.Grouped.baseFrame.usefulCycleRead i (a (.inl i)) 0 = 0
       exact map_zero _
     · change s.markerRead i (a (.inr (.inl i))) 0 = 0
       exact map_zero _
     · rfl
-  · intro x
+  · intro x u
     exact ⟨0,fun ⟨_,_,_,hn⟩ => hn rfl⟩
 
 end Cycle

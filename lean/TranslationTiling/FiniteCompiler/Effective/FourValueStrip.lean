@@ -1,3 +1,4 @@
+import TranslationTiling.FiniteCompiler.Effective.MaskTranslations
 import TranslationTiling.FiniteCompiler.Effective.SharedStrip
 import TranslationTiling.FiniteCompiler.Effective.FourValueTailCore
 
@@ -159,9 +160,6 @@ def arithmeticStripRadii : List ℕ :=
     5135529268308242771, 77425534131923, 35,
     35, 35, 4105512303592136377,
     35, 35]
-
-def shiftCyclicMask (d : Plane) (F : CyclicTile) : CyclicTile :=
-  F.map fun f => (f.1+d,f.2)
 
 def compactCenter (i : ℕ) : Plane :=
   let rs := fourValueRows 0

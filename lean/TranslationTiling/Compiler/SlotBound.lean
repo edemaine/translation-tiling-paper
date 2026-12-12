@@ -24,7 +24,7 @@ def slotSizeBound (k m w : ℕ) :=
   let Q := slotPrimeCap k m
   let P := slotStackPrimeCap Q
   let X := stackTestCap P (slotDeckCap k m ((slotRadix m w)^k))
-  10^35 * (order ArithmeticMarkers.layout * (Q^(10*k*m) * fallbackCap m^(4*m))) *
+  10^35 * (order ArithmeticMarkers.Grouped.layout * (Q^(10*k*m) * fallbackCap m^(4*m))) *
     X^3 * (slotRadius Q m+1)^2
 
 /-- The same connected polycube construction works at every supported
@@ -68,15 +68,15 @@ theorem exists_connected_tile_slot_bound (T : LeanWang.TileSet) {k m w : ℕ}
     (Nat.mul_le_mul_left 128 (Nat.pow_le_pow_left hX 3))
   calc
     _ ≤ _ := hvol.trans hvolume
-    _ ≤ 10^32 * (order ArithmeticMarkers.layout * (Q^(10*k*m)*fallbackCap m^(4*m))) *
+    _ ≤ 10^32 * (order ArithmeticMarkers.Grouped.layout * (Q^(10*k*m)*fallbackCap m^(4*m))) *
         (128*X'^3) * (H+1)^2 :=
       Nat.mul_le_mul_right _ (Nat.mul_le_mul (Nat.mul_le_mul_left _ hO) hx)
     _ ≤ _ := by
-      change _ ≤ 10^35 * (order ArithmeticMarkers.layout * (Q^(10*k*m)*fallbackCap m^(4*m))) *
+      change _ ≤ 10^35 * (order ArithmeticMarkers.Grouped.layout * (Q^(10*k*m)*fallbackCap m^(4*m))) *
         X'^3 * (H+1)^2
-      rw [show 10^32 * (order ArithmeticMarkers.layout * (Q^(10*k*m)*fallbackCap m^(4*m))) *
+      rw [show 10^32 * (order ArithmeticMarkers.Grouped.layout * (Q^(10*k*m)*fallbackCap m^(4*m))) *
         (128*X'^3) * (H+1)^2 =
-        (128*10^32) * (order ArithmeticMarkers.layout * (Q^(10*k*m)*fallbackCap m^(4*m))) *
+        (128*10^32) * (order ArithmeticMarkers.Grouped.layout * (Q^(10*k*m)*fallbackCap m^(4*m))) *
           X'^3 * (H+1)^2 by ring]
       gcongr
       decide

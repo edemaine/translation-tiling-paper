@@ -1,4 +1,4 @@
-import TranslationTiling.FiniteCompiler.Effective.SlotWordCoordinates
+import TranslationTiling.FiniteCompiler.Effective.SlotSeedTemplates
 
 namespace TranslationTiling.FiniteCompiler.Packed.SlotParameters
 
@@ -49,6 +49,23 @@ theorem patternRow_inj (p : PartialTest (system c)) :
     subst j
     rfl
 
+private theorem common_arithmetic_storage : ∀ i j : Fin 18,
+    ArithmeticMarkers.Grouped.storage (arithmeticRow i) = ArithmeticMarkers.Grouped.storage (arithmeticRow j) →
+    i = j ∨ ∃ u v : Fin 9, Sudoku.NineArithmetic.position 5 u = Sudoku.NineArithmetic.position 7 v ∧
+      ((arithmeticColumn i = atP u ∧ arithmeticColumn j = atQ v) ∨
+       (arithmeticColumn j = atP u ∧ arithmeticColumn i = atQ v)) := by decide +kernel
+
+theorem patternOwner_inj (p : PartialTest (system c)) (hp : p ∈ patterns c) :
+    Function.Injective (cycleOwner ∘ patternRow c p) := by
+  rintro (i | i) (j | j) h
+  · obtain he | ⟨u,v,hv,⟨hi,hj⟩|⟨hj,hi⟩⟩ := common_arithmetic_storage i.val j.val (Sum.inl.inj h)
+    · exact congrArg Sum.inl (Subtype.ext he)
+    · exact (patterns_disjoint c p hp u v (hi ▸ i.property) (hj ▸ j.property) hv).elim
+    · exact (patterns_disjoint c p hp u v (hj ▸ j.property) (hi ▸ i.property) hv).elim
+  · cases h
+  · cases h
+  · exact patternRow_inj c p h
+
 def patternLabel (p : PartialTest (system c)) (i : Support c p) :
     RowLabel (patternRow c p i) :=
   match i with
@@ -63,10 +80,10 @@ theorem support_nonempty (p : PartialTest (system c)) (hp : p ∈ patterns c) :
 variable (s : SlotParameters k m)
 
 theorem patternActive_iff (p : PartialTest (system c))
-    (o : SharedCoordinates.Outputs s.layout) (x : Plane) :
-    (∀ a : Support c p, s.labelActive o x (patternRow c p a) (patternLabel c p a)) ↔
+    (o : SharedCoordinates.Outputs s.layout) (x : Plane) (u : ∀ i, SharedCoordinates.Low s.layout i) :
+    (∀ a : Support c p, s.labelActiveOn o x u (patternRow c p a) (patternLabel c p a)) ↔
       ∀ i (hi : columnIndex i ∈ p.columns),
-        s.letterActive c o x i (p.label ⟨columnIndex i,hi⟩) := by
+        s.letterActiveOn c o x u i (p.label ⟨columnIndex i,hi⟩) := by
   constructor
   · intro h i hi
     rcases i with i | g
@@ -84,61 +101,28 @@ theorem exists_guardMask (p : PartialTest (system c)) (hp : p ∈ patterns c) :
       (∃ o : SharedCoordinates.Outputs s.layout, Tiles F (Set.range (SharedCoordinates.point s.layout o))) ∧
       ∀ (o : SharedCoordinates.Outputs s.layout), s.cycleDependencies o →
         (Tiles F (Set.range (SharedCoordinates.point s.layout o)) ↔
-          ∀ x, ¬ (∀ i (hi : columnIndex i ∈ p.columns),
-            s.letterActive c o x i (p.label ⟨columnIndex i,hi⟩))) := by
+          ∀ x u, ¬ (∀ i (hi : columnIndex i ∈ p.columns),
+            s.letterActiveOn c o x u i (p.label ⟨columnIndex i,hi⟩))) := by
   have := support_nonempty c p hp
   let rows : Support c p ↪ SlotRow k m := ⟨patternRow c p,patternRow_inj c p⟩
-  obtain ⟨F,hF,hmass,h⟩ := s.exists_pattern_mask rows (patternLabel c p)
+  obtain ⟨F,hF,hmass,h⟩ := s.exists_pattern_mask rows (patternLabel c p) (patternOwner_inj c p hp)
   refine ⟨F,hF,hmass,fun o ho => ?_⟩
   rw [h o ho]
   simp only [← s.patternActive_iff c p o,not_forall]
   rfl
 
-def seedRow (t : Fin 2) (i : Fin 18) (b : Bool) : SlotRow k m :=
-  .inl (if b then fourValueSeedRow 0 t else arithmeticRow i)
+open ArithmeticMarkers.VerticalSeed
 
-theorem seedRow_inj (t : Fin 2) (i : Fin 18) :
-    Function.Injective (seedRow (k := k) (m := m) t i) := by
-  intro b b' h
-  have distinct : (arithmeticRow i).val < (fourValueSeedRow 0 t).val := by
-    change i.val < (fourValueSeedRow 0 t).val
-    rw [fourValueSeedRow_val]
-    have := i.isLt
-    omega
-  cases b <;> cases b'
-  · rfl
-  · exact False.elim (distinct.ne (congrArg Fin.val (Sum.inl.inj h)))
-  · exact False.elim (distinct.ne (congrArg Fin.val (Sum.inl.inj h)).symm)
-  · rfl
+def seedCyclePasses (o : SharedCoordinates.Outputs s.layout) (g : Guard) :=
+  ∀ x u, ∃ j, ¬ s.labelActiveOn o x u (seedRows g j) (seedLabels c g j)
 
-def seedTestLabel (t : Fin 2) (i : Fin 18)
-    (a : Letter (system c) (arithmeticColumn i)) :
-    (b : Bool) → RowLabel (seedRow (k := k) (m := m) t i b)
-  | true => seedLabel t
-  | false => arithmeticLetterEquiv c i a
-
-theorem exists_seedMask (t : Fin 2) (i : Fin 18) (a : Letter (system c) (arithmeticColumn i)) :
+theorem exists_seedMask (g : Guard) :
     ∃ F : Finset (SharedCoordinates.Ambient s.layout),
       (∀ x ∈ F, x.1 = 0) ∧
       (∃ o : SharedCoordinates.Outputs s.layout, Tiles F (Set.range (SharedCoordinates.point s.layout o))) ∧
       ∀ (o : SharedCoordinates.Outputs s.layout), s.cycleDependencies o →
-        (Tiles F (Set.range (SharedCoordinates.point s.layout o)) ↔
-          ∀ x, ¬ (s.labelActive o x (.inl (fourValueSeedRow 0 t)) (seedLabel t) ∧
-            s.letterActive c o x (.inl i) a)) := by
-  let rows : Bool ↪ SlotRow k m := ⟨seedRow t i,seedRow_inj t i⟩
-  obtain ⟨F,hF,hmass,h⟩ := s.exists_pattern_mask rows (seedTestLabel c t i a)
-  refine ⟨F,hF,hmass,fun o ho => ?_⟩
-  rw [h o ho]
-  constructor
-  · intro h x hx
-    obtain ⟨b,hb⟩ := h x
-    cases b
-    · exact hb hx.2
-    · exact hb hx.1
-  · intro h x
-    by_cases hseed : s.labelActive o x (.inl (fourValueSeedRow 0 t)) (seedLabel t)
-    · exact ⟨false,fun ha => h x ⟨hseed,ha⟩⟩
-    · exact ⟨true,hseed⟩
+        (Tiles F (Set.range (SharedCoordinates.point s.layout o)) ↔ s.seedCyclePasses c o g) :=
+  s.exists_pattern_mask (seedRowsEmbedding g) (seedLabels c g) (seedOwners_distinct g)
 
 end
 end TranslationTiling.FiniteCompiler.Packed.SlotParameters

@@ -1,4 +1,4 @@
-import TranslationTiling.FiniteCompiler.Effective.ArithmeticMarkerQuotient
+import TranslationTiling.FiniteCompiler.Effective.GroupedArithmeticQuotient
 import TranslationTiling.FiniteCompiler.Effective.QuotientCompilerDeck
 import TranslationTiling.FiniteCompiler.Effective.SlotNumericalDeck
 
@@ -12,28 +12,12 @@ set_option maxHeartbeats 1500000
 
 variable {k m : ℕ} (s : SlotParameters k m) (hs : s.prime = rankedSlotPrime k m)
 local notation "N" => order s.layout
-local notation "M" => reducedOrder (order s.layout)
-local notation "hQ" => reducedOrder_dvd (order s.layout) (discardedOrder_dvd_layout s.layout)
+local notation "M" => seedQuotientOrder (order s.layout)
+local notation "hQ" => seedQuotientOrder_dvd s.layout
 local instance : NeZero N := ⟨s.positive_order.ne'⟩
 local instance : NeZero M := ⟨by
-  have h := reducedOrder_factor (discardedOrder_dvd_layout s.layout)
+  have h := seedQuotientOrder_factor s.layout
   exact fun hz => s.positive_order.ne' (by rw [h,hz,zero_mul])⟩
-
-theorem tailSeedTests_zero_index {xs : GuardedAssignments} (hxs : xs ∈ tailSeedTests 0)
-    {p : ℕ × ℕ} (hp : p ∈ xs) : p.1 < 20 := by
-  obtain ⟨⟨t,i,v⟩,ht,rfl⟩ := List.mem_map.mp hxs
-  simp only [seedTestTemplates,List.mem_flatMap,List.mem_append,List.mem_map] at ht
-  obtain ⟨⟨a,b⟩,_,⟨u,_,he⟩ | ⟨u,_,he⟩⟩ := ht
-  all_goals
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
-    rcases hp with rfl | rfl
-    all_goals
-      have ha : a.val < 2 := a.isLt
-      have hb : b.val < 9 := b.isLt
-      have hat : a.val = t := congrArg Prod.fst he
-      have hbi := congrArg (fun z : ℕ × ℕ × ℕ => z.2.1) he
-      dsimp only at hbi ⊢
-      omega
 
 include hs
 
@@ -45,7 +29,7 @@ private theorem rowDivisors {j : ℕ} (hj : j < 20+2*k*m+4*m) :
     rw [← slotRowEquiv_val]
     exact congrArg Fin.val ((slotRowEquiv k m).apply_symm_apply ⟨j,hj⟩)
   rw [← he,numericalSlotRow_eq s hs]
-  have hd := rowModulus_dvd_reduced s.layout i
+  have hd := rowModulus_dvd_seedQuotient s.layout i
   unfold rowModulus at hd
   exact ⟨(dvd_mul_right ..).trans ((dvd_mul_right ..).trans hd),
     (dvd_mul_left ..).trans ((dvd_mul_right ..).trans hd),(dvd_mul_left ..).trans hd⟩
@@ -60,17 +44,17 @@ private theorem markerDivisor (g : Bool) (d : Fin k) (i : Fin m) (j : Fin 3) :
   let row : SlotRow k m := wangRow (g,d,i)
   have hd : s.marker (g,d,i) j ∣ s.layout.secondSize row :=
     Finset.dvd_prod_of_mem _ (Finset.mem_univ j)
-  exact hd.trans ((dvd_mul_left ..).trans (rowModulus_dvd_reduced s.layout row))
+  exact hd.trans ((dvd_mul_left ..).trans (rowModulus_dvd_seedQuotient s.layout row))
 
 private theorem fallbackDivisor (g : Bool) (i : Fin m) (b : Bool) :
     numericalFallback k m (fallbackCode m g i b) ∣ M := by
   rw [numericalFallback_eq s hs]
-  exact (dvd_mul_left ..).trans (rowModulus_dvd_reduced s.layout (.inr (.inr (g,i,b))))
+  exact (dvd_mul_left ..).trans (rowModulus_dvd_seedQuotient s.layout (.inr (.inr (g,i,b))))
 
 private theorem lowsDivisors (r : ℕ) (hr : r ∈ numericalSlotLows k m) : r ∣ M := by
   obtain ⟨i,rfl⟩ := (numericalSlotLows_mem s hs r).mp hr
   exact (dvd_pow_self _ (by decide : 2 ≠ 0)).trans
-    ((dvd_mul_right ..).trans ((dvd_mul_right ..).trans (rowModulus_dvd_reduced s.layout i)))
+    ((dvd_mul_right ..).trans ((dvd_mul_right ..).trans (rowModulus_dvd_seedQuotient s.layout i)))
 
 private theorem invarianceFull {a b : ℕ} (ha : a ∣ M) (hb : b ∣ M) (p : Plane) (t : Option ℕ) :
     FullFibres hQ (numericalSlotInvariance N k m a b p t) := by
@@ -145,9 +129,12 @@ private theorem cycleFull (xs : GuardedAssignments)
         (numericalCycleRead k m p.1 p.2).2 ∣ M
       rcases hx p hpx with hp | ⟨g,d,j,v,hp⟩
       · simp only [numericalCycleRead,show ¬ (20 ≤ p.1 ∧ p.1 < 20+2*k*m) by omega,ite_false,ite_true,hp]
-        have hd := ArithmeticMarkers.numberedRead_dvd p.1 p.2 hp
-        have hv := (rowDivisors s hs (by omega : p.1 < 20+2*k*m+4*m)).2
-        simp only [numericalSlotRow,hp,ite_true] at hv
+        let i : ArithmeticMarkers.Grouped.Row := ⟨p.1,hp⟩
+        have hd := ArithmeticMarkers.Grouped.numberedRead_dvd p.1 p.2 hp
+        let ix := (ArithmeticMarkers.Grouped.storage i).val
+        have hix : ix < 20 := (ArithmeticMarkers.Grouped.storage i).isLt
+        have hv := (rowDivisors s hs (by omega : ix < 20+2*k*m+4*m)).2
+        simp only [numericalSlotRow,hix,ite_true] at hv
         exact ⟨hlow,hd.1.trans hv.1,hd.2.trans hv.2⟩
       · have hl := wangCode_lt g d j
         simp only [hp,numericalCycleRead,show 20 ≤ 20+wangCode k m g d j ∧
@@ -205,38 +192,35 @@ private theorem testsFull (T : LeanWang.TileSet) (w : ℕ) :
     exact activationFull s hs g ⟨d,hd⟩ xs (fun i hi => List.mem_range.mp
       (((selectedPositions_mem _ _ _).mp hx).1.subset hi))
   · obtain ⟨xs,hxs,hF'⟩ := List.mem_flatMap.mp hs'
-    exact cycleFull s hs xs (fun p hp => Or.inl (tailSeedTests_zero_index hxs hp)) _ hF'
+    exact cycleFull s hs xs (fun p hp => Or.inl (verticalSeedTests_index hxs hp)) _ hF'
   · obtain ⟨p,_,hF'⟩ := List.mem_flatMap.mp hg
     exact cycleFull s hs (expandSlotMask k m w p) (fun x => guardRead_valid p w x) _ hF'
 
 theorem quotientReady (T : LeanWang.TileSet) (w : ℕ) :
     let L := numericalKernel N s.period :: numericalSlotTests T N k m w
-    QuotientReady N s.period L L := by
-  have he : N = order ArithmeticMarkers.layout * ∏ i : AddedRow k m, rowModulus s.layout (.inr i) :=
+    SeedQuotientReady N s.period L := by
+  have he : N = order ArithmeticMarkers.Grouped.layout * ∏ i : AddedRow k m, rowModulus s.layout (.inr i) :=
     s.order_split
-  have hfactor : M = ArithmeticMarkers.quotientOrder * ∏ i : AddedRow k m, rowModulus s.layout (.inr i) := by
-    have hb : order ArithmeticMarkers.layout = ArithmeticMarkers.quotientOrder * discardedOrder :=
-      reducedOrder_factor (discardedOrder_dvd_layout _)
-    rw [he,hb,mul_right_comm ArithmeticMarkers.quotientOrder discardedOrder]
-    exact Nat.mul_div_cancel _ discardedOrder_pos
-  have hc : Nat.Coprime M discardedOrder := by
-    rw [hfactor]
-    apply Nat.Coprime.mul_left ArithmeticMarkers.quotientOrder_coprime
-    exact ((arithmetic_coprime s).coprime_dvd_left (discardedOrder_dvd_layout _)).symm
-  have hd : ArithmeticMarkers.quotientOrder ∣ M := by rw [hfactor]; exact dvd_mul_right ..
+  have hfactor : M = ArithmeticMarkers.Grouped.quotientOrder * ∏ i : AddedRow k m, rowModulus s.layout (.inr i) := by
+    have hb : order ArithmeticMarkers.Grouped.layout = ArithmeticMarkers.Grouped.quotientOrder * (35*discardedOrder) :=
+      ArithmeticMarkers.Grouped.order_eq.trans ArithmeticMarkers.Grouped.quotient_factor
+    unfold seedQuotientOrder
+    rw [he,hb,mul_right_comm ArithmeticMarkers.Grouped.quotientOrder (35*discardedOrder)]
+    exact Nat.mul_div_cancel _ (by decide)
+  have hd : ArithmeticMarkers.Grouped.quotientOrder ∣ M := by rw [hfactor]; exact dvd_mul_right ..
   have hs' (r : ℕ) (hr : r ∈ extraLows k m) : r ∣ M := by
     obtain ⟨i,rfl⟩ := (extraLows_mem s hs r).mp hr
     exact (lowsDivisors s hs _) ((numericalSlotLows_mem s hs _).mpr ⟨.inr i,rfl⟩)
-  apply quotientReady_full (by simp) (discardedOrder_dvd_layout s.layout) hc (period_dvd_reduced s.layout)
+  refine ⟨seedQuotientOrder_factor s.layout,period_dvd_seedQuotient s.layout,?_⟩
   intro F hF
   rcases List.mem_cons.mp hF with rfl|hF
-  · exact fullFibres_numericalKernel _ s.period_pos (period_dvd_reduced s.layout)
+  · exact fullFibres_numericalKernel _ s.period_pos (period_dvd_seedQuotient s.layout)
   · unfold numericalSlotTests at hF
     simp only [List.append_assoc] at hF
     rcases List.mem_append.mp hF with hA|hF
     · obtain ⟨G,hG,rfl⟩ := List.mem_map.mp hA
-      exact fullFibres_arithmeticLiftWith hQ ArithmeticMarkers.quotientOrder_dvd hd hs'
-        (ArithmeticMarkers.baseline_full G hG)
+      exact fullFibres_arithmeticLiftWith hQ ArithmeticMarkers.Grouped.quotientOrder_dvd hd hs'
+        (ArithmeticMarkers.Grouped.baseline_full G hG)
     · exact testsFull s hs T w F (by simpa only [List.append_assoc] using hF)
 
 end

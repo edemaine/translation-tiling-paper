@@ -16,7 +16,7 @@ local instance slotPolycubeAlphabet : AlphabetFamily (system c) := GuardedCompil
 variable (s : SlotParameters k m)
 
 private theorem slotDeck_strip_of (hwm : w ≤ m) {H : ℕ → ℕ}
-    (hArith : ∀ j < 17, ArithmeticMarkers.radii.getD j 0 ≤ H j)
+    (hArith : ∀ j < 17, ArithmeticMarkers.Grouped.radii.getD j 0 ≤ H j)
     (hmask : ∀ (g : Bool) (d : Fin k) (S : Finset (Fin m)) (hS : S.card = m+1-w)
       (v : SharedCoordinates.Ambient s.layout),
       v ∈ s.activationTest g d S (selected_nonempty hwm hS) →
@@ -24,10 +24,10 @@ private theorem slotDeck_strip_of (hwm : w ≤ m) {H : ℕ → ℕ}
     (F : Finset (SharedCoordinates.Ambient s.layout)) (hF : F ∈ s.slotDeck c hwm)
     (v : SharedCoordinates.Ambient s.layout) (hv : v ∈ F) :
     TestSupportAt 35 H v.1 := by
-  have hH : 1 ≤ H 0 := (by decide : 1 ≤ ArithmeticMarkers.radii.getD 0 0).trans (hArith 0 (by decide))
+  have hH : 1 ≤ H 0 := (by decide : 1 ≤ ArithmeticMarkers.Grouped.radii.getD 0 0).trans (hArith 0 (by decide))
   have hz : TestSupportAt 35 H 0 := Or.inl (by simp)
   rcases (s.slotDeck_membership c hwm F).mp hF with
-    rfl | ha | hb | ⟨i,j,hj⟩ | ⟨g,i,hi⟩ | ⟨g,d,S,hS,rfl⟩ | ⟨t,i,a,_,rfl⟩ | ⟨p,hp,rfl⟩
+    rfl | ha | hb | ⟨i,j,hj⟩ | ⟨g,i,hi⟩ | ⟨g,d,S,hS,rfl⟩ | ⟨seed,rfl⟩ | ⟨p,hp,rfl⟩
   · simp only [productKernel,Finset.mem_filter,Finset.mem_map,Finset.mem_univ,true_and] at hv
     obtain ⟨⟨a,ha⟩,_⟩ := hv
     have hh : (0 : Plane) = v.1 := congrArg Prod.fst ha
@@ -37,7 +37,7 @@ private theorem slotDeck_strip_of (hwm : w ≤ m) {H : ℕ → ℕ}
   · exact s.marker_strip hH i j F hj v hv
   · exact s.fallback_strip hH g i F hi v hv
   · exact hmask g d S hS v hv
-  · rw [(s.exists_seedMask c t i a).choose_spec.1 v hv]
+  · rw [(s.exists_seedMask c seed).choose_spec.1 v hv]
     exact hz
   · rw [(s.exists_guardMask c p hp).choose_spec.1 v hv]
     exact hz
@@ -81,18 +81,18 @@ theorem slotDeck_strip_refined (hwm : w ≤ m)
     rw [slotAssemblyRadii_getD h hj]
     exact (Nat.pow_le_pow_right (slotOffsetFactorCap_pos k m) (le_min hcard hS.le)).trans (le_max_right ..)
 
-private def fixedPicker : ArithmeticMarkers.Picker := fun i _ =>
-  ⟨0,by rw [ArithmeticMarkers.labels_length]; split <;> decide⟩
+private def fixedPicker : ArithmeticMarkers.Grouped.Picker := fun i _ =>
+  ⟨0,by rw [ArithmeticMarkers.Grouped.labels_length]; split <;> decide⟩
 
 theorem slotDeck_has_mass (hwm : w ≤ m)
     (F : Finset (SharedCoordinates.Ambient s.layout)) (hF : F ∈ s.slotDeck c hwm) :
     ∃ o : SharedCoordinates.Outputs s.layout, Tiles F (Set.range (SharedCoordinates.point s.layout o)) := by
-  let old := ArithmeticMarkers.board fixedPicker
+  let old := ArithmeticMarkers.Grouped.board fixedPicker
   let pick : SlotPicker k m := fun _ _ => some 0
   let o := s.slotModel old pick
   have h := s.model_dependencies fixedPicker pick
   rcases (s.slotDeck_membership c hwm F).mp hF with
-    rfl | ha | hb | ⟨i,j,hj⟩ | ⟨g,i,hi⟩ | ⟨g,d,S,hS,rfl⟩ | ⟨t,i,a,_,rfl⟩ | ⟨p,hp,rfl⟩
+    rfl | ha | hb | ⟨i,j,hj⟩ | ⟨g,i,hi⟩ | ⟨g,d,S,hS,rfl⟩ | ⟨seed,rfl⟩ | ⟨p,hp,rfl⟩
   · exact ⟨o,(productKernel_iff s.layout _).mpr ⟨o,rfl⟩⟩
   · exact ⟨o,h.1 F ha⟩
   · exact ⟨o,h.2.1 F hb⟩
@@ -105,7 +105,7 @@ theorem slotDeck_has_mass (hwm : w ≤ m)
     intro _
     obtain ⟨i,hi⟩ := selected_nonempty hwm hS
     exact ⟨⟨i,hi⟩,by simp [stateAt,pick]⟩
-  · exact (s.exists_seedMask c t i a).choose_spec.2.1
+  · exact (s.exists_seedMask c seed).choose_spec.2.1
   · exact (s.exists_guardMask c p hp).choose_spec.2.1
 
 /-- The constant-weight simulation and the geometric assembly agree on

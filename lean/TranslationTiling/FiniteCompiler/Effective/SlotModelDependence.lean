@@ -8,7 +8,7 @@ open scoped Classical BigOperators
 noncomputable section
 
 variable {k m : ℕ} (s : SlotParameters k m)
-variable (old : ArithmeticMarkers.Board) (pick : SlotPicker k m)
+variable (old : ArithmeticMarkers.Grouped.Board) (pick : SlotPicker k m)
 
 theorem model_marker_active (g : Bool) (d : Fin k) (line : ℤ) (i : Fin m) (b : Fin 3) :
     s.Active (s.slotModel old pick) g d line i b ↔ pick (g,d,i) line = some b := by

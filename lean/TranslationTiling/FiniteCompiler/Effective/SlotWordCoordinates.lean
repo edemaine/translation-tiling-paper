@@ -31,10 +31,10 @@ def wangLetterEquiv (g : Bool) :
   (finCongr (wangArity (k := k) (m := m) (w := w) g)).trans (slotWordEquiv k m w)
 
 theorem arithmeticLine (i : Fin 18) (x : Plane) :
-    ArithmeticMarkers.line i x = lineValue (system c) (arithmeticColumn i) x := by
-  have hs : ArithmeticMarkers.slope i = (tailSlopes 0).getD i.val 0 :=
-    (by decide +kernel : ∀ j : Fin 18, ArithmeticMarkers.slope j = (tailSlopes 0).getD j.val 0) i
-  simpa only [ArithmeticMarkers.line,hs,fourValueLineValue,arithmeticRow] using
+    ArithmeticMarkers.Grouped.line i x = lineValue (system c) (arithmeticColumn i) x := by
+  have hs : ArithmeticMarkers.Grouped.slope i = (tailSlopes 0).getD i.val 0 :=
+    (by decide +kernel : ∀ j : Fin 18, ArithmeticMarkers.Grouped.slope j = (tailSlopes 0).getD j.val 0) i
+  simpa only [ArithmeticMarkers.Grouped.line,hs,fourValueLineValue,arithmeticRow] using
     (show fourValueLineValue (arithmeticRow i) x = lineValue (system c) (arithmeticColumn i) x by
       simp only [fourValueLineValue,lineValue,arithmetic_slope])
 
@@ -50,10 +50,9 @@ theorem arithmetic_active_on_line (o : SharedCoordinates.Outputs s.layout)
       s.labelActive o (0,lineValue (system c) (arithmeticColumn i) x) (.inl (arithmeticRow i)) a := by
   have he : s.rowFunction o x (.inl (arithmeticRow i)) a =
       s.rowFunction o (0,lineValue (system c) (arithmeticColumn i) x) (.inl (arithmeticRow i)) a := by
-    funext u
-    apply ArithmeticMarkers.baseFrame.rowFunction_line (s.arithmetic_dependence o hd.1 0) i a
+    refine ArithmeticMarkers.Grouped.baseFrame.rowFunction_line (s.arithmetic_dependence o hd.1 0) i a x _ ?_ 0
     rw [arithmeticLine c]
-    simp [ArithmeticMarkers.line]
+    simp [ArithmeticMarkers.Grouped.line]
   unfold labelActive
   rw [he]
 
@@ -62,15 +61,18 @@ def seedLabel (t : Fin 2) : FourValueLabel (fourValueSeedRow 0 t) :=
 
 theorem seedLabel_active (o : SharedCoordinates.Outputs s.layout) (t : Fin 2) (x : Plane) :
     s.labelActive o x (.inl (fourValueSeedRow 0 t)) (seedLabel t) ↔
-      DigitActive (ArithmeticMarkers.baseFrame.rowFunction (s.oldSlice o 0) x
+      DigitActive (ArithmeticMarkers.Grouped.baseFrame.rowFunction (s.oldSlice o 0) x 0
         (fourValueSeedRow 0 t) (seedLabel t)) ⊤ :=
   Iff.rfl
 
 /-- Reading a letter means that each of its selected rows is active. -/
-def letterActive (o : SharedCoordinates.Outputs s.layout) (x : Plane) :
+def letterActiveOn (o : SharedCoordinates.Outputs s.layout) (x : Plane)
+    (u : ∀ i, SharedCoordinates.Low s.layout i) :
     (i : Fin 18 ⊕ Bool) → Letter (system c) (columnIndex i) → Prop
-  | .inl i, a => s.labelActive o x (.inl (arithmeticRow i)) (arithmeticLetterEquiv c i a)
+  | .inl i, a => s.labelActiveOn o x u (.inl (arithmeticRow i)) (arithmeticLetterEquiv c i a)
   | .inr g, a => ∀ d, SlotWords.Reads (s.Active o g d (slotLine g x)) (wangLetterEquiv c g a d)
+
+abbrev letterActive (o : SharedCoordinates.Outputs s.layout) (x : Plane) := s.letterActiveOn c o x 0
 
 end
 end TranslationTiling.FiniteCompiler.Packed.SlotParameters

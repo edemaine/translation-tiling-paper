@@ -11,12 +11,12 @@ variable {k m : ℕ} (s : SlotParameters k m)
 
 instance firstSize_neZero (i : SlotRow k m) : NeZero (s.layout.firstSize i) := by
   rcases i with i | i
-  · exact ⟨(ArithmeticMarkers.first_pos i).ne'⟩
+  · exact ⟨(ArithmeticMarkers.Grouped.first_pos i).ne'⟩
   · exact ⟨Nat.one_ne_zero⟩
 
 instance secondSize_neZero (i : SlotRow k m) : NeZero (s.layout.secondSize i) := by
   rcases i with i | i | i
-  · exact ⟨(ArithmeticMarkers.second_pos i).ne'⟩
+  · exact ⟨(ArithmeticMarkers.Grouped.second_pos i).ne'⟩
   · refine ⟨?_⟩
     change (∏ j : Fin 3, s.marker i j) ≠ 0
     exact (Finset.prod_pos (fun j _ => (s.prime_isPrime (.inl (i,some j))).pos)).ne'

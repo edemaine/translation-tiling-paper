@@ -40,16 +40,16 @@ local instance numericalLiftAmbientDecEq : DecidableEq (SharedCoordinates.Ambien
 
 theorem numericalArithmeticLift_correct (F : CyclicTile) (lows : List ℕ)
     (hl : ∀ r, r ∈ lows ↔ ∃ i : AddedRow k m, s.layout.lowSize (.inr i) = r) :
-    (numericalArithmeticLift (order s.layout) (order ArithmeticMarkers.layout) lows F).toFinset.image
+    (numericalArithmeticLift (order s.layout) (order ArithmeticMarkers.Grouped.layout) lows F).toFinset.image
       (decodePoint s.layout) =
-      s.oldTileLift (F.toFinset.image (decodePoint ArithmeticMarkers.layout)) := by
+      s.oldTileLift (F.toFinset.image (decodePoint ArithmeticMarkers.Grouped.layout)) := by
   let N := order s.layout
-  let M := order ArithmeticMarkers.layout
-  let e := ArithmeticMarkers.crt
+  let M := order ArithmeticMarkers.Grouped.layout
+  let e := ArithmeticMarkers.Grouped.crt
   have hmod (u v : ℕ) : u % M = v % M ↔
-      decode ArithmeticMarkers.layout u = decode ArithmeticMarkers.layout v := by
-    have hu : decode ArithmeticMarkers.layout u = e (u : ZMod M) := (map_natCast e u).symm
-    have hv : decode ArithmeticMarkers.layout v = e (v : ZMod M) := (map_natCast e v).symm
+      decode ArithmeticMarkers.Grouped.layout u = decode ArithmeticMarkers.Grouped.layout v := by
+    have hu : decode ArithmeticMarkers.Grouped.layout u = e (u : ZMod M) := (map_natCast e u).symm
+    have hv : decode ArithmeticMarkers.Grouped.layout v = e (v : ZMod M) := (map_natCast e v).symm
     rw [hu,hv]
     rw [e.injective.eq_iff, ← (ZMod.val_injective M).eq_iff,
       ZMod.val_natCast,ZMod.val_natCast]
@@ -69,22 +69,22 @@ theorem numericalArithmeticLift_correct (F : CyclicTile) (lows : List ℕ)
       exact Nat.dvd_iff_mod_eq_zero.mp ((ZMod.natCast_eq_zero_iff _ _).mp he)
   have hrec (p : CyclicPoint) (u : ℕ) :
       decide (u % M = p.2 % M ∧ KernelTest lows u) = true ↔
-      (s.splitFactor (decode s.layout u)).1 = decode ArithmeticMarkers.layout p.2 ∧
+      (s.splitFactor (decode s.layout u)).1 = decode ArithmeticMarkers.Grouped.layout p.2 ∧
       s.extraProjection (s.splitFactor (decode s.layout u)).2 = 0 := by
     rw [decide_eq_true_eq,hmod,hlow]
     rfl
   have hbatch (p : CyclicPoint) (v : SharedCoordinates.Ambient s.layout) :
       v ∈ (((List.range N).filter fun r => decide (r % M = p.2 % M ∧ KernelTest lows r)).map
         fun r => (p.1,r)).toFinset.image (decodePoint s.layout) ↔
-      v.1 = p.1 ∧ (s.splitFactor v.2).1 = decode ArithmeticMarkers.layout p.2 ∧
+      v.1 = p.1 ∧ (s.splitFactor v.2).1 = decode ArithmeticMarkers.Grouped.layout p.2 ∧
         s.extraProjection (s.splitFactor v.2).2 = 0 :=
     decoded_range_filter_iff s.layout s.crt p.1
       (fun r => decide (r % M = p.2 % M ∧ KernelTest lows r))
-      (fun a => (s.splitFactor a).1 = decode ArithmeticMarkers.layout p.2 ∧
+      (fun a => (s.splitFactor a).1 = decode ArithmeticMarkers.Grouped.layout p.2 ∧
         s.extraProjection (s.splitFactor a).2 = 0) (hrec p) v
   ext v
   have hnum : v ∈ (numericalArithmeticLift N M lows F).toFinset.image (decodePoint s.layout) ↔
-      ∃ p ∈ F, v.1 = p.1 ∧ (s.splitFactor v.2).1 = decode ArithmeticMarkers.layout p.2 ∧
+      ∃ p ∈ F, v.1 = p.1 ∧ (s.splitFactor v.2).1 = decode ArithmeticMarkers.Grouped.layout p.2 ∧
         s.extraProjection (s.splitFactor v.2).2 = 0 := by
     simp only [numericalArithmeticLift,Finset.mem_image,List.mem_toFinset,List.mem_flatMap]
     constructor

@@ -13,11 +13,11 @@ noncomputable section
 
 namespace FiniteCompiler.SharedSeed
 
-variable {K : Type uK} {Δ : Type uΔ} [AddCommGroup K] {m b : ℕ}
+variable {K : Type uK} {Δ : Type uΔ} [AddCommGroup K] {m copies b : ℕ}
 
 def oneLabelEquiv (S : BlockShiftData Δ 2 b) (x : ℤ) (k : K)
     (B : ZMod 3 → (K × Δ) ≃ ((ZMod 2 × ZMod b) × K)) :
-    ((K × Δ) × LabelledResidue m) ≃ (((ZMod 2 × ZMod b) × K) × LabelledResidue m) where
+    ((K × Δ) × LabelledResidue m copies) ≃ (((ZMod 2 × ZMod b) × K) × LabelledResidue m copies) where
   toFun
     | (v, Sum.inl y) => (B y v, Sum.inl (y + (x : ZMod 3)))
     | (v, Sum.inr (Sum.inl (c, y))) =>
@@ -46,8 +46,8 @@ def oneLabelEquiv (S : BlockShiftData Δ 2 b) (x : ℤ) (k : K)
     · simp only [Prod.mk.eta, Equiv.apply_symm_apply, sub_add_cancel]
 
 def twoLabelEquiv (S : BlockShiftData Δ 3 b) (x : ℤ) (k : K)
-    (B : (Fin 2 × ZMod 2) → (K × Δ) ≃ ((ZMod 3 × ZMod b) × K)) :
-    ((K × Δ) × LabelledResidue m) ≃ (((ZMod 3 × ZMod b) × K) × LabelledResidue m) where
+    (B : (Fin copies × ZMod 2) → (K × Δ) ≃ ((ZMod 3 × ZMod b) × K)) :
+    ((K × Δ) × LabelledResidue m copies) ≃ (((ZMod 3 × ZMod b) × K) × LabelledResidue m copies) where
   toFun
     | (v, Sum.inl y) =>
         let w := inactiveEquiv S (x : ZMod 3) k (v, y)

@@ -89,6 +89,20 @@ private theorem letterC_lt (i : Fin 2) (u : Fin d) : u.val < arity d (atC i) := 
   rw [arity_c]
   exact u.isLt
 
+theorem p_present (P : PVec) (Q : QVec) (C : CVec d) (i : Fin 9)
+    (h : atP i ∈ (pattern code P Q C).columns) : (P i).isSome := by
+  by_contra! hn
+  have hz : P i = none := Option.not_isSome_iff_eq_none.mp hn
+  have hh : (selection code P Q C (atP i)).isSome := (Finset.mem_filter.mp h).2
+  simp [selection,rawP,hz] at hh
+
+theorem q_present (P : PVec) (Q : QVec) (C : CVec d) (i : Fin 9)
+    (h : atQ i ∈ (pattern code P Q C).columns) : (Q i).isSome := by
+  by_contra! hn
+  have hz : Q i = none := Option.not_isSome_iff_eq_none.mp hn
+  have hh : (selection code P Q C (atQ i)).isSome := (Finset.mem_filter.mp h).2
+  simp [selection,rawQ,hz] at hh
+
 theorem matches_pattern (P : PVec) (Q : QVec) (C : CVec d) (w : Word (system code)) :
     (pattern code P Q C).Matches w ↔
       Satisfies (wordP code w) P ∧ Satisfies (wordQ code w) Q ∧ Satisfies (wordC code w) C := by
@@ -205,7 +219,7 @@ theorem digits_matches (r : ℕ) [Fact r.Prime] (m : ℕ) (V : Fin 9 → (ZMod r
     exact (show (V i).val.val=m/r^i.val%r from by simpa [Sudoku.PartialWord.values,i.isLt] using he).trans ha.symm
 
 def queryValue (r : ℕ) (j : Fin 3) (c : (ZMod r)ˣ) (i : Fin 9) : Option (ZMod r) :=
-  if ∃ b : Fin 3, Sudoku.NineArithmetic.baseSample r b=i then
+  if ∃ b : Fin 3, Sudoku.PairBoard.querySample r j b=i then
     some (c.val*((querySlope j:ZMod r)*Sudoku.NineArithmetic.position r i+1))
   else if i=Sudoku.NineArithmetic.atColumn r (2+r) ∧ 2*querySlope j+1=(r:ℤ) then
     some (c.val*((querySlope j:ZMod r)+1))
@@ -213,6 +227,15 @@ def queryValue (r : ℕ) (j : Fin 3) (c : (ZMod r)ˣ) (i : Fin 9) : Option (ZMod
 
 def queryLabels (r : ℕ) [Fact r.Prime] (j : Fin 3) (c : (ZMod r)ˣ) (i : Fin 9) : Option (ZMod r)ˣ :=
   (queryValue r j c i).bind (toUnit r)
+
+theorem queryLabels_queried (r : ℕ) [Fact r.Prime] (j : Fin 3)
+    (c : (ZMod r)ˣ) (i : Fin 9) (h : (queryLabels r j c i).isSome) :
+    Sudoku.PairBoard.queriedColumn r j i := by
+  by_contra hn
+  simp only [Sudoku.PairBoard.queriedColumn,not_or] at hn
+  have hr : ¬(i=Sudoku.NineArithmetic.atColumn r (2+r) ∧ 2*querySlope j+1=(r:ℤ)) :=
+    fun h => hn.2 ⟨h.2,h.1⟩
+  simp [queryLabels,queryValue,hn.1,hr] at h
 
 theorem queryLabels_some (r : ℕ) [Fact r.Prime] (j : Fin 3)
     (c : (ZMod r)ˣ) (i : Fin 9) (v : (ZMod r)ˣ) :
@@ -222,7 +245,7 @@ theorem queryLabels_some (r : ℕ) [Fact r.Prime] (j : Fin 3)
 
 private theorem query_base_unit {r : ℕ} (hr : r=5 ∨ r=7) :
     ∀ k : Fin 3, ∀ i : Fin 3,
-    (querySlope k:ZMod r)*Sudoku.NineArithmetic.position r (Sudoku.NineArithmetic.baseSample r i)+1≠0 := by
+    (querySlope k:ZMod r)*Sudoku.NineArithmetic.position r (Sudoku.PairBoard.querySample r k i)+1≠0 := by
   rcases hr with rfl|rfl <;> decide +kernel
 
 private theorem query_root_unit {r : ℕ} (hr : r=5 ∨ r=7) :
@@ -232,18 +255,18 @@ private theorem query_root_unit {r : ℕ} (hr : r=5 ∨ r=7) :
 theorem guard_labels (r : ℕ) [Fact r.Prime] (hr : r=5 ∨ r=7) (j : Fin 3)
     (c : (ZMod r)ˣ) (V : Fin 9 → (ZMod r)ˣ) :
     Satisfies V (queryLabels r j c) ↔ Guard r j c V := by
-  have hx : ∀ b : Fin 3, Sudoku.NineArithmetic.baseSample r b≠Sudoku.NineArithmetic.atColumn r (2+r) := by
-    rcases hr with rfl|rfl <;> decide +kernel
+  have hx : 2*querySlope j+1=(r:ℤ) → ∀ b : Fin 3, Sudoku.PairBoard.querySample r j b≠Sudoku.NineArithmetic.atColumn r (2+r) := by
+    rcases hr with rfl|rfl <;> fin_cases j <;> decide +kernel
   constructor
   · intro h
     constructor
     · intro i
-      let k := Sudoku.NineArithmetic.baseSample r i
+      let k := Sudoku.PairBoard.querySample r j i
       let a := c.val*((querySlope j:ZMod r)*Sudoku.NineArithmetic.position r k+1)
       have ha : a≠0 := mul_ne_zero (Units.ne_zero _) (query_base_unit hr j i)
       have he : queryLabels r j c k=some (Units.mk0 a ha) := by
         apply (queryLabels_some r j c _ _).mpr
-        simp [queryValue,show ∃ b, Sudoku.NineArithmetic.baseSample r b=k from ⟨i,rfl⟩,a]
+        simp [queryValue,show ∃ b, Sudoku.PairBoard.querySample r j b=k from ⟨i,rfl⟩,a]
       exact congrArg Units.val (h k _ he)
     · intro hj
       let k := Sudoku.NineArithmetic.atColumn r (2+r)
@@ -251,7 +274,7 @@ theorem guard_labels (r : ℕ) [Fact r.Prime] (hr : r=5 ∨ r=7) (j : Fin 3)
       have ha : a≠0 := mul_ne_zero (Units.ne_zero _) (query_root_unit hr j hj)
       have he : queryLabels r j c k=some (Units.mk0 a ha) := by
         apply (queryLabels_some r j c _ _).mpr
-        simp [queryValue,k,a,hj,hx]
+        simp [queryValue,k,a,hj,hx hj]
       exact congrArg Units.val (h k _ he)
   · intro h i v hv
     have he := (queryLabels_some r j c i v).mp hv
@@ -318,13 +341,13 @@ theorem query_has_arithmetic (i : QueryIndex d) :
     ∃ n : Column (system code), n.val < 18 ∧ n ∈ (queryPattern code i).columns := by
   apply pattern_has_arithmetic
   left
-  let n := Sudoku.NineArithmetic.baseSample 5 0
+  let n := Sudoku.PairBoard.querySample 5 i.1 0
   let a := i.2.1.val *
     ((querySlope i.1 : ZMod 5) * Sudoku.NineArithmetic.position 5 n + 1)
   have ha : a ≠ 0 := mul_ne_zero (Units.ne_zero _) (query_base_unit (Or.inl rfl) i.1 0)
   have h : queryLabels 5 i.1 i.2.1 n = some (Units.mk0 a ha) := by
     apply (queryLabels_some 5 i.1 i.2.1 _ _).mpr
-    simp [queryValue,show ∃ b, Sudoku.NineArithmetic.baseSample 5 b = n from ⟨0,rfl⟩,a]
+    simp [queryValue,show ∃ b, Sudoku.PairBoard.querySample 5 i.1 b = n from ⟨0,rfl⟩,a]
   exact ⟨n,by simp [h]⟩
 
 end

@@ -51,6 +51,8 @@ import TranslationTiling.Compiler.SlotCapacity
 import TranslationTiling.Compiler.SlotLogBound
 import TranslationTiling.Compiler.SlotComputability
 import TranslationTiling.Compiler.AxisSlotExplicitBound
+import TranslationTiling.FiniteCompiler.Effective.ArithmeticMarkerCorrectness
+import TranslationTiling.FiniteCompiler.Effective.ArithmeticMarkerQuotient
 import TranslationTiling.FiniteCompiler.Effective.SlotShiftEvaluation
 import TranslationTiling.FiniteCompiler.Effective.SlotNumericalKernel
 import TranslationTiling.FiniteCompiler.Effective.SlotNumericalActivation
@@ -137,6 +139,11 @@ run_cmd do
       ``TranslationTiling.FiniteCompiler.ArithmeticMarkers.board_baseline,
       ``TranslationTiling.FiniteCompiler.ArithmeticMarkers.baseline_full,
       ``TranslationTiling.FiniteCompiler.ArithmeticMarkers.baseline_strip,
+      ``TranslationTiling.FiniteCompiler.ArithmeticMarkers.Grouped.board_baseline,
+      ``TranslationTiling.FiniteCompiler.ArithmeticMarkers.Grouped.baseline_full,
+      ``TranslationTiling.FiniteCompiler.ArithmeticMarkers.Grouped.baseline_strip,
+      ``TranslationTiling.FiniteCompiler.ArithmeticMarkers.VerticalSeed.nonconstant_of_templates,
+      ``TranslationTiling.FiniteCompiler.ArithmeticMarkers.VerticalSeed.wordArray_of_wang,
       ``TranslationTiling.Compiler.Size.compileSlotWith_emptyWord,
       ``TranslationTiling.Compiler.Size.compileSlotTotal_computable,
       ``TranslationTiling.Compiler.Size.compileSlotTotal_facts,

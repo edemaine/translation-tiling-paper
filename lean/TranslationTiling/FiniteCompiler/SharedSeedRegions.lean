@@ -28,8 +28,8 @@ noncomputable section
 abbrev Residues (T : System) := FiniteCompiler.Residues T
 abbrev ActiveLabels := ZMod 3 ⊕ (Fin 2 × ZMod 2)
 abbrev InactiveLabels (m : ℕ) := Fin m × (ZMod 2 × ZMod 3)
-abbrev LabelledResidue (m : ℕ) :=
-  ZMod 3 ⊕ ((Fin 2 × ZMod 2) ⊕ InactiveLabels m)
+abbrev LabelledResidue (m : ℕ) (copies : ℕ := 2) :=
+  ZMod 3 ⊕ ((Fin copies × ZMod 2) ⊕ InactiveLabels m)
 
 def residue (T : System) (x : ℤ × ℤ) : Residues T := (x.1, x.2)
 

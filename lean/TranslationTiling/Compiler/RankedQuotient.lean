@@ -6,7 +6,7 @@ import TranslationTiling.Compiler.RankedAxisNumericalArithmetic
 namespace TranslationTiling.FiniteCompiler.Packed.RankedAxisParameters
 
 open Compiler Compiler.Effective Compiler.Size FiniteCompiler.Effective SharedCoordinates
-open SlotParameters (numericalKernel wangCode wangCode_lt tailSeedTests_zero_index)
+open SlotParameters (numericalKernel wangCode wangCode_lt)
 open scoped Classical BigOperators
 noncomputable section
 
@@ -59,6 +59,7 @@ private theorem axisDivisor {i a : ℕ} (hi : i < 2*k*m) (ha : a < 2) :
     show 20+2*i+a<20+2*(2*k*m) by omega,ite_true,he,
     show (2*i+a)/2=i by omega,show (2*i+a)%2=a by omega] using h
 
+set_option maxRecDepth 10000 in
 private theorem fallbackDivisor (g : Bool) {i : ℕ} (hi : i < m) (a b : Bool) :
     AxisParameters.axisFallbackAt m (AxisParameters.axisFallbackCode m g i a b) ∣ M := by
   rw [numericalFallback_eq (k := k) g ⟨i,hi⟩ a b]
@@ -218,6 +219,22 @@ theorem rankedGuardCodesFor_full (qs : List RawMask) (w : ℕ) :
 theorem rankedGuardCodes_full (T : LeanWang.TileSet) (w : ℕ) :
     ∀ F ∈ rankedGuardCodes T k m w, FullFibres hQ F :=
   rankedGuardCodesFor_full _ w
+
+private theorem tailSeedTests_zero_index {xs : GuardedAssignments} (hxs : xs ∈ tailSeedTests 0)
+    {p : ℕ × ℕ} (hp : p ∈ xs) : p.1 < 20 := by
+  obtain ⟨⟨t,i,v⟩,ht,rfl⟩ := List.mem_map.mp hxs
+  simp only [seedTestTemplates,List.mem_flatMap,List.mem_append,List.mem_map] at ht
+  obtain ⟨⟨a,b⟩,_,⟨u,_,he⟩ | ⟨u,_,he⟩⟩ := ht
+  all_goals
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+    rcases hp with rfl | rfl
+    all_goals
+      have ha : a.val < 2 := a.isLt
+      have hb : b.val < 9 := b.isLt
+      have hat : a.val = t := congrArg Prod.fst he
+      have hbi := congrArg (fun z : ℕ × ℕ × ℕ => z.2.1) he
+      dsimp only at hbi ⊢
+      omega
 
 private theorem testsFull (w : ℕ) (guards : List CyclicTile) (hguards : ∀ F ∈ guards, FullFibres hQ F) :
     ∀ F ∈ numericalAnchorMasks N k m ++ numericalMarkerMasks N k m ++

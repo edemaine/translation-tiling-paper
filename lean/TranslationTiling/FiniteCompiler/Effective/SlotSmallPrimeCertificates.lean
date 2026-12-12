@@ -46,6 +46,21 @@ theorem slotSearchCap_2048_16 : slotSearchCap 2048 16 = 2592 := by
   · decide
   · decide
 
+theorem slotSearchCap_2048_48 : slotSearchCap 2048 48 = 3616 := by
+  apply certifiedShortCap _ _ [
+      2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113,
+      2129, 2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207,
+      2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281,
+      2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351,
+      2357, 2371, 2377, 2381, 2383, 2389, 2393, 2399]
+  · decide
+  · decide
+  · decide
+  · simp only [List.forall_mem_cons,List.not_mem_nil,IsEmpty.forall_iff,implies_true]
+    norm_num
+  · decide
+  · decide
+
 theorem slotSearchCap_2048_96 : slotSearchCap 2048 96 = 5152 := by
   apply certifiedShortCap _ _ [
       2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113,

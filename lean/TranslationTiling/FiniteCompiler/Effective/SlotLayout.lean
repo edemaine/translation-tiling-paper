@@ -1,6 +1,6 @@
-import TranslationTiling.FiniteCompiler.Effective.ArithmeticMarkerPrimeBound
+import TranslationTiling.FiniteCompiler.Effective.GroupedArithmeticPrimeBound
 import TranslationTiling.FiniteCompiler.Effective.FourValueDependence
-import TranslationTiling.FiniteCompiler.Effective.SlotPrimeSelection
+import TranslationTiling.FiniteCompiler.Effective.SlotMatchedWindow
 
 namespace TranslationTiling.FiniteCompiler.Packed
 
@@ -23,7 +23,7 @@ structure SlotParameters (k m : ℕ) where
   prime : SlotPrime k m → ℕ
   prime_isPrime : ∀ i, (prime i).Prime
   prime_injective : Function.Injective prime
-  coprime_arithmetic : ∀ i, (prime i).Coprime (order ArithmeticMarkers.layout)
+  coprime_arithmetic : ∀ i, (prime i).Coprime (order ArithmeticMarkers.Grouped.layout)
   block_budget : ∀ (i : WangSlot k m) (j : Option (Fin 3)),
     let a := prime (.inr (i.1,i.2.2,false))
     let b := match j with
@@ -43,18 +43,18 @@ def fallback (i : SlotFallback m) : ℕ := s.prime (.inr i)
 
 def layout : SharedCoordinates.Layout (SlotRow k m) where
   lowSize
-    | .inl i => ArithmeticMarkers.layout.lowSize i
+    | .inl i => ArithmeticMarkers.Grouped.layout.lowSize i
     | .inr (.inl i) => s.low i
     | .inr (.inr _) => 1
   firstSize
-    | .inl i => ArithmeticMarkers.layout.firstSize i
+    | .inl i => ArithmeticMarkers.Grouped.layout.firstSize i
     | .inr _ => 1
   secondSize
-    | .inl i => ArithmeticMarkers.layout.secondSize i
+    | .inl i => ArithmeticMarkers.Grouped.layout.secondSize i
     | .inr (.inl i) => ∏ j, s.marker i j
     | .inr (.inr i) => s.fallback i
   lowSize_pos
-    | .inl i => ArithmeticMarkers.layout.lowSize_pos i
+    | .inl i => ArithmeticMarkers.Grouped.layout.lowSize_pos i
     | .inr (.inl i) => (s.prime_isPrime (.inl (i,none))).pos
     | .inr (.inr _) => Nat.one_pos
 
@@ -62,7 +62,7 @@ def layout : SharedCoordinates.Layout (SlotRow k m) where
 fallback primes contribute four factors per slot position. -/
 theorem order_le_factors {P Q B : ℕ} (hP : ∀ i, s.fallback i ≤ P)
     (hQ : ∀ i, s.low i ≤ Q) (hB : ∀ i j, s.marker i j ≤ B) :
-    order s.layout ≤ order ArithmeticMarkers.layout * ((Q^2*B^3)^(2*k*m) * P^(4*m)) := by
+    order s.layout ≤ order ArithmeticMarkers.Grouped.layout * ((Q^2*B^3)^(2*k*m) * P^(4*m)) := by
   have hw (i : WangSlot k m) : rowModulus s.layout (.inr (.inl i)) ≤ Q^2*B^3 := by
     change (s.low i)^2*1*(∏ j, s.marker i j) ≤ _
     have h : (∏ j, s.marker i j) ≤ B^3 := by
@@ -74,7 +74,7 @@ theorem order_le_factors {P Q B : ℕ} (hP : ∀ i, s.fallback i ≤ P)
     simpa [rowModulus,layout] using hP i
   rw [order,order,Fintype.prod_sum_type,Fintype.prod_sum_type]
   simp_rw [show ∀ i : FourValueRow 0, rowModulus s.layout (.inl i) =
-      rowModulus ArithmeticMarkers.layout i from fun _ => rfl]
+      rowModulus ArithmeticMarkers.Grouped.layout i from fun _ => rfl]
   rw [← mul_assoc]
   refine Nat.mul_le_mul_left _ (Nat.mul_le_mul ?_ ?_)
   · have h := Finset.prod_le_prod (s := Finset.univ) (g := fun _ : WangSlot k m => Q^2*B^3)
@@ -87,7 +87,7 @@ theorem order_le_factors {P Q B : ℕ} (hP : ∀ i, s.fallback i ≤ P)
 
 theorem order_le {P Q : ℕ} (hP : ∀ i, s.fallback i ≤ P)
     (hQ : ∀ i, s.low i ≤ Q) (hB : ∀ i j, s.marker i j ≤ Q) :
-    order s.layout ≤ order ArithmeticMarkers.layout * (Q^(10*k*m) * P^(4*m)) := by
+    order s.layout ≤ order ArithmeticMarkers.Grouped.layout * (Q^(10*k*m) * P^(4*m)) := by
   simpa only [← pow_add, ← pow_mul, ← Nat.mul_assoc] using s.order_le_factors hP hQ hB
 
 def slotBasePrimeCap : ℕ := 2048
@@ -111,8 +111,8 @@ theorem slotBasePrimeBound : Effective.PrimeBound (order (fourValueLayout 0)) sl
   · exact Or.inl hp
 
 theorem slotMarkerPrimeBound :
-    Effective.PrimeBound (order ArithmeticMarkers.layout) slotBasePrimeCap :=
-  ArithmeticMarkers.prime_bound
+    Effective.PrimeBound (order ArithmeticMarkers.Grouped.layout) slotBasePrimeCap :=
+  ArithmeticMarkers.Grouped.prime_bound
 
 open Compiler.Size in
 def fallbackCap (m : ℕ) : ℕ := slotSearchCap slotBasePrimeCap (4*m)
@@ -128,7 +128,10 @@ attribute [local irreducible] slotSearchCap
 
 def matchedSlotCount (k m : ℕ) : ℕ := 8*k*m+3*fallbackCap m
 
-def matchedSlotCap (k m : ℕ) : ℕ := slotWindowCap ((fallbackCap m)^2) (matchedSlotCount k m)
+def matchedSlotCap (k m : ℕ) : ℕ := slotMatchedWindow ((fallbackCap m)^2) (matchedSlotCount k m)
+
+theorem matchedSlotCap_le_window (k m : ℕ) :
+    matchedSlotCap k m ≤ slotWindowCap ((fallbackCap m)^2) (matchedSlotCount k m) := min_le_left ..
 
 def markerCap (k m : ℕ) : ℕ :=
   if 24 ≤ m then matchedSlotCap k m else separateMarkerCap k m
@@ -141,11 +144,8 @@ theorem fallbackCap_pos (m : ℕ) : 0 < fallbackCap m :=
 
 theorem fallbackCap_le_matchedSlotCap (k m : ℕ) : fallbackCap m ≤ matchedSlotCap k m := by
   have h := fallbackCap_pos m
-  unfold matchedSlotCap slotWindowCap
   have h₁ : fallbackCap m ≤ fallbackCap m ^ 2 := by rw [pow_two]; exact Nat.le_mul_of_pos_right _ h
-  let G := Compiler.Size.guardedPrimeCap (matchedSlotCount k m+16)
-  exact h₁.trans ((le_max_left ((fallbackCap m)^2) G).trans
-    (Nat.le_mul_of_pos_left _ (by decide : 0 < (8 : ℕ))))
+  exact h₁.trans (threshold_le_slotMatchedWindow ..)
 
 theorem fallbackCap_le_markerCap (k m : ℕ) : fallbackCap m ≤ markerCap k m := by
   unfold markerCap
@@ -160,11 +160,11 @@ theorem markerCap_le_lowCap (k m : ℕ) : markerCap k m ≤ lowCap k m := by
   · exact (Nat.le_mul_of_pos_left _ (fallbackCap_pos m)).trans (threshold_le_slotSearchCap ..)
 
 @[fun_prop] theorem markerCap_primrec : Primrec (fun z : ℕ × ℕ => markerCap z.1 z.2) := by
-  unfold markerCap separateMarkerCap matchedSlotCap matchedSlotCount fallbackCap slotWindowCap
+  unfold markerCap separateMarkerCap matchedSlotCap matchedSlotCount fallbackCap
   fun_prop
 
 @[fun_prop] theorem lowCap_primrec : Primrec (fun z : ℕ × ℕ => lowCap z.1 z.2) := by
-  unfold lowCap separateLowCap separateMarkerCap matchedSlotCap matchedSlotCount fallbackCap slotWindowCap
+  unfold lowCap separateLowCap separateMarkerCap matchedSlotCap matchedSlotCount fallbackCap
   fun_prop
 
 end SlotParameters

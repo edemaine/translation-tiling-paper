@@ -14,8 +14,11 @@ variable {k m w : ℕ} {T : LeanWang.TileSet} (c : Code T ((slotRadix m w)^k))
 local instance slotDeckCountAlphabet : AlphabetFamily (system c) := GuardedCompiler.alphabet c
 variable (s : SlotParameters k m)
 
+/-- A common upper bound for the fixed arithmetic tests. -/
+def slotArithmeticTestCap : ℕ := 422
+
 def slotDeckCap (k m D : ℕ) :=
-  2530 + ArithmeticMarkers.baseline.length + 20*(2*k*m+4*m) +
+  2530 + slotArithmeticTestCap + 20*(2*k*m+4*m) +
     (6*k*m+2*m)*(21+2*k*m+4*m) + 2*k*2^m + 72*D^2
 
 private theorem row_card : Fintype.card (SlotRow k m) = 20+2*k*m+4*m := by
@@ -78,24 +81,8 @@ theorem slotDeck_length (hwm : w ≤ m) :
       Fintype.card_prod,Fintype.card_bool,Fintype.card_fin,nsmul_eq_mul]
     exact Nat.mul_le_mul_left _ hc
   have hseed : (s.seedDeck c).length ≤ 216 := by
-    have h : ∀ i : Fin 18, PairSmall.arity ((slotRadix m w)^k) (arithmeticColumn i) ≤ 6 := by
-      intro i
-      rw [← arithmetic_arity]
-      exact (by decide +kernel : ∀ i : Fin 18,
-        (rowDigits (fourValueRows 0) (arithmeticRow i)).length ≤ 6) i
-    have hs : Fintype.card (Σ i : Fin 18, Letter (system c) (arithmeticColumn i)) ≤ 108 := by
-      rw [Fintype.card_sigma]
-      simp only [Fintype.card_fin]
-      calc
-        _ ≤ ∑ _ : Fin 18, 6 := Finset.sum_le_sum fun i _ => h i
-        _ = _ := by decide
-    unfold seedDeck
-    simp only [List.length_map,Finset.length_toList]
-    apply (Finset.card_filter_le _ _).trans
-    rw [Finset.card_univ,Fintype.card_sigma]
-    calc
-      _ ≤ ∑ _ : Fin 2, 108 := Finset.sum_le_sum fun _ _ => hs
-      _ = _ := by decide
+    rw [seedDeck,List.length_map,Finset.length_toList,Finset.card_univ]
+    exact ArithmeticMarkers.VerticalSeed.template_count.le.trans (by decide)
   have hg : (s.guardDeck c).length ≤ 2313+72*((slotRadix m w)^k)^2 := by
     unfold guardDeck
     simpa [guardDeck] using patterns_length _ c
@@ -110,7 +97,9 @@ theorem slotDeck_length (hwm : w ≤ m) :
     apply le_of_eq
     ring
   simp only [slotDeck,List.length_cons,List.length_append,hanchor,arithmeticTiles,List.length_map]
+  have ha := ArithmeticMarkers.Grouped.baseline_length
   unfold slotDeckCap
+  unfold slotArithmeticTestCap
   omega
 
 end

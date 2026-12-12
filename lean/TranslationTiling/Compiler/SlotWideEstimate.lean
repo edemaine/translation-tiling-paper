@@ -17,12 +17,12 @@ private theorem dyadic_le {i j : ℕ} (h : i ≤ j) : (2 : ℝ)^i ≤ (2 : ℝ)^
 private theorem dyadic_log_le {x : ℝ} (hx : 0 < x) {i : ℕ} (h : x ≤ (2 : ℝ)^i) :
     Real.logb 2 x ≤ i := by simpa only [lg_two_pow] using lg_mono hx h
 
-private theorem arithmetic_order_le : order ArithmeticMarkers.layout ≤ 2^1893 := by
-  rw [ArithmeticMarkers.order_eq]
+private theorem arithmetic_order_le : order ArithmeticMarkers.Grouped.layout ≤ 2^1893 := by
+  rw [ArithmeticMarkers.Grouped.order_eq]
   decide +kernel
 
-private theorem arithmetic_count_le : ArithmeticMarkers.baseline.length ≤ 1000 := by
-  rw [ArithmeticMarkers.baseline_length]
+private theorem arithmetic_count_le : slotArithmeticTestCap ≤ 1000 := by
+  unfold slotArithmeticTestCap
   decide
 
 private theorem lg_two_times {x : ℝ} (hx : 0 < x) :
@@ -313,7 +313,8 @@ private theorem matched_wide_caps {k m : ℕ} {u g l : ℝ}
     apply hG.trans
     norm_num
     nlinarith only [mul_nonneg hu₀ hg₀]
-  unfold matchedSlotCap slotWindowCap
+  apply (Nat.cast_le.mpr (matchedSlotCap_le_window k m)).trans
+  unfold slotWindowCap
   push_cast
   have h := mul_le_mul_of_nonneg_left (max_le hA2 hG') (show (0 : ℝ) ≤ 8 by norm_num)
   exact h.trans_eq (by ring)
@@ -382,11 +383,11 @@ private def moderateWidth (b : ℕ) := 4*(b*Nat.log 2 b/4)
 private def moderateRadixLog (b : ℕ) :=
   Nat.log 2 (slotRadix (moderateWidth b) (3*(b*Nat.log 2 b/4)))
 private def moderateA (b : ℕ) :=
-  if b=4 then 3104 else if b=8 then 5152 else slotWindowCap 2048 (4*moderateWidth b)
+  if b=4 then 3104 else if b=6 then 3616 else if b=8 then 5152 else slotWindowCap 2048 (4*moderateWidth b)
 private def moderateB (b k : ℕ) :=
   let m := moderateWidth b
   let A := moderateA b
-  if 24 ≤ m then slotWindowCap (A^2) (8*k*m+3*A) else slotWindowCap A (6*k*m)
+  if 24 ≤ m then slotMatchedWindow (A^2) (8*k*m+3*A) else slotWindowCap A (6*k*m)
 private def moderateC (b k : ℕ) :=
   let m := moderateWidth b
   if 24 ≤ m then moderateB b k else slotWindowCap (moderateA b*moderateB b k) (2*k*m)
@@ -477,20 +478,25 @@ private theorem moderateCaps (b k : ℕ) (hb : 4≤b) :
     · subst b
       simp only [A,m,moderateA,show moderateWidth 4=8 by decide,
         fallbackCap,show slotBasePrimeCap=2048 by decide,show 4*8=32 by decide,slotSearchCap_2048_32,ite_true,le_rfl]
-    · by_cases h8 : b=8
+    · by_cases h6 : b=6
       · subst b
-        simp only [A,m,moderateA,show moderateWidth 8=24 by decide,
-          fallbackCap,show slotBasePrimeCap=2048 by decide,show 4*24=96 by decide,
-          slotSearchCap_2048_96,show (8:ℕ)≠4 by decide,ite_false,ite_true,le_rfl]
-      · exact (slotSearchCap_le_window (by decide : 512≤slotBasePrimeCap)).trans_eq
-          (by simp only [moderateA,ite_eq_right he,ite_eq_right h8]; rfl)
+        simp only [A,m,moderateA,show moderateWidth 6=12 by decide,
+          fallbackCap,show slotBasePrimeCap=2048 by decide,show 4*12=48 by decide,
+          slotSearchCap_2048_48,show (6:ℕ)≠4 by decide,ite_false,ite_true,le_rfl]
+      · by_cases h8 : b=8
+        · subst b
+          simp only [A,m,moderateA,show moderateWidth 8=24 by decide,
+            fallbackCap,show slotBasePrimeCap=2048 by decide,show 4*24=96 by decide,
+            slotSearchCap_2048_96,show (8:ℕ)≠4 by decide,show (8:ℕ)≠6 by decide,ite_false,ite_true,le_rfl]
+        · exact (slotSearchCap_le_window (by decide : 512≤slotBasePrimeCap)).trans_eq
+            (by simp only [moderateA,ite_eq_right he,ite_eq_right h6,ite_eq_right h8]; rfl)
   have ha0 : 2048≤A := threshold_le_slotSearchCap ..
   have hb0 : A≤B := threshold_le_slotSearchCap ..
   refine ⟨ha,?_⟩
   by_cases hh : 24≤moderateWidth b
   · have hm : matchedSlotCap k m≤moderateB b k := by
       simp only [moderateB,matchedSlotCap,matchedSlotCount,ite_eq_left hh]
-      exact slotWindowCap_mono (Nat.pow_le_pow_left ha _) (Nat.add_le_add_left (Nat.mul_le_mul_left 3 ha) _)
+      exact slotMatchedWindow_mono (Nat.pow_le_pow_left ha _) (Nat.add_le_add_left (Nat.mul_le_mul_left 3 ha) _)
     simpa only [markerCap,SlotParameters.lowCap,moderateC,ite_eq_left hh] using And.intro hm hm
   · have hm : B≤moderateB b k := by
       exact (slotSearchCap_le_window (by omega : 512≤A)).trans (by
@@ -710,7 +716,7 @@ theorem slotRefinedEstimate_log_at {n : ℕ} (hn : 65536 ≤ n) :
   let P := slotStackPrimeCap Q
   let X := stackTestCap P (slotDeckCap k m ((slotRadix m (3*t))^k))
   let H := slotAssemblyRadius k m (3*t)
-  let N := order ArithmeticMarkers.layout
+  let N := order ArithmeticMarkers.Grouped.layout
   have hx : 0 < x := by dsimp [x]; positivity
   have hk : 1 ≤ k := le_max_left ..
   have hm₁ : 1 ≤ m := by omega
@@ -778,7 +784,7 @@ theorem slotRefinedEstimate_log_at {n : ℕ} (hn : 65536 ≤ n) :
     have hd := slot_deck_cap_polynomial k m ((slotRadix m (3*t))^k) (n+4)
       (by omega) hkx hmx hkmx h2m hD
     have hd' : (slotDeckCap k m ((slotRadix m (3*t))^k) : ℝ) ≤
-        (4000+(ArithmeticMarkers.baseline.length : ℝ))*x^6 := by dsimp [x]; exact_mod_cast hd
+        (4000+(slotArithmeticTestCap : ℝ))*x^6 := by dsimp [x]; exact_mod_cast hd
     have h₅ : (5000 : ℝ) ≤ (2 : ℝ)^57 :=
       (by norm_num : (5000 : ℝ) ≤ 2^13).trans (dyadic_le (by decide))
     have hc {z : ℝ} (hz : z ≤ (2 : ℝ)^57) : z ≤ (2 : ℝ)^57*x^6 :=
@@ -790,8 +796,8 @@ theorem slotRefinedEstimate_log_at {n : ℕ} (hn : 65536 ≤ n) :
     · exact hc ((by norm_num : (4 : ℝ) ≤ 5000).trans h₅)
     · exact hc (by norm_num [slotBasePrimeCap])
     · exact hd'.trans (mul_le_mul_of_nonneg_right
-        (by have h : (ArithmeticMarkers.baseline.length : ℝ) ≤ 1000 := by exact_mod_cast arithmetic_count_le
-            exact (show 4000+(ArithmeticMarkers.baseline.length : ℝ) ≤ 5000 by linarith only [h]).trans h₅) (by positivity))
+        (by have h : (slotArithmeticTestCap : ℝ) ≤ 1000 := by exact_mod_cast arithmetic_count_le
+            exact (show 4000+(slotArithmeticTestCap : ℝ) ≤ 5000 by linarith only [h]).trans h₅) (by positivity))
   have hX0 : 0 < X := (by decide : 0 < 2313).trans_le (le_max_left ..)
   have hXL : Real.logb 2 (X : ℝ) ≤ 57+6*u := by
     have h := lg_mono (show 0 < (X : ℝ) by exact_mod_cast hX0) hX
@@ -870,7 +876,7 @@ theorem slotRefinedEstimate_log_at {n : ℕ} (hn : 65536 ≤ n) :
     constructor <;> linarith
   have hN : N ≤ 2^1893 := arithmetic_order_le
   have hNr : (N : ℝ) ≤ (2 : ℝ)^1893 := by exact_mod_cast hN
-  have hN₀ : 0 < (N : ℝ) := by exact_mod_cast ArithmeticMarkers.positive_order
+  have hN₀ : 0 < (N : ℝ) := Nat.cast_pos.mpr ArithmeticMarkers.Grouped.positive_order
   have hconst : Real.logb 2 (10^35*(N : ℝ)) ≤ 2010 := by
     apply dyadic_log_le (i := 2010) (by positivity)
     rw [show 2010 = 117+1893 by decide,pow_add]
@@ -906,7 +912,7 @@ theorem slotRefinedEstimate_log_at {n : ℕ} (hn : 65536 ≤ n) :
     have monoB : moderateB b k ≤ moderateB b K := by
       by_cases h : 24≤moderateWidth b
       · simp only [moderateB,ite_eq_left h]
-        exact slotWindowCap_mono le_rfl (by gcongr)
+        exact slotMatchedWindow_mono le_rfl (by gcongr)
       · simp only [moderateB,ite_eq_right h]
         exact slotWindowCap_mono le_rfl (by gcongr)
     have monoC : moderateC b k ≤ moderateC b K := by
@@ -1076,7 +1082,7 @@ private def sharpModerateBase (b K : ℕ) :=
   let a := Nat.clog 2 ((moderateA b)^4)
   let p := Nat.clog 2 (moderateB b K)
   let l := Nat.clog 2 (moderateC b K)
-  4*(1323+35+b)+4*m*a+
+  4*(1090+35+b)+4*m*a+
     8*(max 68 ((m/4+1)*(l+3*p+2*Nat.clog 2 (moderateA b)))+1)
 
 private def sharpModerateSlope (b K : ℕ) :=
@@ -1087,10 +1093,10 @@ private def sharpModerateRate (ranked : Option Bool) (b : ℕ) :=
   match ranked with
   | some true => 4*(169000000+4607245*(b+Nat.log 2 b))
   | some false => 4*(168000000+4986901*(b+Nat.log 2 b))
-  | none => 4*188000000+2303623*(4*b+Nat.log 2 (b^4))
+  | none => 4*180000000+2303623*(4*b+Nat.log 2 (b^4))
 
 def slotLogIntercept (ranked : Option Bool) : ℕ :=
-  if ranked.isNone then 1104 else 1852
+  if ranked.isNone then 872 else 1852
 
 private def sharpModerateCheck (ranked : Option Bool) (b k : ℕ) : Prop :=
   let K := moderateMaximum b
@@ -1098,8 +1104,7 @@ private def sharpModerateCheck (ranked : Option Bool) (b k : ℕ) : Prop :=
     4000000*slotLogIntercept ranked+sharpModerateRate ranked b*max (2^b) ((k-1)*moderateRadixLog b)
 
 set_option maxHeartbeats 5000000 in
-private theorem sharpModerate_cert (ranked : Option Bool) (b : ℕ) (hb : 6≤b) (hb' : b<48)
-    (hsplit : ranked.isNone = true → b < 47) :
+private theorem sharpModerate_cert (ranked : Option Bool) (b : ℕ) (hb : 6≤b) (hb' : b<48) :
     let m := moderateWidth b
     let e := moderateRadixCeil b
     let K := moderateMaximum b
@@ -1112,11 +1117,7 @@ private theorem sharpModerate_cert (ranked : Option Bool) (b : ℕ) (hb : 6≤b)
     sharpModerateCheck ranked b j ∧ sharpModerateCheck ranked b (j+1) ∧
     1000000*sharpModerateSlope b K ≤ sharpModerateRate ranked b*d := by
   simp only [sharpModerateCheck]
-  rcases ranked with _ | (_ | _)
-  · have hb' := hsplit rfl
-    interval_cases b <;> decide +kernel
-  · interval_cases b <;> decide +kernel
-  · interval_cases b <;> decide +kernel
+  rcases ranked with _ | (_ | _) <;> interval_cases b <;> decide +kernel
 
 /-- Checking the two integers around the breakpoint and the final slope
 bounds an affine estimate against the maximum of a constant and a line. -/
@@ -1148,48 +1149,13 @@ private theorem affine_check {a s c r L d : ℕ} (k : ℕ) (hd : 0<d)
       _ = _ := by ring
 
 private theorem sharpModerateCheck_of (ranked : Option Bool) {b : ℕ} (hb : 6≤b) (hb' : b<48)
-    (hsplit : ranked.isNone = true → b<47) (k : ℕ) : sharpModerateCheck ranked b k := by
-  obtain ⟨_,_,_,_,hd,h₁,h₂,hs⟩ := sharpModerate_cert ranked b hb hb' hsplit
+    (k : ℕ) : sharpModerateCheck ranked b k := by
+  obtain ⟨_,_,_,_,hd,h₁,h₂,hs⟩ := sharpModerate_cert ranked b hb hb'
   let K := moderateMaximum b
   have expand (j : ℕ) : 1000000*sharpModerateBase b K+(1000000*sharpModerateSlope b K)*j =
       1000000*(sharpModerateBase b K+sharpModerateSlope b K*j) := by ring
   have h := affine_check (a := 1000000*sharpModerateBase b K)
     (s := 1000000*sharpModerateSlope b K) k hd
-    (by rw [expand]; exact h₁) (by rw [expand]; exact h₂) hs
-  rw [expand] at h
-  exact h
-
-
--- In the last dyadic range, subdivide the integer logarithm into quarters.
-private def topRadix4 : ℕ :=
-  Nat.log 2 ((slotRadix (moderateWidth 47) (3*(47*Nat.log 2 47/4)))^4)
-
-private def topLow (i : ℕ) : ℕ := i * 2^45
-
-private def topMaximum (i : ℕ) : ℕ := 1+(4*topLow (i+1)-1)/topRadix4
-
-private def topRate (i : ℕ) : ℕ :=
-  4*188000000+2303623*(Nat.log 2 ((topLow i)^4)+Nat.log 2 (47^4))
-
-private def topCheck (i k : ℕ) : Prop :=
-  let K := topMaximum i
-  4000000*(sharpModerateBase 47 K+sharpModerateSlope 47 K*k) ≤
-    16000000*1104+topRate i*max (4*topLow i) ((k-1)*topRadix4)
-
-private theorem topChecks {i : ℕ} (hi : 4 ≤ i) (hi' : i < 8) :
-    let j := 1+4*topLow i/topRadix4
-    0<topRadix4 ∧ topCheck i j ∧ topCheck i (j+1) ∧
-      4000000*sharpModerateSlope 47 (topMaximum i) ≤ topRate i*topRadix4 := by
-  simp only [topCheck]
-  interval_cases i <;> decide +kernel
-
-private theorem topCheck_of {i : ℕ} (hi : 4 ≤ i) (hi' : i < 8) (k : ℕ) : topCheck i k := by
-  obtain ⟨hd,h₁,h₂,hs⟩ := topChecks hi hi'
-  have expand (j : ℕ) : 4000000*sharpModerateBase 47 (topMaximum i) +
-      (4000000*sharpModerateSlope 47 (topMaximum i))*j =
-      4000000*(sharpModerateBase 47 (topMaximum i)+sharpModerateSlope 47 (topMaximum i)*j) := by ring
-  have h := affine_check (a := 4000000*sharpModerateBase 47 (topMaximum i))
-    (s := 4000000*sharpModerateSlope 47 (topMaximum i)) k hd
     (by rw [expand]; exact h₁) (by rw [expand]; exact h₂) hs
   rw [expand] at h
   exact h
@@ -1235,9 +1201,9 @@ private theorem sharp_deck_le {k m D e : ℕ} (hk : 1≤k) (hm : 12≤m) (he : m
     rw [Nat.mul_assoc 2 k m]
     change 20*(2*s+4*m) ≤ 120*Q
     omega
-  have hsmall : 2530+ArithmeticMarkers.baseline.length≤Q :=
-    (show 2530+ArithmeticMarkers.baseline.length≤(2:ℕ)^(2*12) by
-      rw [ArithmeticMarkers.baseline_length]; decide).trans
+  have hsmall : 2530+slotArithmeticTestCap≤Q :=
+    (show 2530+slotArithmeticTestCap≤(2:ℕ)^(2*12) by
+      unfold slotArithmeticTestCap; decide).trans
       ((Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_left 2 hs)).trans hsq)
   unfold slotDeckCap
   have hfinal : Q*2^12 = 2^(12+2*k*e) := by rw [←pow_add,add_comm]
@@ -1316,7 +1282,7 @@ private theorem slotSharpEstimate_affine {n K : ℕ} (hn : (2:ℕ)^64≤n)
     exact max_eq_right (by omega)
   have hm : m=moderateWidth b := by simp only [m,ht,moderateWidth]
   have he : e=Nat.clog 2 D := by simp only [e,moderateRadixCeil,D,hm,w,ht]
-  obtain ⟨hm12,hme,hStack,hLog,_,_,_,_⟩ := sharpModerate_cert (some false) b hb hb' (by simp)
+  obtain ⟨hm12,hme,hStack,hLog,_,_,_,_⟩ := sharpModerate_cert (some false) b hb hb'
   rw [←hm] at hm12 hme
   have hD : D≤2^e := (Nat.clog_le_iff_le_pow (by decide)).mp (by rw [← he])
   obtain ⟨hA,hB,hC⟩ := moderateCaps b k (by omega)
@@ -1324,7 +1290,7 @@ private theorem slotSharpEstimate_affine {n K : ℕ} (hn : (2:ℕ)^64≤n)
   have monoB (U : ℕ) (h : k≤U) : moderateB b k ≤ moderateB b U := by
     by_cases hw : 24≤moderateWidth b
     · simp only [moderateB,ite_eq_left hw]
-      exact slotWindowCap_mono le_rfl (by gcongr)
+      exact slotMatchedWindow_mono le_rfl (by gcongr)
     · simp only [moderateB,ite_eq_right hw]
       exact slotWindowCap_mono le_rfl (by gcongr)
   have monoC (U : ℕ) (h : k≤U) : moderateC b k ≤ moderateC b U := by
@@ -1366,18 +1332,20 @@ private theorem slotSharpEstimate_affine {n K : ℕ} (hn : (2:ℕ)^64≤n)
   have hW₄ : (C^4)^2*(B^4)^3 ≤ 2^(2*c₄+3*p₄) := by
     have hab := Nat.mul_le_mul (Nat.pow_le_pow_left hc₄ 2) (Nat.pow_le_pow_left hp₄ 3)
     exact hab.trans_eq (by rw [←pow_mul,←pow_mul,←pow_add]; congr 1; ring)
-  have hN₄ : ((10:ℕ)^32* (order ArithmeticMarkers.layout *
+  have hN₄ : ((10:ℕ)^32* ((order ArithmeticMarkers.Grouped.layout / 35) *
       ((C^2*B^3)^(2*k*m)*A^(4*m))))^4 ≤
-      2^(4*1323+(2*c₄+3*p₄)*(2*k*m)+4*m*a₄) := by
-    have hfixed : (10:ℕ)^32*order ArithmeticMarkers.layout ≤ 2^1323 :=
-      by rw [ArithmeticMarkers.order_eq]; decide +kernel
+      2^(4*1090+(2*c₄+3*p₄)*(2*k*m)+4*m*a₄) := by
+    have hfixed : (10:ℕ)^32*(order ArithmeticMarkers.Grouped.layout / 35) ≤ 2^1090 :=
+      by
+        rw [ArithmeticMarkers.Grouped.order_eq]
+        exact (Nat.mul_le_mul_left _ ArithmeticMarkers.Grouped.fixed_bounds.2).trans (by decide +kernel)
     rw [←Nat.mul_assoc]
     calc
-      _ = ((10:ℕ)^32*order ArithmeticMarkers.layout)^4 *
+      _ = ((10:ℕ)^32*(order ArithmeticMarkers.Grouped.layout / 35))^4 *
           (((C^4)^2*(B^4)^3)^(2*k*m)*(A^4)^(4*m)) := by
         simp only [mul_pow, ← pow_mul]
         ring
-      _ ≤ ((2:ℕ)^1323)^4*(((2:ℕ)^(2*c₄+3*p₄))^(2*k*m)*((2:ℕ)^a₄)^(4*m)) :=
+      _ ≤ ((2:ℕ)^1090)^4*(((2:ℕ)^(2*c₄+3*p₄))^(2*k*m)*((2:ℕ)^a₄)^(4*m)) :=
         Nat.mul_le_mul (Nat.pow_le_pow_left hfixed 4)
           (Nat.mul_le_mul (Nat.pow_le_pow_left hW₄ _) (Nat.pow_le_pow_left ha₄ _))
       _ = _ := by rw [←pow_mul,←pow_mul,←pow_mul,←pow_add,←pow_add]; congr 1; ring
@@ -1401,7 +1369,7 @@ private theorem slotSharpEstimate_affine {n K : ℕ} (hn : (2:ℕ)^64≤n)
     omega
   have hvol : (slotSharpEstimate k m w)^4 ≤ 2^(sharpModerateBase b K+sharpModerateSlope b K*k) := by
     calc
-      _ ≤ 2^(4*1323+(2*c₄+3*p₄)*(2*k*m)+4*m*a₄)*
+      _ ≤ 2^(4*1090+(2*c₄+3*p₄)*(2*k*m)+4*m*a₄)*
           ((2:ℕ)^(b+35+4*k*e))^4*(((2:ℕ)^(h+1))^2)^4 := by
         rw [slotSharpEstimate, mul_pow, mul_pow]
         exact Nat.mul_le_mul (Nat.mul_le_mul hN₄ (Nat.pow_le_pow_left hL 4))
@@ -1411,14 +1379,14 @@ private theorem slotSharpEstimate_affine {n K : ℕ} (hn : (2:ℕ)^64≤n)
         congr 1
         unfold sharpModerateBase sharpModerateSlope
         rw [←hm]
-        change _ = 4*(1323+35+b)+4*m*a₄+8*(h+1)+(2*m*(2*c₄+3*p₄)+16*e)*k
+        change _ = 4*(1090+35+b)+4*m*a₄+8*(h+1)+(2*m*(2*c₄+3*p₄)+16*e)*k
         ring
   have hpos : 0<slotSharpEstimate k m w := by
     unfold slotSharpEstimate reservedCap reservedThreshold
     have hq := fallbackCap_pos m
     have hr := hq.trans_le (fallbackCap_le_markerCap k m)
     have hs := hr.trans_le (markerCap_le_lowCap k m)
-    have ho := ArithmeticMarkers.positive_order
+    have ho : 0 < order ArithmeticMarkers.Grouped.layout / 35 := by rw [ArithmeticMarkers.Grouped.order_eq]; decide +kernel
     positivity
   have hlog := dyadic_log_le (pow_pos (Nat.cast_pos.mpr hpos : (0:ℝ)<slotSharpEstimate k m w) 4)
     (by exact_mod_cast hvol)
@@ -1426,8 +1394,7 @@ private theorem slotSharpEstimate_affine {n K : ℕ} (hn : (2:ℕ)^64≤n)
   simpa only [Nat.cast_ofNat] using hlog
 
 private theorem slotSharpEstimate_log_of (ranked : Option Bool) {n : ℕ} (hn : (2:ℕ)^64≤n)
-    (hb' : Nat.log 2 (Nat.log 2 n)<48)
-    (hsplit : ranked.isNone = true → Nat.log 2 (Nat.log 2 n)<47) :
+    (hb' : Nat.log 2 (Nat.log 2 n)<48) :
     let u := Real.logb 2 ((n:ℝ)+2)
     let g := Real.logb 2 u
     let t := wideSlotLength n
@@ -1436,7 +1403,7 @@ private theorem slotSharpEstimate_log_of (ranked : Option Bool) {n : ℕ} (hn : 
       (slotLogIntercept ranked:ℝ)+u*(match ranked with
         | some true => 4.607245*(g+Real.logb 2 g)+169
         | some false => 4.986901*(g+Real.logb 2 g)+168
-        | none => 2.303623*(g+Real.logb 2 g)+188) := by
+        | none => 2.303623*(g+Real.logb 2 g)+180) := by
   let b := Nat.log 2 (Nat.log 2 n)
   let u := Real.logb 2 ((n:ℝ)+2)
   let g := Real.logb 2 u
@@ -1456,7 +1423,7 @@ private theorem slotSharpEstimate_log_of (ranked : Option Bool) {n : ℕ} (hn : 
   have hlog := slotSharpEstimate_affine hn hb' hkK
   change 4*Real.logb 2 (slotSharpEstimate k (4*t) (3*t):ℝ) ≤
     ((sharpModerateBase b K+sharpModerateSlope b K*k:ℕ):ℝ) at hlog
-  have hnum := sharpModerateCheck_of ranked hb hb' hsplit k
+  have hnum := sharpModerateCheck_of ranked hb hb' k
   change 1000000*(sharpModerateBase b K+sharpModerateSlope b K*k)≤
     4000000*slotLogIntercept ranked+sharpModerateRate ranked b*v at hnum
   have hnumR : ((1000000*(sharpModerateBase b K+sharpModerateSlope b K*k):ℕ):ℝ) ≤
@@ -1483,7 +1450,7 @@ private theorem slotSharpEstimate_log_of (ranked : Option Bool) {n : ℕ} (hn : 
       rw [Real.logb_pow] at hh
       norm_num only [Nat.cast_ofNat] at hh
       linarith only [hh,lg_mono hbpos hg]
-    apply compare 2.303623 188 (((Nat.log 2 (b^4):ℕ):ℝ)/4)
+    apply compare 2.303623 180 (((Nat.log 2 (b^4):ℕ):ℝ)/4)
       (by norm_num) (by norm_num) (by positivity) hquarter
     simp only [sharpModerateRate,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat] at hnumR
     convert hnumR using 1 <;> ring
@@ -1502,7 +1469,7 @@ theorem slotSharpEstimate_log {n : ℕ} (hn : (2:ℕ)^64≤n)
     let k := slotPackedDigits n t
     Real.logb 2 (slotSharpEstimate k (4*t) (3*t) : ℝ) ≤
       1852+u*(4.986901*(g+Real.logb 2 g)+168) :=
-  slotSharpEstimate_log_of (some false) hn hb (by simp)
+  slotSharpEstimate_log_of (some false) hn hb
 
 theorem slotSharpEstimate_ranked_log {n : ℕ} (hn : (2:ℕ)^64≤n)
     (hb : Nat.log 2 (Nat.log 2 n)<48) :
@@ -1512,115 +1479,7 @@ theorem slotSharpEstimate_ranked_log {n : ℕ} (hn : (2:ℕ)^64≤n)
     let k := slotPackedDigits n t
     Real.logb 2 (slotSharpEstimate k (4*t) (3*t) : ℝ) ≤
       1852+u*(4.607245*(g+Real.logb 2 g)+169) :=
-  slotSharpEstimate_log_of (some true) hn hb (by simp)
-
-private theorem slotSharpEstimate_top_log {n : ℕ} (hn : (2:ℕ)^64≤n)
-    (hb : Nat.log 2 (Nat.log 2 n)=47) :
-    let u := Real.logb 2 ((n:ℝ)+2)
-    let g := Real.logb 2 u
-    let t := wideSlotLength n
-    let k := slotPackedDigits n t
-    Real.logb 2 (slotSharpEstimate k (4*t) (3*t) : ℝ) ≤
-      1104+u*(2.303623*(g+Real.logb 2 g)+188) := by
-  let q := Nat.log 2 n
-  let i := q/2^45
-  let u := Real.logb 2 ((n:ℝ)+2)
-  let g := Real.logb 2 u
-  let t := wideSlotLength n
-  let k := slotPackedDigits n t
-  let D := slotRadix (4*t) (3*t)
-  let K := topMaximum i
-  let v := max (4*topLow i) ((k-1)*topRadix4)
-  have hq₀ : q ≠ 0 := by
-    intro he
-    change Nat.log 2 q = 47 at hb
-    simp [he] at hb
-  have hq : 2^47≤q ∧ q<2^48 := by
-    change Nat.log 2 q = 47 at hb
-    exact ⟨(Nat.le_log_iff_pow_le (by decide) hq₀).mp (by omega),
-      by simpa only [hb] using Nat.lt_pow_succ_log_self (by decide : 1<(2:ℕ)) q⟩
-  have hi : 4 ≤ i ∧ i < 8 := by dsimp only [i]; omega
-  have hlow : topLow i≤q := Nat.div_mul_le_self q _
-  have hhigh : q<topLow (i+1) := (Nat.div_lt_iff_lt_mul (by decide)).mp (by
-    change i < i+1
-    omega)
-  have hd : topRadix4=Nat.log 2 (D^4) := by
-    have ht : t=47*Nat.log 2 47/4 := by
-      unfold t wideSlotLength
-      rw [hb]
-      decide
-    simp only [topRadix4,D,ht,moderateWidth]
-  have hr : 1<D := slotRadix_one_lt ((by decide : 0<1).trans_le (le_max_left ..))
-  have hp : D^(k-1)≤n := by
-    by_cases hk : k≤1
-    · rw [Nat.sub_eq_zero_of_le hk,pow_zero]
-      exact (by decide : 1≤2^64).trans hn
-    · have hk' : k=Nat.clog D n := max_eq_right (by unfold k slotPackedDigits at hk; omega)
-      have h := mt (Nat.clog_le_iff_le_pow hr).mpr (show ¬Nat.clog D n≤k-1 by omega)
-      omega
-  have hd₀ : 0<topRadix4 := by decide +kernel
-  have hD : 2^topRadix4≤D^4 := by rw [hd]; exact Nat.pow_log_le_self _ (by positivity)
-  have hpow : 2^((k-1)*topRadix4)≤n^4 := by
-    calc
-      _ = (2^topRadix4)^(k-1) := by rw [←pow_mul,mul_comm]
-      _ ≤ (D^4)^(k-1) := Nat.pow_le_pow_left hD _
-      _ = (D^(k-1))^4 := by rw [←pow_mul,←pow_mul,mul_comm]
-      _ ≤ n^4 := Nat.pow_le_pow_left hp _
-  have hnU : n<2^topLow (i+1) :=
-    (Nat.lt_pow_succ_log_self (by decide : 1<(2:ℕ)) n).trans_le
-      (Nat.pow_le_pow_right (by decide) (show q+1≤topLow (i+1) by omega))
-  have hkK : k≤K := by
-    have h := hpow.trans_lt (Nat.pow_lt_pow_left hnU (by decide : 4≠0))
-    rw [←pow_mul,mul_comm (topLow (i+1)) 4] at h
-    have h' : (k-1)*topRadix4<4*topLow (i+1) := by
-      by_contra! he
-      exact (not_le_of_gt h) (Nat.pow_le_pow_right (by decide) he)
-    have h'' := (Nat.le_div_iff_mul_le hd₀).mpr (show (k-1)*topRadix4≤4*topLow (i+1)-1 by omega)
-    unfold K topMaximum
-    omega
-  have hn₀ : 0<n := (by decide : 0<(2:ℕ)^64).trans_le hn
-  have hu : (q:ℝ)≤u := (lg_natLog_le hn₀).trans (lg_mono (by positivity) (by linarith))
-  have fourthLog (z : ℕ) (hz : 0<z) : (Nat.log 2 (z^4):ℝ)≤4*Real.logb 2 z := by
-    have h := lg_natLog_le (pow_pos hz 4)
-    rw [Nat.cast_pow,Real.logb_pow] at h
-    exact_mod_cast h
-  have hv : (v:ℝ)≤4*u := by
-    unfold v
-    rw [Nat.cast_max,Nat.cast_mul,Nat.cast_ofNat]
-    apply max_le (mul_le_mul_of_nonneg_left ((Nat.cast_le.mpr hlow).trans hu) (by norm_num))
-    have h := (Nat.le_log_iff_pow_le (by decide) (show n^4≠0 by positivity)).mpr hpow
-    exact ((Nat.cast_le.mpr h).trans (fourthLog n hn₀)).trans
-      (mul_le_mul_of_nonneg_left (lg_mono (by positivity) (by linarith)) (by norm_num))
-  have hg : (Nat.log 2 ((topLow i)^4):ℝ)≤4*g := by
-    have hpos : 0<topLow i := Nat.mul_pos (by have := hi.1; omega) (by decide)
-    exact (fourthLog _ hpos).trans
-      (mul_le_mul_of_nonneg_left (lg_mono (Nat.cast_pos.mpr hpos) ((Nat.cast_le.mpr hlow).trans hu))
-        (by norm_num))
-  have hl : (Nat.log 2 (47^4):ℝ)≤4*Real.logb 2 g := by
-    have h47 : (47:ℝ)≤g := by
-      have he := lg_mono (show (0:ℝ)<2^47 by positivity)
-        ((by exact_mod_cast hq.1 : (2:ℝ)^47≤q).trans hu)
-      simpa only [lg_two_pow,Nat.cast_ofNat] using he
-    exact (fourthLog 47 (by decide)).trans
-      (mul_le_mul_of_nonneg_left (lg_mono (by norm_num) h47) (by norm_num))
-  have hrate : (topRate i:ℝ)≤4000000*(2.303623*(g+Real.logb 2 g)+188) := by
-    simp only [topRate,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat]
-    calc
-      _ ≤ (4:ℝ)*188000000+2303623*(4*g+4*Real.logb 2 g) :=
-        add_le_add le_rfl (mul_le_mul_of_nonneg_left (add_le_add hg hl) (by norm_num : (0:ℝ)≤2303623))
-      _ = _ := by ring
-  have hmul := mul_le_mul hrate hv (Nat.cast_nonneg (α:=ℝ) v)
-    ((Nat.cast_nonneg (α:=ℝ) (topRate i)).trans hrate)
-  have hnum := (Nat.cast_le (α:=ℝ)).mpr (topCheck_of hi.1 hi.2 k)
-  change ((4000000*(sharpModerateBase 47 K+sharpModerateSlope 47 K*k):ℕ):ℝ) ≤
-    ((16000000*1104+topRate i*v:ℕ):ℝ) at hnum
-  have hv' := slotSharpEstimate_affine hn (show Nat.log 2 (Nat.log 2 n)<48 by omega) hkK
-  dsimp only at hv'
-  rw [hb] at hv'
-  push_cast at hnum hv'
-  change Real.logb 2 (slotSharpEstimate k (4*t) (3*t) : ℝ) ≤
-    1104+u*(2.303623*(g+Real.logb 2 g)+188)
-  nlinarith only [hv',hnum,hmul]
+  slotSharpEstimate_log_of (some true) hn hb
 
 theorem slotSharpEstimate_split_log {n : ℕ} (hn : (2:ℕ)^64≤n)
     (hb : Nat.log 2 (Nat.log 2 n)<48) :
@@ -1629,10 +1488,8 @@ theorem slotSharpEstimate_split_log {n : ℕ} (hn : (2:ℕ)^64≤n)
     let t := wideSlotLength n
     let k := slotPackedDigits n t
     Real.logb 2 (slotSharpEstimate k (4*t) (3*t) : ℝ) ≤
-      1104+u*(2.303623*(g+Real.logb 2 g)+188) := by
-  by_cases h : Nat.log 2 (Nat.log 2 n)=47
-  · exact slotSharpEstimate_top_log hn h
-  · exact slotSharpEstimate_log_of none hn hb (by omega)
+      872+u*(2.303623*(g+Real.logb 2 g)+180) :=
+  slotSharpEstimate_log_of none hn hb
 
 end
 end TranslationTiling.Compiler.Size

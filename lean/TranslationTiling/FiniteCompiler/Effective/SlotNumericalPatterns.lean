@@ -236,6 +236,7 @@ local instance numericalPatternsDecEq : DecidableEq (SharedCoordinates.Ambient s
 theorem numericalPatternFor_spec {W : Type} [Nonempty W]
     (hs : s.prime = rankedSlotPrime k m) (xs : GuardedAssignments)
     (rows : W ↪ SlotRow k m) (label : ∀ i, RowLabel (rows i))
+    (distinct : Function.Injective (cycleOwner ∘ rows))
     (hn : (xs.map Prod.fst).Nodup)
     (hm : ∀ p, p ∈ xs ↔ ∃ i, (slotRowNumber (rows i),rowLabelNumber (rows i) (label i)) = p) :
     ∃ G : CyclicTile, numericalSlotCycle (order s.layout) k m xs = [G] ∧
@@ -243,7 +244,7 @@ theorem numericalPatternFor_spec {W : Type} [Nonempty W]
       (∀ x ∈ F, x.1 = 0) ∧
       (∃ o : SharedCoordinates.Outputs s.layout, Tiles F (Set.range (SharedCoordinates.point s.layout o))) ∧
       ∀ o, s.cycleDependencies o → (Tiles F (Set.range (SharedCoordinates.point s.layout o)) ↔
-        ∀ x, ∃ w, ¬ s.labelActive o x (rows w) (label w)) := by
+        ∀ x u, ∃ w, ¬ s.labelActiveOn o x u (rows w) (label w)) := by
   obtain ⟨ht,e,hx⟩ := exists_numberedCycle xs rows label hn hm
   let cycle := e.toEmbedding.trans rows
   let a := assignLabels rows label
@@ -258,8 +259,8 @@ theorem numericalPatternFor_spec {W : Type} [Nonempty W]
   refine ⟨G,by simp [numericalSlotCycle,ht.ne,G],?_⟩
   rw [hnum]
   refine ⟨fun x => @rowCycleMask_vertical k m s (s.finiteFactor) xs.length ht cycle a x,
-    @rowCycleMask_satisfiable k m s (s.finiteFactor) xs.length ht cycle a,?_⟩
-  exact s.pattern_cycle_spec e rows label
+    @rowCycleMask_satisfiable k m s (s.finiteFactor) xs.length ht cycle (distinct.comp e.injective) a,?_⟩
+  exact s.pattern_cycle_spec e rows label distinct
 
 theorem numericalGuardFor_spec (hs : s.prime = rankedSlotPrime k m)
     (p : PartialTest (system c)) (hp : p ∈ patterns c) :
@@ -270,103 +271,38 @@ theorem numericalGuardFor_spec (hs : s.prime = rankedSlotPrime k m)
       (∃ o : SharedCoordinates.Outputs s.layout, Tiles F (Set.range (SharedCoordinates.point s.layout o))) ∧
       ∀ o, s.cycleDependencies o →
         (Tiles F (Set.range (SharedCoordinates.point s.layout o)) ↔
-          ∀ x, ¬ ∀ i (hi : columnIndex i ∈ p.columns),
-            s.letterActive c o x i (p.label ⟨columnIndex i,hi⟩)) := by
+          ∀ x u, ¬ ∀ i (hi : columnIndex i ∈ p.columns),
+            s.letterActiveOn c o x u i (p.label ⟨columnIndex i,hi⟩)) := by
   have := support_nonempty c p hp
   let rows : Support c p ↪ SlotRow k m := ⟨patternRow c p,patternRow_inj c p⟩
   obtain ⟨G,hG,hv,hmass,he⟩ := s.numericalPatternFor_spec hs _ rows (patternLabel c p)
-    (expandSlotMask_nodup k m w _) (assignment_membership c p)
+    (patternOwner_inj c p hp) (expandSlotMask_nodup k m w _) (assignment_membership c p)
   refine ⟨G,hG,hv,hmass,fun o ho => ?_⟩
   rw [he o ho]
   simp only [← s.patternActive_iff c p o,not_forall]
   rfl
-def numericalSeedAssignments (t : Fin 2) (i : Fin 18)
-    (a : Letter (system c) (arithmeticColumn i)) : GuardedAssignments :=
-  [(18+t.val,0),(i.val,a.val)]
 
-theorem numericalSeedFor_spec (hs : s.prime = rankedSlotPrime k m)
-    (t : Fin 2) (i : Fin 18) (a : Letter (system c) (arithmeticColumn i)) :
-    ∃ G : CyclicTile, numericalSlotCycle (order s.layout) k m (numericalSeedAssignments c t i a) = [G] ∧
+open ArithmeticMarkers.VerticalSeed
+
+theorem numericalSeedFor_spec (hs : s.prime = rankedSlotPrime k m) (g : Guard) :
+    ∃ G : CyclicTile, numericalSlotCycle (order s.layout) k m (seedAssignments g) = [G] ∧
       let F := G.toFinset.image (decodePoint s.layout)
       (∀ x ∈ F, x.1 = 0) ∧
       (∃ o : SharedCoordinates.Outputs s.layout, Tiles F (Set.range (SharedCoordinates.point s.layout o))) ∧
       ∀ o, s.cycleDependencies o →
-        (Tiles F (Set.range (SharedCoordinates.point s.layout o)) ↔
-          ∀ x, ¬ (s.labelActive o x (.inl (fourValueSeedRow 0 t)) (seedLabel t) ∧
-            s.letterActive c o x (.inl i) a)) := by
-  let rows : Bool ↪ SlotRow k m := ⟨seedRow t i,seedRow_inj t i⟩
-  have hi : i.val < 18 := i.isLt
-  have hn : ((numericalSeedAssignments c t i a).map Prod.fst).Nodup := by
-    simp [numericalSeedAssignments,show 18+t.val ≠ i.val by omega]
-  have he (b : Bool) :
-      (slotRowNumber (rows b),rowLabelNumber (rows b) (seedTestLabel c t i a b)) =
-        if b then (18+t.val,0) else (i.val,a.val) := by
-    cases b
-    · rfl
-    · change ((fourValueSeedRow 0 t).val,0) = (18+t.val,0)
-      rw [fourValueSeedRow_val]
-  have hm (p : ℕ × ℕ) : p ∈ numericalSeedAssignments c t i a ↔
-      ∃ b, (slotRowNumber (rows b),rowLabelNumber (rows b) (seedTestLabel c t i a b)) = p := by
-    simp only [numericalSeedAssignments,List.mem_cons,List.not_mem_nil,or_false,he]
-    constructor
-    · rintro (rfl | rfl)
-      · exact ⟨true,rfl⟩
-      · exact ⟨false,rfl⟩
-    · rintro ⟨b,h⟩
-      cases b
-      · exact Or.inr h.symm
-      · exact Or.inl h.symm
-  obtain ⟨G,hG,hv,hmass,he⟩ := s.numericalPatternFor_spec hs _ rows (seedTestLabel c t i a) hn hm
-  refine ⟨G,hG,hv,hmass,fun o ho => ?_⟩
-  rw [he o ho]
+        (Tiles F (Set.range (SharedCoordinates.point s.layout o)) ↔ s.seedCyclePasses c o g) := by
+  apply s.numericalPatternFor_spec hs _ (seedRowsEmbedding g) (seedLabels c g)
+    (seedOwners_distinct g) (seedAssignments_nodup g)
+  intro p
+  simp only [seedAssignments,seedAssignments_eq,List.mem_cons,List.mem_map,List.mem_finRange,true_and]
   constructor
-  · intro h x hx
-    obtain ⟨b,hb⟩ := h x
-    cases b
-    · exact hb hx.2
-    · exact hb hx.1
-  · intro h x
-    by_cases hseed : s.labelActive o x (.inl (fourValueSeedRow 0 t)) (seedLabel t)
-    · exact ⟨false,fun ha => h x ⟨hseed,ha⟩⟩
-    · exact ⟨true,hseed⟩
-
-private theorem arithmeticSeedTemplate (t : Fin 2) (i : Fin 18)
-    (a : Letter (system c) (arithmeticColumn i)) :
-    (t.val,i.val,a.val) ∈ seedTestTemplates ↔ ¬ LetterSeedSet (system c) t (arithmeticColumn i) a := by
-  have hx : (radixLayoutProfile 3 1).arity i.val =
-      (rowDigits (fourValueRows 0) (arithmeticRow i)).length :=
-    (by decide +kernel : ∀ i : Fin 18, (radixLayoutProfile 3 1).arity i.val =
-      (rowDigits (fourValueRows 0) (arithmeticRow i)).length) i
-  rw [seedTest_template (k := 1) (r := 3) (by decide) t (by have := i.isLt; omega)
-      (by rw [hx,arithmetic_arity]; exact a.isLt),originalSeed_matches c]
-  rfl
-
-private theorem seedTemplateValid {t i v : ℕ} (h : (t,i,v) ∈ seedTestTemplates) :
-    t < 2 ∧ ∃ i' : Fin 18, i'.val = i ∧
-      v < arity ((slotRadix m w)^k) (arithmeticColumn i') := by
-  simp only [seedTestTemplates,List.mem_flatMap,List.mem_append,List.mem_map,
-    Finset.mem_toList,Finset.mem_filter,Finset.mem_univ,true_and,Prod.mk.injEq] at h
-  obtain ⟨⟨j,b⟩,h⟩ := h
-  rcases h with ⟨u,_,rfl,rfl,rfl⟩ | ⟨u,_,rfl,rfl,rfl⟩
-  · refine ⟨j.isLt,⟨b.val,by have := b.isLt; omega⟩,rfl,?_⟩
-    change (pEquiv u).val < arity _ (atP b)
-    simpa only [arity_p] using (pEquiv u).isLt
-  · refine ⟨j.isLt,⟨9+b.val,by have := b.isLt; omega⟩,rfl,?_⟩
-    change (qEquiv u).val < arity _ (atQ b)
-    simpa only [arity_q] using (qEquiv u).isLt
-
-theorem numericalSeeds_lists (xs : GuardedAssignments) :
-    xs ∈ tailSeedTests 0 ↔
-      ∃ (t : Fin 2) (i : Fin 18) (a : Letter (system c) (arithmeticColumn i)),
-        ¬ LetterSeedSet (system c) t (arithmeticColumn i) a ∧
-        numericalSeedAssignments c t i a = xs := by
-  simp only [tailSeedTests,List.mem_map]
-  constructor
-  · rintro ⟨⟨t,i,v⟩,h,rfl⟩
-    obtain ⟨ht,j,rfl,hv⟩ := seedTemplateValid (m := m) (w := w) (k := k) h
-    exact ⟨⟨t,ht⟩,j,⟨v,hv⟩,(arithmeticSeedTemplate c ⟨t,ht⟩ j ⟨v,hv⟩).mp h,rfl⟩
-  · rintro ⟨t,i,a,h,rfl⟩
-    exact ⟨(t.val,i.val,a.val),(arithmeticSeedTemplate c t i a).mpr h,rfl⟩
+  · rintro (rfl | ⟨j,rfl⟩)
+    · exact ⟨none,Prod.ext (fourValueSeedRow_val 0 _) rfl⟩
+    · exact ⟨some j,rfl⟩
+  · rintro ⟨_ | j,rfl⟩
+    · left
+      exact Prod.ext (fourValueSeedRow_val 0 _) rfl
+    · exact Or.inr ⟨j,rfl⟩
 
 end
 end TranslationTiling.FiniteCompiler.Packed.SlotParameters

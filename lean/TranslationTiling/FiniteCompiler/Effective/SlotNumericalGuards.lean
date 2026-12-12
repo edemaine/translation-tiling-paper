@@ -1,3 +1,4 @@
+import TranslationTiling.FiniteCompiler.Effective.SlotSeedTemplates
 import TranslationTiling.FiniteCompiler.Effective.SlotPatternCycle
 import TranslationTiling.FiniteCompiler.Effective.SlotNumericalCycle
 import TranslationTiling.FiniteCompiler.Effective.SlotRankedWords
@@ -35,7 +36,7 @@ def expandSlotMask (k m w : ℕ) (p : RawMask) : GuardedAssignments :=
 def numericalCycleRead (k m i label : ℕ) : ℕ × ℕ :=
   if 20 ≤ i ∧ i < 20+2*k*m then
     (1,numericalMarker k m (i-20) label)
-  else if i < 20 then ArithmeticMarkers.numberedRead i label else (1,1)
+  else if i < 20 then ArithmeticMarkers.Grouped.numberedRead i label else (1,1)
 
 private def numericalCycleStep (k m i _label : ℕ) : ℕ :=
   if i < 20 then 1
@@ -65,7 +66,7 @@ def numericalGuardMasks (T : LeanWang.TileSet) (N k m w : ℕ) : List CyclicTile
     numericalSlotCycle N k m (expandSlotMask k m w p)
 
 def numericalSeedMasks (N k m : ℕ) : List CyclicTile :=
-  (tailSeedTests 0).flatMap (numericalSlotCycle N k m)
+  verticalSeedTests.flatMap (numericalSlotCycle N k m)
 
 private abbrev WordLabelArgs := (ℕ × ℕ × ℕ × RawMask) × Bool × ℕ × ℕ
 
@@ -120,7 +121,7 @@ private abbrev CycleLocal := ℕ × ℕ × ℕ × ℕ
 @[fun_prop] private theorem numericalCycleRead_primrec :
     Primrec (fun z : CycleLocal => numericalCycleRead z.1 z.2.1 z.2.2.1 z.2.2.2) := by
   unfold numericalCycleRead
-  have hread := ArithmeticMarkers.numberedRead_primrec.comp
+  have hread := ArithmeticMarkers.Grouped.numberedRead_primrec.comp
     (show Primrec (fun z : CycleLocal => (z.2.2.1,z.2.2.2)) by fun_prop)
   have hmark := numericalMarker_primrec.comp (show Primrec (fun z : CycleLocal =>
     (z.1,z.2.1,z.2.2.1-20,z.2.2.2)) by fun_prop)
@@ -192,7 +193,7 @@ theorem numericalGuardMasks_primrec :
 theorem numericalSeedMasks_primrec :
     Primrec (fun z : ℕ × ℕ × ℕ => numericalSeedMasks z.1 z.2.1 z.2.2) := by
   unfold numericalSeedMasks
-  apply flatMapList (Primrec.const (tailSeedTests 0))
+  apply flatMapList (Primrec.const verticalSeedTests)
   let args (z : (ℕ × ℕ × ℕ) × GuardedAssignments) : CycleMaskArgs :=
     (z.1.1,z.1.2.1,z.1.2.2,z.2)
   have ha : Primrec args := by unfold args; fun_prop
@@ -220,10 +221,11 @@ theorem numericalSeedMasks_length (N k m : ℕ) :
     (numericalSeedMasks N k m).length ≤ 90 := by
   unfold numericalSeedMasks
   rw [List.length_flatMap]
-  have hb := listSumMap_le (as := tailSeedTests 0)
+  have hb := listSumMap_le (as := verticalSeedTests)
     (f := fun xs => (numericalSlotCycle N k m xs).length) (g := fun _ => 1)
     (fun xs _ => numericalCycle_length N k m xs)
-  simpa using hb.trans (by simpa using (tailSeedTests_length_exact 0).le)
+  have hcap : verticalSeedTests.length ≤ 90 := by simp [verticalSeedTests]
+  exact (by simpa using hb : _ ≤ verticalSeedTests.length).trans hcap
 
 noncomputable section
 open scoped Classical
@@ -244,7 +246,7 @@ private theorem numericalCycleRead_eq (hs : s.prime = rankedSlotPrime k m)
     unfold numericalCycleRead
     rw [ite_eq_right (by change ¬ (20 ≤ i.val ∧ _); omega),
       ite_eq_left (show slotRowNumber (.inl i : SlotRow k m) < 20 from h)]
-    exact ArithmeticMarkers.numberedRead_eq i a
+    exact ArithmeticMarkers.Grouped.numberedRead_eq i a
   · have h := wangCode_lt g d i
     unfold numericalCycleRead
     rw [ite_eq_left (by change 20 ≤ 20+wangCode k m g d i ∧ 20+wangCode k m g d i < _; omega)]

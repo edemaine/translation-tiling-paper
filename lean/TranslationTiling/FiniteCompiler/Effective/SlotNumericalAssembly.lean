@@ -65,7 +65,7 @@ theorem slot_polycube_related (hwm : w ≤ m) {P : ℕ}
     (hPr : PrimeBound (order s.layout) P) (hP : 3 < P)
     (hD : ∀ i, s.slotOffsetFactor i ≤ slotSlopeFactorCap k m i.1)
     (K : CyclicTile) (Fs : List CyclicTile)
-    (hQuotient : QuotientReady (order s.layout) s.period (K :: Fs) (K :: Fs))
+    (hQuotient : SeedQuotientReady (order s.layout) s.period (K :: Fs))
     (hK : K.toFinset.image (decodePoint s.layout) = productKernel s.layout)
     (hforward : ∀ A ∈ Fs, ∃ B ∈ s.slotDeck c hwm,
       s.SlotMaskMatches (A.toFinset.image (decodePoint s.layout)) B)
@@ -75,9 +75,9 @@ theorem slot_polycube_related (hwm : w ≤ m) {P : ℕ}
       (Set.range (SharedCoordinates.point s.layout o))) → s.cycleDependencies o) :
     let H := slotAssemblyRadii k m w
     let X := slotStackTestCap P (K :: Fs).length
-    let U := quotientAssemblyAllBySlope (((order s.layout,P,X),s.period,H),K :: Fs)
+    let U := seedQuotientAssembly (((order s.layout,P,X),s.period,H),K :: Fs)
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      discardedOrder*U.length ≤ rectangularVolumeCap (fun j => H.getD j 0) s.period (order s.layout / s.period)
+      discardedOrder*U.length ≤ rectangularVolumeCap (fun j => H.getD j 0) s.period (order s.layout / s.period / 35)
         (reservedPrimeCapWith true X P) := by
   let decMask (A : CyclicTile) := A.toFinset.image (decodePoint s.layout)
   let graph (o : SharedCoordinates.Outputs s.layout) := Set.range (SharedCoordinates.point s.layout o)

@@ -8,7 +8,7 @@ import TranslationTiling.FiniteCompiler.Effective.SlotDeckCount
 
 namespace TranslationTiling.FiniteCompiler.Packed.SlotParameters
 
-open PairSmall GuardedCompiler SharedCoordinates Compiler Compiler.Effective Compiler.StripLift
+open ArithmeticMarkers.VerticalSeed PairSmall GuardedCompiler SharedCoordinates Compiler Compiler.Effective Compiler.StripLift
 open TranslationTiling.FiniteCompiler.Effective
 open scoped Classical
 noncomputable section
@@ -27,15 +27,15 @@ private theorem extraLows_primrec : Primrec (fun z : ℕ × ℕ => extraLows z.1
 
 /-- The old arithmetic tiles are lifted by the kernel in every added row. -/
 def numericalArithmeticMasks (N k m : ℕ) : List CyclicTile :=
-  ArithmeticMarkers.baseline.map (numericalArithmeticLift N (order ArithmeticMarkers.layout) (extraLows k m))
+  ArithmeticMarkers.Grouped.baseline.map (numericalArithmeticLift N (order ArithmeticMarkers.Grouped.layout) (extraLows k m))
 
 theorem numericalArithmeticMasks_primrec : Primrec (fun z : ℕ × ℕ × ℕ =>
     numericalArithmeticMasks z.1 z.2.1 z.2.2) := by
   unfold numericalArithmeticMasks
-  apply mapList (Primrec.const ArithmeticMarkers.baseline)
+  apply mapList (Primrec.const ArithmeticMarkers.Grouped.baseline)
   let args (z : (ℕ × ℕ × ℕ) × CyclicTile) :
       (ℕ × ℕ × List ℕ) × CyclicTile :=
-    ((z.1.1,order ArithmeticMarkers.layout,extraLows z.1.2.1 z.1.2.2),z.2)
+    ((z.1.1,order ArithmeticMarkers.Grouped.layout,extraLows z.1.2.1 z.1.2.2),z.2)
   have hlo : Primrec (fun z : (ℕ × ℕ × ℕ) × CyclicTile => extraLows z.1.2.1 z.1.2.2) :=
     extraLows_primrec.comp (by fun_prop)
   have ha : Primrec args := by unfold args; fun_prop
@@ -183,7 +183,9 @@ private theorem numericalSlotTests_length_of_guards (T : LeanWang.TileSet) (N k 
     exact Nat.choose_le_two_pow _ _
   have hs := numericalSeedMasks_length N k m
   simp only [numericalSlotTests,numericalArithmeticMasks,List.length_append,List.length_map]
+  have harith := ArithmeticMarkers.Grouped.baseline_length
   unfold slotDeckCap B at *
+  unfold slotArithmeticTestCap
   omega
 
 theorem numericalSlotTests_length (T : LeanWang.TileSet) (N k m w : ℕ) :
@@ -193,11 +195,11 @@ theorem numericalSlotTests_length (T : LeanWang.TileSet) (N k m w : ℕ) :
 
 theorem numericalSlotTests_length_emptyWord (T : LeanWang.TileSet) (N : ℕ) :
     (numericalSlotTests T N 0 0 0).length+1 ≤ 2876 := by
-  have ha : ArithmeticMarkers.baseline.length = 422 := ArithmeticMarkers.baseline_length
+  have ha : ArithmeticMarkers.Grouped.baseline.length ≤ 422 := ArithmeticMarkers.Grouped.baseline_length
   have hg := (numericalGuardMasks_length_le_raw T N 0 0 0).trans
     (by simpa using rawGuardedMasks_length_singleton T)
   have hs := numericalSeedMasks_length N 0 0
-  simp only [numericalSlotTests,numericalArithmeticMasks,List.length_append,List.length_map,ha,
+  simp only [numericalSlotTests,numericalArithmeticMasks,List.length_append,List.length_map,
     show (numericalAnchorMasks N 0 0).length=0 from rfl,
     show (numericalMarkerMasks N 0 0).length=0 from rfl,
     show (numericalFallbackMasks N 0 0).length=0 from rfl,
@@ -248,11 +250,11 @@ local instance numericalMatchDecEq : DecidableEq (SharedCoordinates.Ambient s.la
   fun a b => Classical.propDecidable (a = b)
 
 private theorem seedRelated (hs : s.prime = rankedSlotPrime k m)
-    (t : Fin 2) (i : Fin 18) (a : Letter (system (numericCode hn hcap)) (arithmeticColumn i)) :
-    ∃ G, numericalSlotCycle (order s.layout) k m (numericalSeedAssignments (numericCode hn hcap) t i a) =
-      [G] ∧ s.SlotMaskMatches (G.toFinset.image (decodePoint s.layout)) (s.seedMask (numericCode hn hcap) t i a) := by
-  obtain ⟨G,hG,hv,hm,h⟩ := s.numericalSeedFor_spec (numericCode hn hcap) hs t i a
-  exact ⟨G,hG,Or.inr ⟨hv,hm,fun o ho => (h o ho).trans (s.seedMask_spec (numericCode hn hcap) t i a o ho).symm⟩⟩
+    (g : ArithmeticMarkers.VerticalSeed.Guard) :
+    ∃ G, numericalSlotCycle (order s.layout) k m (seedAssignments g) = [G] ∧
+      s.SlotMaskMatches (G.toFinset.image (decodePoint s.layout)) (s.seedMask (numericCode hn hcap) g) := by
+  obtain ⟨G,hG,hv,hm,h⟩ := s.numericalSeedFor_spec (numericCode hn hcap) hs g
+  exact ⟨G,hG,Or.inr ⟨hv,hm,fun o ho => (h o ho).trans (s.seedMask_spec (numericCode hn hcap) g o ho).symm⟩⟩
 
 private theorem guardRelated (hs : s.prime = rankedSlotPrime k m)
     (p : PartialTest (system (numericCode hn hcap))) (hp : p ∈ patterns (numericCode hn hcap)) :
@@ -264,13 +266,12 @@ private theorem guardRelated (hs : s.prime = rankedSlotPrime k m)
 
 private theorem numericalSeedMatch (hs : s.prime = rankedSlotPrime k m) (G : CyclicTile)
     (hG : G ∈ numericalSeedMasks (order s.layout) k m) :
-    ∃ t i a, ¬ LetterSeedSet (system (numericCode hn hcap)) t (arithmeticColumn i) a ∧
-      s.SlotMaskMatches (G.toFinset.image (decodePoint s.layout)) (s.seedMask (numericCode hn hcap) t i a) := by
+    ∃ g, s.SlotMaskMatches (G.toFinset.image (decodePoint s.layout)) (s.seedMask (numericCode hn hcap) g) := by
   obtain ⟨xs,hxs,hG⟩ := List.mem_flatMap.mp hG
-  obtain ⟨t,i,a,ha,rfl⟩ := (numericalSeeds_lists (numericCode hn hcap) xs).mp hxs
-  obtain ⟨A,hA,h⟩ := s.seedRelated hn hcap hs t i a
+  obtain ⟨g,rfl⟩ := (verticalSeedTests_mem xs).mp hxs
+  obtain ⟨A,hA,h⟩ := s.seedRelated hn hcap hs g
   rw [hA,List.mem_singleton] at hG
-  exact ⟨t,i,a,ha,hG.symm ▸ h⟩
+  exact ⟨g,hG.symm ▸ h⟩
 
 private theorem numericalGuardMatch (hs : s.prime = rankedSlotPrime k m)
     (G : CyclicTile) (hG : G ∈ numericalGuardMasks T (order s.layout) k m w) :
@@ -300,16 +301,15 @@ theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
     (hwm : w ≤ m) {P : ℕ}
     (hPr : PrimeBound (order s.layout) P) (hP : 3 < P) (hA : ∀ i, s.fallback i ≤ fallbackCap m)
     (hB : ∀ i j, s.marker i j ≤ markerCap k m) (hC : ∀ i, s.low i ≤ lowCap k m)
-    (hQuotient : QuotientReady (order s.layout) s.period
-      (numericalKernel (order s.layout) s.period :: numericalSlotTests T (order s.layout) k m w)
+    (hQuotient : SeedQuotientReady (order s.layout) s.period
       (numericalKernel (order s.layout) s.period :: numericalSlotTests T (order s.layout) k m w)) :
     let K := numericalKernel (order s.layout) s.period
     let Fs := numericalSlotTests T (order s.layout) k m w
     let H := slotAssemblyRadii k m w
     let X := slotStackTestCap P (K :: Fs).length
-    let U := quotientAssemblyAllBySlope (((order s.layout,P,X),s.period,H),K :: Fs)
+    let U := seedQuotientAssembly (((order s.layout,P,X),s.period,H),K :: Fs)
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      discardedOrder*U.length ≤ rectangularVolumeCap (fun j => H.getD j 0) s.period (order s.layout / s.period)
+      discardedOrder*U.length ≤ rectangularVolumeCap (fun j => H.getD j 0) s.period (order s.layout / s.period / 35)
         (reservedPrimeCapWith true X P) := by
   let C := numericCode hn hcap
   let N := order s.layout
@@ -363,16 +363,16 @@ theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
       exact ⟨ds G,(hDeck _).mpr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hf'))))),Or.inl rfl⟩
     · have hv' := (hV (ds G)).mp ⟨G,hv,rfl⟩
       exact ⟨ds G,(hDeck _).mpr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hv')))))),Or.inl rfl⟩
-    · obtain ⟨t,i,a,he,hrel⟩ := s.numericalSeedMatch hn hcap hs G ht
+    · obtain ⟨g,hrel⟩ := s.numericalSeedMatch hn hcap hs G ht
       refine ⟨_,(hDeck _).mpr ?_,hrel⟩
       right; right; right; right; right
-      exact Or.inr (Or.inl ⟨t,i,a,he,rfl⟩)
+      exact Or.inr (Or.inl ⟨g,rfl⟩)
     · obtain ⟨p,hp,hrel⟩ := s.numericalGuardMatch hn hcap hs G hp
       refine ⟨_,(hDeck _).mpr ?_,hrel⟩
       right; right; right; right; right; right; right
       exact ⟨p,hp,rfl⟩
   · intro B h
-    rcases (hDeck B).mp h with hb | ha | hc | hm | hf | hv | ⟨t,i,a,ha,rfl⟩ | ⟨p,hp,rfl⟩
+    rcases (hDeck B).mp h with hb | ha | hc | hm | hf | hv | ⟨g,rfl⟩ | ⟨p,hp,rfl⟩
     · exact Or.inl hb
     · obtain ⟨G,hG,he⟩ := (hArith B).mpr ha
       exact Or.inr ⟨G,(hmem _).mpr (Or.inl hG),Or.inl he⟩
@@ -384,10 +384,10 @@ theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
       exact Or.inr ⟨G,(hmem _).mpr (Or.inr (Or.inr (Or.inr (Or.inl hG)))),Or.inl he⟩
     · obtain ⟨G,hG,he⟩ := (hV B).mpr hv
       exact Or.inr ⟨G,(hmem _).mpr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hG))))),Or.inl he⟩
-    · obtain ⟨G,hG,he⟩ := s.seedRelated hn hcap hs t i a
+    · obtain ⟨G,hG,he⟩ := s.seedRelated hn hcap hs g
       have ht : G ∈ numericalSeedMasks N k m := by
         apply List.mem_flatMap.mpr
-        refine ⟨_,(numericalSeeds_lists C _).mpr ⟨t,i,a,ha,rfl⟩,?_⟩
+        refine ⟨_,(verticalSeedTests_mem _).mpr ⟨g,rfl⟩,?_⟩
         rw [hG,List.mem_singleton]
       exact Or.inr ⟨G,(hmem _).mpr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ht)))))),he⟩
     · obtain ⟨G,hG,he⟩ := s.guardRelated hn hcap hs p hp

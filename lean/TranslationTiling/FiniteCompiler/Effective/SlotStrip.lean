@@ -1,3 +1,4 @@
+import TranslationTiling.FiniteCompiler.Effective.GroupedArithmeticStrip
 import TranslationTiling.FiniteCompiler.Effective.SlotFrame
 import TranslationTiling.FiniteCompiler.Effective.SlotDependence
 
@@ -40,7 +41,7 @@ theorem invariance_strip {Y : Type*} [AddCommGroup Y] {H : ℕ → ℕ}
     exact he ▸ hs
 
 omit [Fintype (Factor s.layout)] in
-theorem arithmetic_strip {H : ℕ → ℕ} (hH : ∀ j < 17, ArithmeticMarkers.radii.getD j 0 ≤ H j)
+theorem arithmetic_strip {H : ℕ → ℕ} (hH : ∀ j < 17, ArithmeticMarkers.Grouped.radii.getD j 0 ≤ H j)
     (F : Finset (SharedCoordinates.Ambient s.layout)) (hF : F ∈ s.arithmeticTiles)
     (v : SharedCoordinates.Ambient s.layout) (hv : v ∈ F) : TestSupportAt 35 H v.1 := by
   obtain ⟨f,hf,rfl⟩ := List.mem_map.mp hF
@@ -50,7 +51,7 @@ theorem arithmetic_strip {H : ℕ → ℕ} (hH : ∀ j < 17, ArithmeticMarkers.r
   obtain ⟨p,hp,he⟩ := Finset.mem_image.mp hz'
   have hp' := List.mem_toFinset.mp hp
   apply strip_mono_at hH
-  have hh := ArithmeticMarkers.baseline_strip f hf p hp'
+  have hh := ArithmeticMarkers.Grouped.baseline_strip f hf p hp'
   have hpz : p.1 = z.1.1 := congrArg Prod.fst he
   have hzv : z.1.1 = v.1 := congrArg Prod.fst hEq
   have heq := hpz.trans hzv

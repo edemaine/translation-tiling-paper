@@ -56,7 +56,7 @@ private theorem pairwise_added :
   exact hij ((owner_of_mem i ha).symm.trans (he ▸ owner_of_mem j hb))
 
 theorem arithmetic_coprime :
-    (order ArithmeticMarkers.layout).Coprime (∏ i : AddedRow k m, rowModulus s.layout (.inr i)) := by
+    (order ArithmeticMarkers.Grouped.layout).Coprime (∏ i : AddedRow k m, rowModulus s.layout (.inr i)) := by
   apply Nat.coprime_fintype_prod_right_iff.mpr
   intro i
   rw [modulus_eq]
@@ -80,7 +80,7 @@ private theorem internal_coprime (i : AddedRow k m) :
     simp
 
 /-- Appending the slot rows preserves the arithmetic-frame projection. -/
-def splitFactor : Factor s.layout ≃+* Factor ArithmeticMarkers.layout ×
+def splitFactor : Factor s.layout ≃+* Factor ArithmeticMarkers.Grouped.layout ×
     (∀ i : AddedRow k m, Private s.layout (.inr i)) where
   toFun v := ((v.1,fun i => v.2 (.inl i)),fun i => v.2 (.inr i))
   invFun v := (v.1.1,fun
@@ -92,7 +92,7 @@ def splitFactor : Factor s.layout ≃+* Factor ArithmeticMarkers.layout ×
   map_add' _ _ := rfl
 
 theorem order_split : order s.layout =
-    order ArithmeticMarkers.layout * (∏ i : AddedRow k m, rowModulus s.layout (.inr i)) := by
+    order ArithmeticMarkers.Grouped.layout * (∏ i : AddedRow k m, rowModulus s.layout (.inr i)) := by
   rw [order,order,Fintype.prod_sum_type,← mul_assoc]
   rfl
 
@@ -107,7 +107,7 @@ theorem primeBound {P : ℕ} (h₀ : slotBasePrimeCap ≤ P)
     · right
       rw [s.order_split] at hd
       rcases hq.dvd_mul.mp hd with hd | hd
-      · have hle := Nat.le_of_dvd (ArithmeticMarkers.positive_order) hd
+      · have hle := Nat.le_of_dvd (ArithmeticMarkers.Grouped.positive_order) hd
         have hbase := slotMarkerPrimeBound q (List.mem_range.mpr (by omega))
         exact ((hbase.resolve_left (not_not.mpr hq)).resolve_left (not_not.mpr hd)).trans h₀
       · obtain ⟨i,_,hi⟩ := (hq.prime.dvd_finsetProd_iff _).mp hd
@@ -127,7 +127,7 @@ theorem primeBound {P : ℕ} (h₀ : slotBasePrimeCap ≤ P)
 def crt : ZMod (order s.layout) ≃+* Factor s.layout := by
   rw [order_split]
   exact (ZMod.chineseRemainder (arithmetic_coprime s)).trans
-    (((ArithmeticMarkers.crt).prodCongr
+    (((ArithmeticMarkers.Grouped.crt).prodCongr
       ((ZMod.prodEquivPi _ (pairwise_added s)).trans
         (RingEquiv.piCongrRight fun i => privateCRT s.layout (.inr i)
           (by change Nat.Coprime _ 1; simp) (internal_coprime s i)))).trans (splitFactor s).symm)

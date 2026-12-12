@@ -38,18 +38,18 @@ theorem slot_size_log_bound :
       Real.logb 2 (slotSizeBound k (4*t) (3*t) : ℝ) ≤ u*(5*g+C*(1+Real.logb 2 g)) := by
   obtain ⟨C,hC,hcaps⟩ := slot_prime_caps_scale
   let L := Real.logb 2 C+4
-  let N := order ArithmeticMarkers.layout
-  let K := C+(N : ℝ)+6317+ArithmeticMarkers.baseline.length
+  let N := order ArithmeticMarkers.Grouped.layout
+  let K := C+(N : ℝ)+6317+slotArithmeticTestCap
   let F := (fourValueRadius 0 : ℝ)+2
   let Z := Real.logb 2 (10^35*(N : ℝ))
-  have hN : 0 < N := ArithmeticMarkers.positive_order
+  have hN : 0 < N := ArithmeticMarkers.Grouped.positive_order
   have hL : 0 ≤ L := by
     have := Real.logb_nonneg (by norm_num : (1 : ℝ)<2) hC
     dsimp [L]
     linarith
   have hK : 1 ≤ K := by
     dsimp [K]
-    linarith [Nat.cast_nonneg (α := ℝ) N, Nat.cast_nonneg (α := ℝ) ArithmeticMarkers.baseline.length]
+    linarith [Nat.cast_nonneg (α := ℝ) N, Nat.cast_nonneg (α := ℝ) slotArithmeticTestCap]
   have hF : 1 ≤ F := by dsimp [F]; linarith [Nat.cast_nonneg (α := ℝ) (fourValueRadius 0)]
   have hKL := Real.logb_nonneg (by norm_num : (1 : ℝ)<2) hK
   have hFL := Real.logb_nonneg (by norm_num : (1 : ℝ)<2) hF
@@ -188,19 +188,19 @@ theorem slot_size_log_bound :
     simp only [Nat.cast_max,Nat.cast_ofNat]
     apply max_le _ (max_le (max_le _ (max_le _ _)) _)
     · exact (by dsimp [K]; linarith [Nat.cast_nonneg (α := ℝ) N,
-        Nat.cast_nonneg (α := ℝ) ArithmeticMarkers.baseline.length] : 2313 ≤ K).trans
+        Nat.cast_nonneg (α := ℝ) slotArithmeticTestCap] : 2313 ≤ K).trans
         (by simpa using mul_le_mul_of_nonneg_left hn6 (show 0 ≤ K by linarith))
     · exact (by dsimp [K]; linarith [Nat.cast_nonneg (α := ℝ) N,
-        Nat.cast_nonneg (α := ℝ) ArithmeticMarkers.baseline.length] : 4 ≤ K).trans
+        Nat.cast_nonneg (α := ℝ) slotArithmeticTestCap] : 4 ≤ K).trans
         (by simpa using mul_le_mul_of_nonneg_left hn6 (show 0 ≤ K by linarith))
     · exact (by dsimp [K, slotBasePrimeCap]; norm_num; linarith [Nat.cast_nonneg (α := ℝ) N,
-        Nat.cast_nonneg (α := ℝ) ArithmeticMarkers.baseline.length] : (slotBasePrimeCap : ℝ) ≤ K).trans
+        Nat.cast_nonneg (α := ℝ) slotArithmeticTestCap] : (slotBasePrimeCap : ℝ) ≤ K).trans
         (by simpa using mul_le_mul_of_nonneg_left hn6 (show 0 ≤ K by linarith))
     · exact hQN.trans (mul_le_mul_of_nonneg_right
         (by dsimp [K]; linarith [Nat.cast_nonneg (α := ℝ) N,
-          Nat.cast_nonneg (α := ℝ) ArithmeticMarkers.baseline.length]) (by positivity))
+          Nat.cast_nonneg (α := ℝ) slotArithmeticTestCap]) (by positivity))
     · exact (show (↑(slotDeckCap k m ((slotRadix m w)^k)) : ℝ) ≤
-          (4000+(ArithmeticMarkers.baseline.length : ℝ))*(n : ℝ)^6 by exact_mod_cast hdc).trans
+          (4000+(slotArithmeticTestCap : ℝ))*(n : ℝ)^6 by exact_mod_cast hdc).trans
         (mul_le_mul_of_nonneg_right
           (by dsimp [K]; linarith [Nat.cast_nonneg (α := ℝ) N]) (by positivity))
   have hXL : Real.logb 2 (X : ℝ) ≤ (Real.logb 2 K+6)*u := by

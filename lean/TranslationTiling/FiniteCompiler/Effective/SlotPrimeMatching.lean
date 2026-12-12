@@ -196,7 +196,7 @@ def matchedPrimeAt (k m i j : ℕ) : ℕ := (matchedPrimes k m).getD (4*i+j) 0
 @[fun_prop] theorem matchedPrimeAt_primrec :
     Primrec (fun z : ℕ × ℕ × ℕ × ℕ => matchedPrimeAt z.1 z.2.1 z.2.2.1 z.2.2.2) := by
   have hp : Primrec (fun z : ℕ × ℕ => matchedPool z.1 z.2) := by
-    unfold matchedPool matchedSlotCap matchedSlotCount fallbackCap slotWindowCap
+    unfold matchedPool matchedSlotCap matchedSlotCount fallbackCap
     fun_prop
   have hf : Primrec (fun z : ℕ × ℕ => slotFallbacks z.1 z.2) := by
     unfold slotFallbacks slotFirstFallbackIndex
@@ -238,7 +238,7 @@ private theorem matchedPrimes_valid (k m : ℕ) :
   have hpool : 4*(slotFallbacks k m).length+3*fallbackCap m ≤ (matchedPool k m).length := by
     unfold matchedPool
     rw [hlen,slotPrimeInterval_length,matchedSlotCap]
-    have h := slotWindowCap_count (count := matchedSlotCount k m) hc
+    have h := slotMatchedWindow_count _ (matchedSlotCount k m) hc
     rw [show 4*(2*k*m)+3*fallbackCap m = matchedSlotCount k m by unfold matchedSlotCount; ring]
     omega
   obtain ⟨hperm,_,hlen',hrow⟩ := allocatePrimeGroups_spec 3 _ _ _ ha (matchedPool_sorted k m) hpool

@@ -38,7 +38,7 @@ private theorem rankedPrime_spec {I : Type*} {count : ℕ} (threshold : ℕ)
       rankedPrime threshold rank i ≤ slotSearchCap threshold count :=
   slotPrimeAt_spec (rank i).isLt
 
-private def baseOrder : ℕ := ArithmeticMarkers.fullOrder
+private def baseOrder : ℕ := ArithmeticMarkers.Grouped.fullOrder
 
 private def twoDigitLows : List ℕ := [6869, 6397, 5647, 4229]
 
@@ -189,15 +189,15 @@ private theorem exists_ranked_separate (k m : ℕ) (hm : ¬ 24 ≤ m)
       cases g <;> simp only [p,b,rankedPrime,rankedSlotPrime,rankedMarkerAt,ite_eq_right hsmall,ite_eq_right hsmall₂,ite_eq_right hshort,ite_eq_right hm,A] <;> rfl
     · simp only [p,a,rankedSlotPrime,rankedFallbackAt,ite_eq_right hsmall₂]
   have primeCoprime (v : ℕ) (hp : v.Prime) (h : N < v) :
-      v.Prime ∧ v.Coprime (order ArithmeticMarkers.layout) :=
-    ⟨hp,(coprime_of_primeBound (ArithmeticMarkers.positive_order) slotMarkerPrimeBound hp h).symm⟩
-  have hp (i) : (p i).Prime ∧ (p i).Coprime (order ArithmeticMarkers.layout) := by
+      v.Prime ∧ v.Coprime (order ArithmeticMarkers.Grouped.layout) :=
+    ⟨hp,(coprime_of_primeBound (ArithmeticMarkers.Grouped.positive_order) slotMarkerPrimeBound hp h).symm⟩
+  have hp (i) : (p i).Prime ∧ (p i).Coprime (order ArithmeticMarkers.Grouped.layout) := by
     rcases i with ⟨i,_ | j⟩ | i
     · exact primeCoprime _ (hr i).1 (((hA.trans hAB).trans hBB).trans_lt (hr i).2.1)
     · exact primeCoprime _ (hb _).1 (hA.trans_lt (hb _).2.1)
     · by_cases hm₁ : m = 1
       · subst m
-        rw [ArithmeticMarkers.order_eq]
+        rw [ArithmeticMarkers.Grouped.order_eq]
         have h := (by decide +kernel : ∀ i : Fin 4,
           (2 ≤ slotFallbackAt 1 i ∧ (slotFallbackAt 1 i).minFac = slotFallbackAt 1 i) ∧
             (slotFallbackAt 1 i).Coprime baseOrder) (fallbackRank 1 i)
@@ -277,7 +277,7 @@ private theorem exists_ranked_small :
     prime_isPrime := fun i => (rankedSmall_prime i).1
     prime_injective := rankedSmall_injective
     coprime_arithmetic := fun i => by
-      rw [ArithmeticMarkers.order_eq]
+      rw [ArithmeticMarkers.Grouped.order_eq]
       exact (rankedSmall_prime i).2
     block_budget := fun i j => by
       right
@@ -414,7 +414,7 @@ private def twoDigitParameters : SlotParameters 2 1 where
   prime_isPrime := fun i => (rankedTwo_prime i).1
   prime_injective := rankedTwo_injective
   coprime_arithmetic := fun i => by
-    rw [ArithmeticMarkers.order_eq]
+    rw [ArithmeticMarkers.Grouped.order_eq]
     exact (rankedTwo_prime i).2
   block_budget := fun i j => Or.inr (Or.inr
     ⟨(twoDigitBlockCounts i j).1,(twoDigitBlockCounts i j).2,rankedTwo_blocks i j⟩)
@@ -584,7 +584,7 @@ private theorem exists_ranked_short {k : ℕ} (hk : 3 ≤ k) (hk' : k ≤ 6) :
       rw [heq i,heq j,List.getD_eq_getElem _ _ (shortPrimeIndex_lt hk' i),
         List.getD_eq_getElem _ _ (shortPrimeIndex_lt hk' j)] at h
       exact shortPrimeIndex_injective hk' ((List.Nodup.getElem_inj_iff (by decide)).mp h)
-    coprime_arithmetic := fun i => by rw [ArithmeticMarkers.order_eq]; exact (hp i).2
+    coprime_arithmetic := fun i => by rw [ArithmeticMarkers.Grouped.order_eq]; exact (hp i).2
     block_budget := fun i j => by
       let uv := shortDigitCounts (shortDigitIndex k (slotRank k 1 i).val)
         (j.elim 0 (fun j => j.val+1))
@@ -673,7 +673,7 @@ theorem exists_ranked_parameters (k m : ℕ) :
       · exact (hsep i j (j'.isLt.trans (by decide : 3 < 4))).ne h |>.elim
       · exact congrArg Sum.inr (hia h)
     refine ⟨⟨p,fun i => (hp i).1,hinj,fun i => ?_,?_⟩,he,?_,?_,?_⟩
-    · exact (coprime_of_primeBound (ArithmeticMarkers.positive_order) slotMarkerPrimeBound
+    · exact (coprime_of_primeBound (ArithmeticMarkers.Grouped.positive_order) slotMarkerPrimeBound
         (hp i).1 (hp i).2).symm
     · intro i j
       cases j with
@@ -715,10 +715,10 @@ def rankedSlotOrders (k m : ℕ) : ℕ × ℕ :=
   let M := ((List.range (2*k*m)).map (fun i =>
     rankedMarkerAt k m i 0 * rankedMarkerAt k m i 1 * rankedMarkerAt k m i 2)).prod
   let F := ((List.range (4*m)).map (rankedFallbackAt k m)).prod
-  (baseOrder * (L^2*M*F), ArithmeticMarkers.period * L)
+  (baseOrder * (L^2*M*F), ArithmeticMarkers.Grouped.period * L)
 
 theorem rankedSlotOrders_zero :
-    rankedSlotOrders 0 0 = (ArithmeticMarkers.fullOrder, ArithmeticMarkers.period) := by
+    rankedSlotOrders 0 0 = (ArithmeticMarkers.Grouped.fullOrder, ArithmeticMarkers.Grouped.period) := by
   simp only [rankedSlotOrders,baseOrder,Nat.mul_zero,List.range_zero,
     List.map_nil,List.prod_nil,one_pow,mul_one]
 
@@ -727,7 +727,7 @@ theorem rankedSlotOrders_primrec : Primrec (fun z : ℕ × ℕ => rankedSlotOrde
   unfold rankedSlotOrders
   have : Primrec (fun _ : ℕ × ℕ => slotBasePrimeCap) := Primrec.const _
   have : Primrec (fun _ : ℕ × ℕ => baseOrder) := Primrec.const _
-  have : Primrec (fun _ : ℕ × ℕ => ArithmeticMarkers.period) := Primrec.const _
+  have : Primrec (fun _ : ℕ × ℕ => ArithmeticMarkers.Grouped.period) := Primrec.const _
   fun_prop
 
 open scoped BigOperators in
@@ -753,11 +753,11 @@ theorem rankedSlotOrders_eq {k m : ℕ} (s : SlotParameters k m)
   simp only [rankedSlotOrders,indexedProduct_eq _ (slotRank k m),
     indexedProduct_eq _ (fallbackRank m),hlo,hm,hfall]
   apply Prod.ext
-  · rw [show baseOrder = order ArithmeticMarkers.layout from ArithmeticMarkers.order_eq.symm]
+  · rw [show baseOrder = order ArithmeticMarkers.Grouped.layout from ArithmeticMarkers.Grouped.order_eq.symm]
     rw [s.order_split, Fintype.prod_sum_type]
     simp only [rowModulus,layout,mul_one,one_pow,one_mul]
     rw [Finset.prod_mul_distrib,Finset.prod_pow]
-  · rw [← ArithmeticMarkers.period_eq]
+  · rw [← ArithmeticMarkers.Grouped.period_eq]
     simp only [period,Fintype.prod_sum_type,layout,Finset.prod_const,one_pow,mul_one]
     rfl
 

@@ -14,21 +14,21 @@ set_option maxRecDepth 5000
 variable {k m w : ℕ} {T : LeanWang.TileSet} (c : Code T ((slotRadix m w)^k))
 local instance slotCompletenessAlphabet : AlphabetFamily (system c) := GuardedCompiler.alphabet c
 
-def arithmeticPicker (W : WordArray (system c)) : ArithmeticMarkers.Picker :=
-  fun i z => ArithmeticMarkers.ofLegacy i (arithmeticLetterEquiv c i (W (arithmeticColumn i) z))
+def arithmeticPicker (W : WordArray (system c)) : ArithmeticMarkers.Grouped.Picker :=
+  fun i z => ArithmeticMarkers.Grouped.ofLegacy i (arithmeticLetterEquiv c i (W (arithmeticColumn i) z))
 
 def wordPicker (W : WordArray (system c)) : SlotPicker k m :=
   fun (g,d,i) z => slotState (wangLetterEquiv c g (W (wangColumn g) z) d) i
 
 variable (s : SlotParameters k m)
 
-theorem slice_model (old : ArithmeticMarkers.Board) (pick : SlotPicker k m) (v : s.ExtraLow) :
+theorem slice_model (old : ArithmeticMarkers.Grouped.Board) (pick : SlotPicker k m) (v : s.ExtraLow) :
     s.oldSlice (s.slotModel old pick) v = old :=
   rfl
 
-theorem model_dependencies (pick₀ : ArithmeticMarkers.Picker) (pick : SlotPicker k m) :
-    s.cycleDependencies (s.slotModel (ArithmeticMarkers.board pick₀) pick) := by
-  let o₀ := ArithmeticMarkers.board pick₀
+theorem model_dependencies (pick₀ : ArithmeticMarkers.Grouped.Picker) (pick : SlotPicker k m) :
+    s.cycleDependencies (s.slotModel (ArithmeticMarkers.Grouped.board pick₀) pick) := by
+  let o₀ := ArithmeticMarkers.Grouped.board pick₀
   let o := s.slotModel o₀ pick
   refine ⟨?_,?_,s.model_markerTests o₀ pick⟩
   · intro F hF
@@ -36,7 +36,7 @@ theorem model_dependencies (pick₀ : ArithmeticMarkers.Picker) (pick : SlotPick
     apply (s.oldTileLift_iff _ o).mpr
     intro v
     rw [s.slice_model o₀ pick v]
-    exact ArithmeticMarkers.board_baseline pick₀ _ hf
+    exact ArithmeticMarkers.Grouped.board_baseline pick₀ _ hf
   · intro F hF
     obtain ⟨⟨i,j⟩,_,rfl⟩ := List.mem_map.mp hF
     apply (productInvariance_iff _ _ _ o).mpr
@@ -50,7 +50,7 @@ theorem model_dependencies (pick₀ : ArithmeticMarkers.Picker) (pick : SlotPick
     rw [he]
 
 theorem model_activations (W : WordArray (system c)) (hw : w ≤ m) :
-    s.activationHolds (s.slotModel (ArithmeticMarkers.board (arithmeticPicker c W)) (wordPicker c W)) hw := by
+    s.activationHolds (s.slotModel (ArithmeticMarkers.Grouped.board (arithmeticPicker c W)) (wordPicker c W)) hw := by
   intro g d S hS
   have := shiftCount_neZero (selected_nonempty hw hS)
   change Tiles (s.mask g d S) _
@@ -59,25 +59,26 @@ theorem model_activations (W : WordArray (system c)) (hw : w ≤ m) :
   exact slotState_meets hw (wangLetterEquiv c g (W (wangColumn g) (slotLine g x)) d) S hS
 
 theorem model_letter (W : WordArray (system c)) (x : Plane)
+    (u : ∀ i, SharedCoordinates.Low s.layout i)
     (i : Fin 18 ⊕ Bool) (a : Letter (system c) (columnIndex i)) :
-    s.letterActive c (s.slotModel (ArithmeticMarkers.board (arithmeticPicker c W)) (wordPicker c W)) x i a ↔
+    s.letterActiveOn c (s.slotModel (ArithmeticMarkers.Grouped.board (arithmeticPicker c W)) (wordPicker c W)) x u i a ↔
       a = W (columnIndex i) (lineValue (system c) (columnIndex i) x) := by
   let p := arithmeticPicker c W
   let q := wordPicker c W
   rcases i with i | g
-  · let b : FourValueLabel (k := 0) (ArithmeticMarkers.ordinaryRow i) :=
+  · let b : FourValueLabel (k := 0) (ArithmeticMarkers.Grouped.ordinaryRow i) :=
       arithmeticLetterEquiv c i a
-    change DigitActive (ArithmeticMarkers.baseFrame.rowFunction
-        (s.oldSlice (s.slotModel (ArithmeticMarkers.board p) q) 0) x (ArithmeticMarkers.ordinaryRow i) b) ⊤ ↔ _
-    rw [s.slice_model (ArithmeticMarkers.board p) q 0]
-    refine (ArithmeticMarkers.board_label_active p i b x).trans ?_
+    change DigitActive (ArithmeticMarkers.Grouped.baseFrame.rowFunction
+        (s.oldSlice (s.slotModel (ArithmeticMarkers.Grouped.board p) q) 0) x (fun j => u (.inl j)) (ArithmeticMarkers.Grouped.ordinaryRow i) b) ⊤ ↔ _
+    rw [s.slice_model (ArithmeticMarkers.Grouped.board p) q 0]
+    refine (ArithmeticMarkers.Grouped.board_label_active p i b x (fun j => u (.inl j))).trans ?_
     rw [arithmeticLine c]
-    change ArithmeticMarkers.ofLegacy i (arithmeticLetterEquiv c i a) =
-      ArithmeticMarkers.ofLegacy i (arithmeticLetterEquiv c i
+    change ArithmeticMarkers.Grouped.ofLegacy i (arithmeticLetterEquiv c i a) =
+      ArithmeticMarkers.Grouped.ofLegacy i (arithmeticLetterEquiv c i
         (W (arithmeticColumn i) (lineValue (system c) (arithmeticColumn i) x))) ↔ _
-    exact ((finCongr (ArithmeticMarkers.arity_eq i)).symm.injective.comp
+    exact ((finCongr (ArithmeticMarkers.Grouped.arity_eq i)).symm.injective.comp
       (arithmeticLetterEquiv c i).injective).eq_iff
-  · let o := ArithmeticMarkers.board p
+  · let o := ArithmeticMarkers.Grouped.board p
     let b := W (wangColumn g) (lineValue (system c) (wangColumn g) x)
     change (∀ d, SlotWords.Reads (s.Active (s.slotModel o q) g d (slotLine g x))
       (wangLetterEquiv c g a d)) ↔ a = b

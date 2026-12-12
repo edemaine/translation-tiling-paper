@@ -10,9 +10,37 @@ def querySlope (j : Fin 3) : ℤ := ![0,2,3] j
 theorem querySlope_cases (j : Fin 3) : querySlope j=0 ∨ querySlope j=2 ∨ querySlope j=3 := by
   fin_cases j <;> decide
 
+/-- Each mixed query reads different physical columns on the two boards. -/
+def querySample (r : ℕ) (j : Fin 3) (i : Fin 3) : NineArithmetic.Column r :=
+  if r = 5 then atColumn r (![5,6,if j = 1 then 3 else 7] i) else baseSample r i
+
+private theorem query_sample_units {r : ℕ} (hrs : r=5 ∨ r=7) :
+    ∀ j i : Fin 3, ¬ (r:ℤ) ∣ querySlope j * NineArithmetic.position r (querySample r j i) + 1 := by
+  rcases hrs with rfl | rfl <;> decide +kernel
+
+/-- Include the extra root sample exactly on the board that reads it. -/
+def queriedColumn (r : ℕ) (j : Fin 3) (i : NineArithmetic.Column r) : Prop :=
+  (∃ b, querySample r j b = i) ∨ (2*querySlope j+1=(r:ℤ) ∧ i = atColumn r (2+r))
+
+instance (r : ℕ) (j : Fin 3) (i : NineArithmetic.Column r) : Decidable (queriedColumn r j i) := by
+  unfold queriedColumn
+  infer_instance
+
+theorem mixed_query_disjoint : ∀ (j : Fin 3) (i k : Fin 9),
+    queriedColumn 5 j i → queriedColumn 7 j k →
+    NineArithmetic.position 5 i ≠ NineArithmetic.position 7 k := by decide +kernel
+
+private theorem query_sample_check {r : ℕ} (hrs : r=5 ∨ r=7) :
+    ∀ (j : Fin 3) (a b c : ZMod r), (a≠0 ∨ b≠0) → c≠0 →
+      (∀ i : Fin 3, a * NineArithmetic.position r (querySample r j i) + b ≠ 0 →
+        a * NineArithmetic.position r (querySample r j i) + b =
+          c * ((querySlope j : ZMod r) * NineArithmetic.position r (querySample r j i) + 1)) →
+      a = c*(querySlope j : ZMod r) ∧ b = c := by
+  rcases hrs with rfl | rfl <;> decide +kernel
+
 def Guard (r : ℕ) (j : Fin 3) (c : (ZMod r)ˣ) (V : NineArithmetic.Column r → (ZMod r)ˣ) : Prop :=
-  (∀ i : Fin 3, (V (baseSample r i)).val =
-    c.val * ((querySlope j : ZMod r)*NineArithmetic.position r (baseSample r i)+1)) ∧
+  (∀ i : Fin 3, (V (querySample r j i)).val =
+    c.val * ((querySlope j : ZMod r)*NineArithmetic.position r (querySample r j i)+1)) ∧
   (2*querySlope j+1=(r:ℤ) →
     (V (atColumn r (2+r))).val=c.val*((querySlope j:ZMod r)+1))
 
@@ -53,7 +81,7 @@ theorem canonical_guard (r : ℕ) (hr : r.Prime) (hrs : r=5 ∨ r=7)
   · intro i
     dsimp only
     rw [he]
-    obtain ⟨hz,hval,hdig⟩ := digit_mul_unit r hr hM (sample_units r _ hrs (querySlope_cases j) i)
+    obtain ⟨hz,hval,hdig⟩ := digit_mul_unit r hr hM (query_sample_units hrs j i)
     rw [hV.2 _ _ hz (hval ▸ h0),hdig]
     simp only [phase,Units.val_mk0,Int.cast_add,Int.cast_mul,Int.cast_natCast,Int.cast_one,mul_assoc]
   · intro hrel
@@ -128,16 +156,16 @@ theorem guarded_soundness (T : LeanWang.TileSet) (W : Board T)
 theorem guard_coefficients (r : ℕ) (hr : r.Prime) (hrs : r=5 ∨ r=7) (j : Fin 3)
     (c : (ZMod r)ˣ) (V : NineArithmetic.Column r → (ZMod r)ˣ) (hg : Guard r j c V)
     (a b : ℤ) (hab : ¬ (r:ℤ)∣a ∨ ¬ (r:ℤ)∣b) {S : NineArithmetic.Column r → Prop}
-    (hs : ∀ i, S (baseSample r i)) (ht : SelectedAgreement r S V a b) :
+    (hs : ∀ i, S (querySample r j i)) (ht : SelectedAgreement r S V a b) :
     (a:ZMod r)=c.val*(querySlope j:ZMod r) ∧ (b:ZMod r)=c.val := by
   letI : Fact r.Prime := ⟨hr⟩
-  apply sampleCheck r _ hrs (querySlope_cases j) _ _ c.val
+  apply query_sample_check hrs j _ _ c.val
     (by simpa only [ne_eq,ZMod.intCast_zmod_eq_zero_iff_dvd] using hab) (Units.ne_zero _)
   intro i hi
-  let x := NineArithmetic.position r (baseSample r i)
+  let x := NineArithmetic.position r (querySample r j i)
   have hne : ((a*x+b:ℤ):ZMod r)≠0 := by push_cast; exact hi
   have hn : ¬ (r:ℤ)∣a*x+b := fun h => hne ((ZMod.intCast_zmod_eq_zero_iff_dvd _ r).mpr h)
-  have hv := ht (baseSample r i) (hs i) 0 (lowValuation_zero_of_cast_ne _ _ hne) (Nat.zero_le _)
+  have hv := ht (querySample r j i) (hs i) 0 (lowValuation_zero_of_cast_ne _ _ hne) (Nat.zero_le _)
   rw [hg.1 i] at hv
   simpa only [x,lowDigit,if_neg hn,Int.cast_add,Int.cast_mul,Int.cast_natCast] using hv.symm
 
@@ -189,7 +217,7 @@ def queriedValuation (r : ℕ) (j : Fin 3) := if 2*querySlope j+1=(r:ℤ) then 1
 theorem guard_valuations (r : ℕ) (hr : r.Prime) (hrs : r=5 ∨ r=7) (j : Fin 3)
     (c : (ZMod r)ˣ) (V : NineArithmetic.Column r → (ZMod r)ˣ) (hg : Guard r j c V)
     (a b : ℤ) (hab : ¬ (r:ℤ)∣a ∨ ¬ (r:ℤ)∣b) {S : NineArithmetic.Column r → Prop}
-    (hs : ∀ i, S (baseSample r i))
+    (hs : ∀ i, S (querySample r j i))
     (hx : 2*querySlope j+1=(r:ℤ) → S (atColumn r (2+r)))
     (ht : SelectedAgreement r S V a b) :
     lowValuation r b=some 0 ∧
@@ -218,15 +246,14 @@ theorem guard_valuations (r : ℕ) (hr : r.Prime) (hrs : r=5 ∨ r=7) (j : Fin 3
       rcases h with rfl|rfl <;> decide +kernel
     exact ht r hrs j ht' 
 
-theorem guarded_of_projected {T : LeanWang.TileSet} {W : Board T} (hW : ProjectedLineRule W) :
+theorem guarded_of_lineRule {T : LeanWang.TileSet} {W : Board T} (hW : LineRule W) :
     GuardedRule W := by
   intro j c c' d e hp hq
-  let side := decide (j≠2)
-  obtain ⟨a,b,hap,haq,σ,hσ,htP,htQ,htC⟩ := hW side d e
+  obtain ⟨a,b,hap,haq,σ,hσ,htP,htQ,htC⟩ := hW d e
   obtain ⟨hp0,hp1,hbp⟩ := guard_valuations 5 (by decide) (by decide) j c _ hp a b hap
-    (base_selected 5 side) (by fin_cases j <;> intro h <;> first | contradiction | exact root_selected 5) htP
+    (S := fun _ => True) (fun _ => trivial) (fun _ => trivial) (fun n _ => htP n)
   obtain ⟨hq0,hq1,hbq⟩ := guard_valuations 7 (by decide) (by decide) j c' _ hq a b haq
-    (base_selected 7 (!side)) (by fin_cases j <;> intro h <;> first | contradiction | exact root_selected 7) htQ
+    (S := fun _ => True) (fun _ => trivial) (fun _ => trivial) (fun n _ => htQ n)
   let zp : Fin (threshold 5 a+1) := ⟨0,Nat.zero_lt_succ _⟩
   let zq : Fin (threshold 7 a+1) := ⟨0,Nat.zero_lt_succ _⟩
   let up : Fin (threshold 5 a+1) := ⟨queriedValuation 5 j,Nat.lt_succ_iff.mpr hbp⟩

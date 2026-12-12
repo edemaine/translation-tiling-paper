@@ -25,7 +25,7 @@ def compileSlotWith (T : LeanWang.TileSet) (k m w : ℕ) : Tile 3 :=
   let Q := slotPrimeCap k m
   let P := assemblyPrimeCap m Q
   let L := numericalKernel nr.1 nr.2 :: numericalSlotTests T nr.1 k m w
-  quotientAssemblyAllBySlope (((nr.1,P,slotStackTestCap P L.length),nr.2,slotAssemblyRadii k m w),L)
+  seedQuotientAssembly (((nr.1,P,slotStackTestCap P L.length),nr.2,slotAssemblyRadii k m w),L)
 
 /-- Wider constant-weight digits absorb the rounding loss in the exponent. -/
 def wideSlotLength (n : ℕ) : ℕ :=
@@ -53,7 +53,7 @@ theorem compileSlot_wide (T : LeanWang.TileSet) (h : 28 ≤ T.length) :
     ite_eq_right (by omega : ¬ T.length ≤ 27)]
 
 private theorem slotPrimeCap_primrec : Primrec (fun z : ℕ × ℕ => slotPrimeCap z.1 z.2) := by
-  have h : Primrec (fun _ : ℕ × ℕ => order ArithmeticMarkers.layout) := Primrec.const _
+  have h : Primrec (fun _ : ℕ × ℕ => order ArithmeticMarkers.Grouped.layout) := Primrec.const _
   have hA : Primrec (fun z : ℕ × ℕ => fallbackCap z.2) := by unfold fallbackCap; fun_prop
   have hB := markerCap_primrec
   have hR := lowCap_primrec
@@ -111,15 +111,15 @@ theorem compileSlotWith_computable :
       fun_prop
     have hm : Primrec (fun z : SlotInput × ℕ => max z.2 (A z.1)) :=
       Primrec.nat_max.comp Primrec.snd (h.comp Primrec.fst)
-    have hwide : Primrec (fun z : SlotInput => ArithmeticMarkers.radii.map (fun x => max x (A z))) :=
-      Primrec.list_map (Primrec.const ArithmeticMarkers.radii) hm
+    have hwide : Primrec (fun z : SlotInput => ArithmeticMarkers.Grouped.radii.map (fun x => max x (A z))) :=
+      Primrec.list_map (Primrec.const ArithmeticMarkers.Grouped.radii) hm
     change Primrec (fun z : SlotInput => if z.2.1 = 2 ∧ z.2.2.1 = 1 ∧ z.2.2.2 = 1
-      then twoDigitStripRadii else ArithmeticMarkers.radii.map (fun x => max x (A z)))
+      then twoDigitStripRadii else ArithmeticMarkers.Grouped.radii.map (fun x => max x (A z)))
     exact Primrec.ite (by fun_prop) (Primrec.const _) hwide
   let data (z : SlotInput) : GuardedAssemblyBySlopeData := ((((nr z).1,P z,X z),(nr z).2,H z),L z)
   have hdata : Primrec data :=
     (((Primrec.fst.comp hn).pair (hP.pair hX)).pair ((Primrec.snd.comp hn).pair hH)).pair hL
-  exact (quotientAssemblyAllBySlope_computable.comp hdata.to_comp).of_eq (by intro z; rfl)
+  exact (seedQuotientAssembly_computable.comp hdata.to_comp).of_eq (by intro z; rfl)
 
 theorem compileSlot_computable : Computable compileSlot := by
   let t (T : LeanWang.TileSet) := wideSlotLength T.length
@@ -135,15 +135,15 @@ theorem compileSlot_computable : Computable compileSlot := by
   exact (compileSlotWith_computable.comp (Primrec.id.pair hdim).to_comp).of_eq
     (by intro T; rfl)
 
-private theorem arithmeticBaseline_length_exact : ArithmeticMarkers.baseline.length = 422 :=
-  ArithmeticMarkers.baseline_length
+private theorem arithmeticBaseline_length_exact : slotArithmeticTestCap = 422 :=
+  rfl
 
 private theorem emptyWord_volume :
     let nr := rankedSlotOrders 0 0
-    rectangularVolumeCap (fun j => (slotAssemblyRadii 0 0 0).getD j 0) nr.2 (nr.1 / nr.2)
-      82920961 ≤ discardedOrder*2^1308 := by
+    rectangularVolumeCap (fun j => (slotAssemblyRadii 0 0 0).getD j 0) nr.2 (nr.1 / 35 / nr.2)
+      82920961 ≤ discardedOrder*2^1075 := by
   dsimp only
-  rw [rankedSlotOrders_zero,show slotAssemblyRadii 0 0 0 = ArithmeticMarkers.radii by
+  rw [rankedSlotOrders_zero,show slotAssemblyRadii 0 0 0 = ArithmeticMarkers.Grouped.radii by
     simp only [slotAssemblyRadii, Nat.zero_min, pow_zero]
     decide]
   decide +kernel
@@ -156,7 +156,7 @@ private theorem compileSlotWith_narrowVolume (T : LeanWang.TileSet) {k m w : ℕ
     let X := slotStackTestCap P (numericalSlotTests T nr.1 k m w).length.succ
     let U := compileSlotWith T k m w
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      scaledCubeCount U ≤ rectangularVolumeCap (fun j => (slotAssemblyRadii k m w).getD j 0) nr.2 (nr.1 / nr.2)
+      scaledCubeCount U ≤ rectangularVolumeCap (fun j => (slotAssemblyRadii k m w).getD j 0) nr.2 (nr.1 / 35 / nr.2)
         (reservedPrimeCapWith true X P) := by
   obtain ⟨s,hs,hA,hB,hR⟩ := exists_ranked_parameters k m
   let Q := slotPrimeCap k m
@@ -180,7 +180,8 @@ private theorem compileSlotWith_narrowVolume (T : LeanWang.TileSet) {k m w : ℕ
   dsimp only
   unfold compileSlotWith
   rw [rankedSlotOrders_eq s hs]
-  exact s.numericalSlotPolycube hn hcap hs hwm (s.primeBound hb hPrime) hP hA hB hR (s.quotientReady hs T w)
+  simpa only [P,Q,scaledCubeCount,List.length_cons,Nat.div_div_eq_div_mul,Nat.mul_comm 35] using
+    s.numericalSlotPolycube hn hcap hs hwm (s.primeBound hb hPrime) hP hA hB hR (s.quotientReady hs T w)
 
 private theorem compileSlotWith_volume (T : LeanWang.TileSet) {k m w : ℕ}
     (hn : 0 < T.length) (hwm : w ≤ m) (hcap : T.length ≤ (slotRadix m w)^k) :
@@ -190,7 +191,7 @@ private theorem compileSlotWith_volume (T : LeanWang.TileSet) {k m w : ℕ}
     let X := slotStackTestCap P (numericalSlotTests T nr.1 k m w).length.succ
     let U := compileSlotWith T k m w
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      scaledCubeCount U ≤ reservedVolumeCap 35 (fun j => (slotAssemblyRadii k m w).getD j 0) nr.2 (nr.1 / nr.2)
+      scaledCubeCount U ≤ reservedVolumeCap 35 (fun j => (slotAssemblyRadii k m w).getD j 0) nr.2 (nr.1 / 35 / nr.2)
         (reservedPrimeCap X P) := by
   obtain ⟨hne,hc,he,hv⟩ := compileSlotWith_narrowVolume T hn hwm hcap
   exact ⟨hne,hc,he,((((hv.trans (rectangularVolumeCap_mono (reservedPrimeCap_four_le _ _))).trans
@@ -234,7 +235,7 @@ def slotRefinedEstimate (k m w : ℕ) :=
   let A := fallbackCap m
   let B := markerCap k m
   let C := SlotParameters.lowCap k m
-  let N := order ArithmeticMarkers.layout * ((C^2*B^3)^(2*k*m) * A^(4*m))
+  let N := order ArithmeticMarkers.Grouped.layout * ((C^2*B^3)^(2*k*m) * A^(4*m))
   let P := slotStackPrimeCap (slotPrimeCap k m)
   let X := stackTestCap P (slotDeckCap k m ((slotRadix m w)^k))
   10^35*N*X^3*(slotAssemblyRadius k m w+1)^2
@@ -243,10 +244,17 @@ def slotSharpEstimate (k m w : ℕ) :=
   let A := fallbackCap m
   let B := markerCap k m
   let C := SlotParameters.lowCap k m
-  let N := order ArithmeticMarkers.layout * ((C^2*B^3)^(2*k*m) * A^(4*m))
+  let N := (order ArithmeticMarkers.Grouped.layout / 35) * ((C^2*B^3)^(2*k*m) * A^(4*m))
   let P := slotStackPrimeCap (slotPrimeCap k m)
   let X := stackTestCap P (slotDeckCap k m ((slotRadix m w)^k))
   10^32*N*reservedCap X P*(slotAssemblyRadius k m w+1)^2
+
+private theorem normalizedOrder_le {k m : ℕ} (s : SlotParameters k m) {A B C : ℕ}
+    (ha : ∀ i, s.fallback i ≤ A) (hb : ∀ i j, s.marker i j ≤ B) (hc : ∀ i, s.low i ≤ C) :
+    order s.layout / 35 ≤ (order ArithmeticMarkers.Grouped.layout / 35) * ((C^2*B^3)^(2*k*m) * A^(4*m)) := by
+  have hd : 35 ∣ order ArithmeticMarkers.Grouped.layout := by rw [ArithmeticMarkers.Grouped.order_eq]; decide +kernel
+  exact (Nat.div_le_div_right (s.order_le_factors ha hc hb)).trans_eq (by
+    rw [Nat.mul_comm (order ArithmeticMarkers.Grouped.layout),Nat.mul_div_assoc _ hd,Nat.mul_comm])
 
 theorem compileSlotWith_sharp (T : LeanWang.TileSet) {k m w : ℕ}
     (hn : 0 < T.length) (hm : 0 < m) (hwm : w ≤ m) (hcap : T.length ≤ (slotRadix m w)^k) :
@@ -266,9 +274,9 @@ theorem compileSlotWith_sharp (T : LeanWang.TileSet) {k m w : ℕ}
   have hX : slotStackTestCap P count ≤ X :=
     (slotStackTestCap_le (by omega : 1 < P)).trans
       (max_le_max_left _ (max_le_max_left _ (numericalSlotTests_length T N k m w)))
-  have hV := slotVolume_le H s.period (N/s.period) N
+  have hV := slotVolume_le H s.period (N/35/s.period) (N/35)
     (reservedCap (slotStackTestCap P count) P) s.period_pos (Nat.div_mul_le_self ..)
-  have hN := s.order_le_factors hA hC hB
+  have hN := normalizedOrder_le s hA hB hC
   have hL := reservedCap_mono P hX
   simp only [assemblyPrimeCap,ite_eq_right hm.ne'] at hvol
   apply hvol.trans ((reservedVolumeCap_mono (reservedPrimeCap_le_reservedCap _ _)).trans
@@ -293,52 +301,50 @@ theorem compileSlotWith_correct (T : LeanWang.TileSet) {k m w : ℕ}
     _ ≤ 10^32*_*(128*X^3)*(slotAssemblyRadius k m w+1)^2 :=
       Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hL)
     _ ≤ _ := by
-      rw [show 10^32 * (order ArithmeticMarkers.layout *
-          ((SlotParameters.lowCap k m^2*markerCap k m^3)^(2*k*m)*fallbackCap m^(4*m))) *
-          (128*X^3)*(slotAssemblyRadius k m w+1)^2 =
-          (128*10^32)*(order ArithmeticMarkers.layout *
-          ((SlotParameters.lowCap k m^2*markerCap k m^3)^(2*k*m)*fallbackCap m^(4*m))) *
-          X^3*(slotAssemblyRadius k m w+1)^2 by ring]
       dsimp only
-      gcongr
-      decide
+      have h : order ArithmeticMarkers.Grouped.layout / 35 ≤ order ArithmeticMarkers.Grouped.layout :=
+        Nat.div_le_self _ _
+      calc
+        _ = (128*10^32)*((order ArithmeticMarkers.Grouped.layout / 35) *
+            ((SlotParameters.lowCap k m^2*markerCap k m^3)^(2*k*m)*fallbackCap m^(4*m))) *
+            X^3*(slotAssemblyRadius k m w+1)^2 := by ring
+        _ ≤ _ := by gcongr <;> decide
 
 /-- Bound the volume using the linear shell estimate and separate prime caps. -/
 def slotShortEstimate (k m w : ℕ) : ℕ :=
   let A := fallbackCap m
   let B := markerCap k m
   let C := SlotParameters.lowCap k m
-  let N := 2^1216 * ((C^2*B^3)^(2*k*m) * A^(4*m))
+  let N := 2^983 * ((C^2*B^3)^(2*k*m) * A^(4*m))
   let P := assemblyPrimeCap m (slotPrimeCap k m)
   let X := slotStackTestCap P (slotDeckCap k m ((slotRadix m w)^k))
   mssPieceCap*N*(reservedCap X P)*216*4222*(4*Rails.Strips.countCapAt 35
     (fun _ => slotAssemblyRadius k m w)+1)
 
-/-- The fixed frame contributes at least `2^191` to the period, and every
-added Wang row contributes a low prime of at least eight. -/
-def slotPeriodLowerBound (k m : ℕ) : ℕ := 2^(191+6*k*m)
+/-- The fixed frame contributes at least `2^187` to the period, and every
+added Wang row contributes a low prime of at least eleven. -/
+def slotPeriodLowerBound (k m : ℕ) : ℕ := 2^187 * 11^(2*k*m)
 
 private theorem slotPeriodLowerBound_le {k m : ℕ} (s : SlotParameters k m) :
     slotPeriodLowerBound k m ≤ s.period := by
-  have hbase : 2^191 ≤ ArithmeticMarkers.period := by decide +kernel
-  have hlow (i : WangSlot k m) : 8 ≤ s.low i := by
+  have hbase : 2^187 ≤ ArithmeticMarkers.Grouped.period := by decide +kernel
+  have hlow (i : WangSlot k m) : 11 ≤ s.low i := by
     by_contra! h
-    have hc : (s.low i).Coprime ArithmeticMarkers.fullOrder := by
-      rw [← ArithmeticMarkers.order_eq]
+    have hc : (s.low i).Coprime ArithmeticMarkers.Grouped.fullOrder := by
+      rw [← ArithmeticMarkers.Grouped.order_eq]
       exact s.coprime_arithmetic (.inl (i,none))
     have hp : (s.low i).Prime := s.prime_isPrime (.inl (i,none))
-    exact (by decide +kernel : ∀ p : Fin 8,
-      p.val.Prime → ¬ p.val.Coprime ArithmeticMarkers.fullOrder) ⟨s.low i,h⟩ hp hc
+    exact (by decide +kernel : ∀ p : Fin 11,
+      p.val.Prime → ¬ p.val.Coprime ArithmeticMarkers.Grouped.fullOrder) ⟨s.low i,h⟩ hp hc
   have hcnt : Fintype.card (WangSlot k m) = 2*k*m := by simp [WangSlot,Nat.mul_assoc]
-  have hmul : 8^(2*k*m) ≤ ∏ i : WangSlot k m, s.low i := by
+  have hmul : 11^(2*k*m) ≤ ∏ i : WangSlot k m, s.low i := by
     rw [← hcnt,← Finset.card_univ,← Finset.prod_const]
-    exact Finset.prod_le_prod' (fun i _ => hlow i)
-  have he : s.period = ArithmeticMarkers.period * ∏ i : WangSlot k m, s.low i := by
-    rw [← ArithmeticMarkers.period_eq]
+    exact Finset.prod_le_prod (fun i _ => hlow i)
+  have he : s.period = ArithmeticMarkers.Grouped.period * ∏ i : WangSlot k m, s.low i := by
+    rw [← ArithmeticMarkers.Grouped.period_eq]
     simp only [period,Fintype.prod_sum_type,layout,Finset.prod_const,one_pow,mul_one]
     rfl
-  rw [slotPeriodLowerBound,he,pow_add,show 6*k*m = 3*(2*k*m) by ring,pow_mul,
-    show (2:ℕ)^3 = 8 by decide]
+  rw [slotPeriodLowerBound,he]
   exact Nat.mul_le_mul hbase hmul
 
 theorem compileSlotWith_short (T : LeanWang.TileSet) {k m w : ℕ}
@@ -348,10 +354,10 @@ theorem compileSlotWith_short (T : LeanWang.TileSet) {k m w : ℕ}
   obtain ⟨s,hs,hA,hB,hC⟩ := exists_ranked_parameters k m
   have he := rankedSlotOrders_eq s hs
   have hR := slotPeriodLowerBound_le s
-  have hbase : order ArithmeticMarkers.layout ≤ 2^1216 := by
-    rw [ArithmeticMarkers.order_eq]
-    decide +kernel
-  have hN := (s.order_le_factors hA hC hB).trans (Nat.mul_le_mul_right _ hbase)
+  have hbase : order ArithmeticMarkers.Grouped.layout / 35 ≤ 2^983 := by
+    rw [ArithmeticMarkers.Grouped.order_eq]
+    exact ArithmeticMarkers.Grouped.fixed_bounds.2
+  have hN := (normalizedOrder_le s hA hB hC).trans (Nat.mul_le_mul_right _ hbase)
   let P := assemblyPrimeCap m (slotPrimeCap k m)
   let X := slotStackTestCap P ((numericalSlotTests T (order s.layout) k m w).length.succ)
   let X' := slotStackTestCap P (slotDeckCap k m ((slotRadix m w)^k))
@@ -371,7 +377,7 @@ guards, and final geometric assembly are still those of the slot compiler. -/
 theorem compileSlotWith_emptyWord (T : LeanWang.TileSet) (hn : T.length = 1) :
     let U := compileSlotWith T 0 0 0
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ 2^1308 := by
+      U.length ≤ 2^1075 := by
   obtain ⟨hne,hcon,hiff,hvol⟩ := compileSlotWith_narrowVolume T (k := 0) (m := 0) (w := 0)
     (by omega) (by decide) (by simp [hn])
   refine ⟨hne,hcon,hiff,?_⟩
@@ -390,8 +396,11 @@ theorem compileSlotWith_emptyWord (T : LeanWang.TileSet) (hn : T.length = 1) :
   apply Nat.le_of_mul_le_mul_left _ discardedOrder_pos
   exact hvol.trans ((rectangularVolumeCap_mono hprime).trans emptyWord_volume)
 
-theorem compileSlot_twoOrThree_pow (T : LeanWang.TileSet) (hlo : 2 ≤ T.length)
-    (hhi : T.length ≤ 3) : scaledCubeCount (compileSlot T) ^ 20 ≤ 2^29440 := by
+private theorem compileSlot_twoOrThree_volume (T : LeanWang.TileSet) (hlo : 2 ≤ T.length)
+    (hhi : T.length ≤ 3) :
+    let nr := rankedSlotOrders 1 1
+    scaledCubeCount (compileSlot T) ≤ rectangularVolumeCap (fun j => (slotAssemblyRadii 1 1 1).getD j 0)
+      nr.2 (nr.1 / 35 / nr.2) 1952366959 := by
   have hv := (compileSlotWith_narrowVolume T (k := 1) (m := 1) (w := 1) (by omega) (by decide)
     (by exact hhi)).2.2.2
   let nr := rankedSlotOrders 1 1
@@ -420,11 +429,22 @@ theorem compileSlot_twoOrThree_pow (T : LeanWang.TileSet) (hlo : 2 ≤ T.length)
     decide +kernel
   have hq := reservedPrimeCap_le_of_prime hprime
     ((reservedPrimeThreshold_mono P (le_max_left ..) hX).trans_lt hM)
-  have hV : (rectangularVolumeCap (fun j => (slotAssemblyRadii 1 1 1).getD j 0)
-      nr.2 (nr.1 / nr.2) 1952366959)^20 ≤ 2^29440 := by decide +kernel
-  have hvol := (Nat.pow_le_pow_left (hv.trans (rectangularVolumeCap_mono ((reservedPrimeCap_four_le _ _).trans hq))) 20).trans hV
+  have hvol := hv.trans (rectangularVolumeCap_mono ((reservedPrimeCap_four_le _ _).trans hq))
   simpa only [compileSlot,slotDimensions,ite_eq_right (by omega : ¬ T.length ≤ 1),
     ite_eq_left (show T.length ≤ 27 by omega),ite_eq_left hhi] using hvol
+
+theorem compileSlot_twoOrThree_pow (T : LeanWang.TileSet) (hlo : 2 ≤ T.length) (hhi : T.length ≤ 3) :
+    scaledCubeCount (compileSlot T)^20 ≤ 2^29440 :=
+  (Nat.pow_le_pow_left (compileSlot_twoOrThree_volume T hlo hhi) 20).trans (by decide +kernel)
+
+private theorem length_of_scaled_le {U : Tile 3} {v : ℕ} (h : scaledCubeCount U ≤ v) :
+    U.length ≤ v / discardedOrder :=
+  (Nat.le_div_iff_mul_le discardedOrder_pos).mpr ((Nat.mul_comm U.length discardedOrder).le.trans h)
+
+theorem compileSlot_twoOrThree_raw (T : LeanWang.TileSet) (hlo : 2 ≤ T.length) (hhi : T.length ≤ 3) :
+    (compileSlot T).length^100 ≤ 2^122227 :=
+  (Nat.pow_le_pow_left (length_of_scaled_le (compileSlot_twoOrThree_volume T hlo hhi)) 100).trans
+    (by decide +kernel)
 
 private theorem compileSlot_twoDigit_volume (T : LeanWang.TileSet)
     (hlo : 4 ≤ T.length) (hhi : T.length ≤ 9) {count q : ℕ}
@@ -433,7 +453,7 @@ private theorem compileSlot_twoDigit_volume (T : LeanWang.TileSet)
     (hM : reservedPrimeThreshold (slotStackTestCap 5793952 count) 5793952 < q) :
     let nr := rankedSlotOrders 2 1
     scaledCubeCount (compileSlot T) ≤ rectangularVolumeCap (fun j => (slotAssemblyRadii 2 1 1).getD j 0)
-      nr.2 (nr.1/nr.2) q := by
+      nr.2 (nr.1/35/nr.2) q := by
   have hv := (compileSlotWith_narrowVolume T (k := 2) (m := 1) (w := 1) (by omega) (by decide)
     (by exact hhi)).2.2.2
   let nr := rankedSlotOrders 2 1
@@ -469,8 +489,18 @@ theorem compileSlot_four_pow (T : LeanWang.TileSet) (hn : T.length = 4) :
     (by simp only [slotDeckCap,arithmeticBaseline_length_exact]; decide +kernel)
   exact (Nat.pow_le_pow_left hv 200).trans (by decide +kernel)
 
+theorem compileSlot_four_raw (T : LeanWang.TileSet) (hn : T.length = 4) :
+    (compileSlot T).length^100 ≤ 2^133392 := by
+  have hp : Nat.Prime 10650360373 := by
+    rw [Nat.prime_def_minFac]
+    decide +kernel
+  have hv := compileSlot_twoDigit_volume T (by omega) (by omega)
+    (numericalSlotTests_length_four T _ hn) hp
+    (by simp only [slotDeckCap,arithmeticBaseline_length_exact]; decide +kernel)
+  exact (Nat.pow_le_pow_left (length_of_scaled_le hv) 100).trans (by decide +kernel)
+
 theorem compileSlot_fourToNine_bound (T : LeanWang.TileSet) (hlo : 4 ≤ T.length)
-    (hhi : T.length ≤ 9) : scaledCubeCount (compileSlot T) ≤ 2^1583 := by
+    (hhi : T.length ≤ 9) : scaledCubeCount (compileSlot T) ≤ 2^1350 := by
   have hp : Nat.Prime 12547704431 := by
     rw [Nat.prime_def_minFac]
     decide +kernel
@@ -597,11 +627,11 @@ private def widthOneVolume (k : ℕ) : ℕ :=
   let nr := rankedSlotOrders k 1
   let P := assemblyPrimeCap 1 (slotPrimeCap k 1)
   let X := slotStackTestCap P (slotDeckCap k 1 (3^k))
-  rectangularVolumeCap (fun j => (slotAssemblyRadii k 1 1).getD j 0) nr.2 (nr.1/nr.2)
+  rectangularVolumeCap (fun j => (slotAssemblyRadii k 1 1).getD j 0) nr.2 (nr.1/35/nr.2)
     (reservedCap X P)
 
 private theorem widthOneVolumeCheck {k : ℕ} (hk : 3 ≤ k) (hk' : k ≤ 6) :
-    widthOneVolume k ≤ 2^(122*k+1360) := by
+    widthOneVolume k ≤ 2^(121*k+1130+k/6) := by
   have hA : fallbackCap 1 = 2208 := slotSearchCap_2048_4
   interval_cases k
   all_goals simp only [widthOneVolume,slotDeckCap,arithmeticBaseline_length_exact,
@@ -617,7 +647,7 @@ theorem compileSlotWith_widthOne_bound (T : LeanWang.TileSet) {k : ℕ}
     (hk : 3 ≤ k) (hk' : k ≤ 6) (hn : 0 < T.length) (hn' : T.length ≤ 3^k) :
     let U := compileSlotWith T k 1 1
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      scaledCubeCount U ≤ 2^(122*k+1360) := by
+      scaledCubeCount U ≤ 2^(121*k+1130+k/6) := by
   obtain ⟨hne,hconn,hiff,hv⟩ := compileSlotWith_narrowVolume T (k := k) (m := 1) (w := 1)
     hn (by decide) (by simpa only [show slotRadix 1 1 = 3 by decide] using hn')
   let nr := rankedSlotOrders k 1
@@ -786,8 +816,8 @@ private theorem compileSlotWith_short_using_order (T : LeanWang.TileSet) {k m w 
       (Nat.mul_le_mul_left 2 (reservedPrimeThreshold_mono P (le_max_left ..) hXY))
   exact (compileSlotWith_volume T hn hwm hcap).2.2.2.trans
     ((reservedVolumeCap_mono hq).trans ((uniformSlotVolume _ _ _ _ _ _).trans
-      (slotVolume_linear_le _ nr.2 (nr.1/nr.2) N _
-        ((Nat.div_mul_le_self ..).trans hN) (hH.trans hR))))
+      (slotVolume_linear_le _ nr.2 (nr.1/35/nr.2) N _
+        ((Nat.div_mul_le_self ..).trans ((Nat.div_le_self _ 35).trans hN)) (hH.trans hR))))
 
 private theorem widthEightVolumeCheck (T : LeanWang.TileSet) (hn : 0 < T.length)
     (hcap : T.length ≤ (slotRadix 8 6)^2) :
@@ -899,7 +929,7 @@ private def widthEightEstimateValue (k A B C : ℕ) :=
   let P := max 4 (max slotBasePrimeCap (max A (max B C)))
   let X := stackTestCap P (slotDeckCap k 8 (20412^k))
   let H := max (fourValueRadius 0) ((C*B^3*A^2)^3)
-  let N := order ArithmeticMarkers.layout*((C^2*B^3)^(16*k)*A^32)
+  let N := order ArithmeticMarkers.Grouped.layout*((C^2*B^3)^(16*k)*A^32)
   10^35*N*X^3*(H+1)^2
 
 private theorem slotRefinedEstimate_widthEight_eq {k B C : ℕ}
@@ -1002,7 +1032,7 @@ theorem compileSlot_large_sharp (T : LeanWang.TileSet) (h : 28 ≤ T.length) :
 
 /-- The one-tile size estimate for the same compiler. -/
 theorem compileSlot_one (T : LeanWang.TileSet) (hn : T.length = 1) :
-    (compileSlot T).length ≤ 2^1308 := by
+    (compileSlot T).length ≤ 2^1075 := by
   simpa [compileSlot,slotDimensions,hn] using (compileSlotWith_emptyWord T hn).2.2.2
 
 theorem compileSlot_widthOneThree (T : LeanWang.TileSet) (hlo : 10 ≤ T.length) (hhi : T.length ≤ 27)

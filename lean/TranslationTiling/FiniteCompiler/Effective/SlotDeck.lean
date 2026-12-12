@@ -3,7 +3,7 @@ import TranslationTiling.FiniteCompiler.Effective.SlotEncoding
 
 namespace TranslationTiling.FiniteCompiler.Packed.SlotParameters
 
-open PairSmall GuardedCompiler SharedCoordinates Effective Compiler Compiler.Effective
+open ArithmeticMarkers.VerticalSeed PairSmall GuardedCompiler SharedCoordinates Effective Compiler Compiler.Effective
 open scoped Classical
 noncomputable section
 
@@ -32,10 +32,7 @@ def guardDeck : List (Mask s) :=
   (patterns c).attach.map fun p => s.guardMask c p.val p.property
 
 def seedDeck : List (Mask s) :=
-  ((Finset.univ : Finset (Σ _ : Fin 2, Σ i : Fin 18,
-      Letter (system c) (arithmeticColumn i))).filter
-    fun q => ¬ LetterSeedSet (system c) q.1 (arithmeticColumn q.2.1) q.2.2).toList.map
-      fun ⟨t,i,a⟩ => s.seedMask c t i a
+  (Finset.univ : Finset Guard).toList.map (s.seedMask c)
 
 def slotDeck (hwm : w ≤ m) : List (Mask s) :=
   productKernel s.layout :: (s.arithmeticTiles ++ s.anchorTests ++ s.markerDeck ++
@@ -57,10 +54,7 @@ private theorem activationDeck_iff (hwm : w ≤ m) (F : Mask s) :
     Prod.exists,Subtype.exists]
 
 private theorem seedDeck_iff (F : Mask s) :
-    F ∈ s.seedDeck c ↔ ∃ t i a, ¬ LetterSeedSet (system c) t (arithmeticColumn i) a ∧
-      s.seedMask c t i a = F := by
-  simp only [seedDeck,List.mem_map,Finset.mem_toList,Finset.mem_filter,Finset.mem_univ,
-    true_and,Sigma.exists]
+    F ∈ s.seedDeck c ↔ ∃ g, s.seedMask c g = F := by simp [seedDeck]
 
 private theorem guardDeck_iff (F : Mask s) :
     F ∈ s.guardDeck c ↔ ∃ (p : PartialTest (system c)) (hp : p ∈ patterns c), s.guardMask c p hp = F := by
@@ -72,7 +66,7 @@ theorem slotDeck_membership (hwm : w ≤ m) (F : Mask s) :
       (∃ i j, F ∈ s.markerTests i j) ∨ (∃ g i, F ∈ s.fallbackTests g i) ∨
       (∃ g, ∃ d, ∃ S : Finset (Fin m), ∃ hS : S.card = m+1-w,
         s.activationTest g d S (selected_nonempty hwm hS) = F) ∨
-      (∃ t i a, ¬ LetterSeedSet (system c) t (arithmeticColumn i) a ∧ s.seedMask c t i a = F) ∨
+      (∃ g, s.seedMask c g = F) ∨
       (∃ (p : PartialTest (system c)) (hp : p ∈ patterns c), s.guardMask c p hp = F) := by
   simp only [slotDeck,List.mem_cons,List.mem_append,or_assoc,markerDeck_iff,fallbackDeck_iff,
     activationDeck_iff,seedDeck_iff,guardDeck_iff]
@@ -87,14 +81,14 @@ theorem slotDeck_iff (hwm : w ≤ m) :
     obtain ⟨o,hd,hf,ha,hs,hp⟩ := s.slot_complete c hwm h
     refine ⟨Set.range (SharedCoordinates.point s.layout o),fun F hF => ?_⟩
     rcases (hm F).mp hF with rfl | h | h | ⟨i,j,h⟩ | ⟨g,i,h⟩ | ⟨g,d,S,hS,rfl⟩ |
-      ⟨t,i,a,he,rfl⟩ | ⟨p,hp',rfl⟩
+      ⟨g,rfl⟩ | ⟨p,hp',rfl⟩
     · exact (productKernel_iff s.layout _).mpr ⟨o,rfl⟩
     · exact hd.1 F h
     · exact hd.2.1 F h
     · exact hd.2.2 i j F h
     · exact hf g i F h
     · exact ha g d S hS
-    · exact hs t i a he
+    · exact hs g
     · exact hp p hp'
   · rintro ⟨A,hA⟩
     obtain ⟨o,rfl⟩ := (productKernel_iff s.layout A).mp (hA _ (List.mem_cons_self ..))
@@ -107,8 +101,8 @@ theorem slotDeck_iff (hwm : w ≤ m) :
       exact hA F ((hm F).mpr (by right; right; right; right; left; exact ⟨g,i,h⟩))
     · intro g d S hS
       exact hA _ ((hm _).mpr (by right; right; right; right; right; left; exact ⟨g,d,S,hS,rfl⟩))
-    · intro t i a ha
-      exact hA _ ((hm _).mpr (by right; right; right; right; right; right; left; exact ⟨t,i,a,ha,rfl⟩))
+    · intro g
+      exact hA _ ((hm _).mpr (by right; right; right; right; right; right; left; exact ⟨g,rfl⟩))
     · intro p hp
       exact hA _ ((hm _).mpr (by right; right; right; right; right; right; right; exact ⟨p,hp,rfl⟩))
 

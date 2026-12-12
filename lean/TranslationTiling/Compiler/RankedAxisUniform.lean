@@ -7,7 +7,7 @@ open FiniteCompiler.Packed FiniteCompiler.Effective Compiler.Effective
 noncomputable section
 
 def rankedPublicBound (n : ℕ) : ℝ :=
-  if n ≤ 1 then 2^1308 else
+  if n ≤ 1 then 2^1075 else
     (n + 2) ^ (4.607245 * (Real.logb 2 (Real.logb 2 (n + 2)) +
       Real.logb 2 (Real.logb 2 (Real.logb 2 (n + 2)))) + 169) * (2 : ℝ) ^ 1838
 
@@ -35,7 +35,7 @@ theorem rankedPublicBound_of_log (T : LeanWang.TileSet) (hn : 2≤T.length)
 
 
 theorem ranked_small_public (T : LeanWang.TileSet) (hb : axisInputLog T.length < 48)
-    (hr : ¬ (65536≤T.length ∧ T.length<(2:ℕ)^64)) :
+    (hr : ¬ (730≤T.length ∧ T.length<(2:ℕ)^64)) :
     ((compileCompactSlot T).length:ℝ) ≤ rankedPublicBound T.length := by
   by_cases hn : T.length ≤ 1
   · have h := (compileSlotTotal_facts T).2.2.2

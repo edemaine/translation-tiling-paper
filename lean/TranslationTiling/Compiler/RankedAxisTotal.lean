@@ -38,7 +38,7 @@ theorem ranked_large_bound (T : LeanWang.TileSet) (hn : 4 ≤ T.length)
 
 def compileRankedTotal (T : LeanWang.TileSet) : Tile 3 :=
   if 48 ≤ axisInputLog T.length then compileRankedAxis T
-  else if 65536≤T.length ∧ T.length<(2:ℕ)^64 then
+  else if 730≤T.length ∧ T.length<(2:ℕ)^64 then
     compileSlotWith T (ternarySlotDigits T.length) 1 1
   else compileCompactSlot T
 
@@ -47,7 +47,7 @@ theorem compileRankedTotal_computable : Computable compileRankedTotal := by
   have h : Primrec (fun T : LeanWang.TileSet => decide (48 ≤ axisInputLog T.length)) := by
     unfold axisInputLog
     fun_prop
-  let hold (T : LeanWang.TileSet) := decide (65536≤T.length ∧ T.length<(2:ℕ)^64)
+  let hold (T : LeanWang.TileSet) := decide (730≤T.length ∧ T.length<(2:ℕ)^64)
   have hguard : Primrec hold := by
     unfold hold
     have h64 : Primrec (fun _ : LeanWang.TileSet => (2:ℕ)^64) := Primrec.const _
@@ -61,7 +61,7 @@ theorem compileRankedTotal_computable : Computable compileRankedTotal := by
       intro T
       by_cases h₁ : 48≤axisInputLog T.length
       · simp [compileRankedTotal,h₁]
-      · by_cases h₂ : 65536≤T.length ∧ T.length<(2:ℕ)^64 <;> simp [compileRankedTotal,hold,h₁,h₂])
+      · by_cases h₂ : 730≤T.length ∧ T.length<(2:ℕ)^64 <;> simp [compileRankedTotal,hold,h₁,h₂])
 
 theorem compileRankedTotal_facts (T : LeanWang.TileSet) :
     compileRankedTotal T ≠ [] ∧ FaceConnected (compileRankedTotal T) ∧

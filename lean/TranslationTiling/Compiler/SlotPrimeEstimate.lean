@@ -155,7 +155,8 @@ theorem slot_prime_caps_scale_explicit :
         _ ≤ (a*g^2)^2 := by gcongr
         _ ≤ ((2 : ℝ)^18*g^2)^2 := by gcongr
         _ = _ := by ring
-    unfold matchedSlotCap slotWindowCap
+    apply (Nat.cast_le.mpr (matchedSlotCap_le_window k m)).trans
+    unfold slotWindowCap
     push_cast
     have h1 : (8 : ℝ)*((2 : ℝ)^36*g^4) ≤ C*u*g^4 := by
       have h : (8 : ℝ)*2^36 ≤ C*u := (show (8 : ℝ)*2^36 ≤ C by norm_num [C]).trans (by

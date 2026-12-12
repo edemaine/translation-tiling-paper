@@ -3423,26 +3423,23 @@ after packing the words.
 For $2\leq n\leq9$, we use one or two radix-three digits of width one.
 The equality tests exclude diagonal pairs, which saves $24D$ masks
 for a word alphabet of size $D$. At four tiles, six words decode to the
-first tile, saving another $720$ equality masks. With smaller primes and
-tighter strip radii for two digits, the base-2 logarithm of the volume
-is at most $2197.95$ for one digit, $2309.785$ at four tiles, and $2311$
-at five to nine tiles.
+first tile, saving another $720$ equality masks. Using the prime tables
+and strip radii for these digits gives at most
+$2^{1222.27}$ unit cubes for two or three tiles, $2^{1333.92}$ for four
+tiles, and $2^{1350}/32{,}437$ for five to nine tiles.
 For $10\leq n\leq729$, we use three to six digits of the same width.
 We certify the positive block counts for smaller prime tables and
-count the cyclic order directly. For $730\leq n<65536$, two or three
-width-four digits of radix $108$ give bounds of $2^{3677}$ and
-$2^{4432}$. The two-digit estimate bounds the cyclic order by products
-of individual ranked marker and fallback primes.
-
-For $65536\leq n<2^{64}$, we use up to $41$ width-one ternary digits.
+count the cyclic order directly. For $730\leq n<2^{64}$, we use up to
+$41$ width-one ternary digits.
 The rail length dominates the horizontal slot count, so the shell
 volume is linear in that count.
 
 For $2^{64}\leq n<2^{2^{48}}$, we certify the volume on each interval
 of fixed $b=\lfloor\lg\lfloor\lg n\rfloor\rfloor$. The width $m$ and
 radix $D$ are fixed on that interval. An upper bound on the digit count
-$k$ bounds the prime sizes. At $b=8$, direct prime counting gives a
-fallback-prime cap of $5152$. Keeping the $X^2\lg X$ stacking bound gives
+$k$ bounds the prime sizes. Direct prime counts bound the fallback primes
+by $3616$ at $b=6$ and by $5152$ at $b=8$.
+Keeping the $X^2\lg X$ stacking bound gives
 an affine upper bound in $k$ for the logarithm of the volume. We use
 $\lg(n+2)\geq\max\{2^b,(k-1)\lfloor\lg D\rfloor\}$, so it suffices to
 check the two integer values of $k$ around the change of slope and
@@ -3482,9 +3479,9 @@ the prime cap that passes a probabilistic estimate or this grid test.
 See \leanfile{Proofs/GridDifferenceBound.lean}.
 
 The test parameter $X$ is at least the square root of the prime cap.
-The deck includes at most $2313$ fixed guard-pattern tests, $90$ seed
-tests, and one kernel test, in addition to the arithmetic baseline
-and the slot-dependent terms.
+The ordinary slot deck includes at most $2313$ fixed guard-pattern tests,
+$20$ seed tests, and one kernel test, in addition to the arithmetic
+baseline and the slot-dependent terms.
 
 With the cubic lattice lift, short local hops connect the cubes in
 each piece to a representative. This lets us attach the representatives to the
@@ -3537,19 +3534,32 @@ invariance tests. The quotient divides the size estimate by
 $199\cdot163=32{,}437$. See
 \leanfile{FiniteCompiler/Effective/QuotientCompilerDeck.lean}.
 
-In the ordinary slot compiler, each arithmetic Sudoku column uses one
-squared low prime and one marker prime per symbol. Columns on the same
-slope share an auxiliary prime. For each symbol, the low prime is a
-positive integer combination of the shared prime and that symbol's
-marker prime. This lets one mask enforce activation for the column
-while each guard reads only the marker for its selected symbol. All
-of these masks lift through the quotient. See
-\leanfile{FiniteCompiler/Effective/ArithmeticMarkerData.lean} and
-\leanfile{FiniteCompiler/Effective/ArithmeticMarkerCorrectness.lean}.
+In the ordinary slot compiler, each arithmetic Sudoku column keeps its own
+squared low prime. On the six slopes common to the mod-$5$ and mod-$7$
+boards, the two columns share an auxiliary prime and four symbol markers.
+This reduces the number of distinct symbol markers from $90$ to $66$.
+For each symbol the low prime is a positive integer combination of the
+auxiliary prime and that symbol's marker prime, so one mask still
+enforces activation for the column.
+We choose the sampled columns so that each mixed Wang test reads at most
+one column on each slope. Fixing the low addresses outside those sampled
+columns lets the test read the selected markers independently.
+See \leanfile{FiniteCompiler/Effective/GroupedArithmeticCorrectness.lean}
+and \leanfile{FiniteCompiler/Effective/SlotGuardMasks.lean}.
+
+The two seeds constrain column zero to disjoint sets of symbols. At the
+first seed we also exclude $(a,2a,3a)$ on columns $1,2,3$ for every
+nonzero $a$ on each board. Together these tests force every column to be
+nonconstant. The seeds need only the height modulo $35$, so all the
+ordinary slot masks are full preimages under a further projection whose
+fibers have size $35$. This divides the number of points in each mask
+by another factor of $35$ before stacking.
+See \leanfile{FiniteCompiler/Effective/VerticalSeedGuards.lean} and
+\leanfile{FiniteCompiler/Effective/SeedQuotientAssembly.lean}.
 
 A one-tile alphabet needs zero digits in the same construction.
 It needs at most $2876$ tests, and its stacking prime is at most
-$82{,}920{,}961$, giving at most $2^{1308}$ unit cubes.
+$82{,}920{,}961$, giving at most $2^{1075}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3598,20 +3608,22 @@ $\lg(K+4)\leq \tfrac12\lg(n+2)+4\lg\lg(n+2)+13$,
 so the leading coefficient drops to $9/\lg 15$.
 
 Below the split-index cutoff we use the previously described layouts.
-The prime table bounds the fixed arithmetic cyclic order by $2^{1216}$.
+After removing this factor of $35$, the fixed arithmetic cyclic order of
+the ordinary slot compiler is at most $2^{983}$.
 For small inputs we use the volume estimates for their specific strips.
 For the intermediate-size layouts, we round base-two logarithms of prime
 bounds up to multiples of $1/4$ and check the resulting affine bounds at
-their breakpoints and by comparing their slopes. We subdivide the last
-interval into four to tighten its prime bounds.
+their breakpoints and by comparing their slopes. We use the smaller of
+two certified prime-search bounds for the matched slots and subdivide
+the last interval into four to tighten its prime bounds.
 The uniform bound for $n\geq2$ is
 $$
-  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+188}\cdot 2^{1090}.
+  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+180}\cdot 2^{858}.
 $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/SplitIdBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{1308}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{1075}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

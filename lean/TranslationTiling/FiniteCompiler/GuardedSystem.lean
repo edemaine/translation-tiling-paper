@@ -46,6 +46,19 @@ theorem patterns_has_arithmetic (p : PartialTest (system code)) (hp : p ∈ patt
       (decode_nonempty codes7_nonempty hm)))
   · exact query_has_arithmetic code i
 
+/-- A mixed mask can read both arithmetic boards, with distinct
+physical slopes for every pair of columns it reads across the two boards. -/
+theorem patterns_disjoint (p : PartialTest (system code)) (hp : p ∈ patterns code)
+    (u v : Fin 9) (hu : atP u ∈ p.columns) (hv : atQ v ∈ p.columns) :
+    Sudoku.NineArithmetic.position 5 u ≠ Sudoku.NineArithmetic.position 7 v := by
+  simp only [patterns,List.mem_append,List.mem_map] at hp
+  rcases hp with (⟨a,_,rfl⟩ | ⟨b,_,rfl⟩) | ⟨j,_,rfl⟩
+  · exact False.elim (by simpa using q_present code _ _ _ v hv)
+  · exact False.elim (by simpa using p_present code _ _ _ u hu)
+  · exact Sudoku.PairBoard.mixed_query_disjoint j.1 u v
+      (queryLabels_queried 5 j.1 j.2.1 u (p_present code _ _ _ u hu))
+      (queryLabels_queried 7 j.1 j.2.2.1 v (q_present code _ _ _ v hv))
+
 private theorem arithmetic_P (w : Word (system code)) (hw : Allowed (system code) w) :
     Sudoku.PartialWord.IsArithmetic 5 (wordP code w) := by
   have hl := board_lineRule code (fun n _ => w n) (fun _ => hw)
@@ -61,11 +74,7 @@ private theorem guard_of_allowed (w : Word (system code)) (hw : Allowed (system 
       Guard 7 i.1 i.2.2.1 (wordQ code w) →
       QueryMatch i.1 (code.decode (wordC code w 0)) (code.decode (wordC code w 1)) := by
   have hl := board_lineRule code (fun n _ => w n) (fun _ => hw)
-  have hproj : Sudoku.PairBoard.ProjectedLineRule (board code (fun n _ => w n)) := by
-    intro side a b
-    obtain ⟨u,v,hu,hv,σ,hσ,hp,hq,hc⟩ := hl a b
-    exact ⟨u,v,hu,hv,σ,hσ,fun n _ => hp n,fun n _ => hq n,hc⟩
-  have hg := Sudoku.PairBoard.guarded_of_projected hproj
+  have hg := Sudoku.PairBoard.guarded_of_lineRule hl
   intro i ha hb
   exact hg _ _ _ 0 0 ha hb
 

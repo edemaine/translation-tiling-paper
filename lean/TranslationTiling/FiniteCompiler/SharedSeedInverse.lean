@@ -13,41 +13,41 @@ noncomputable section
 namespace FiniteCompiler.SharedSeed
 
 variable {K : Type uK} {Δ : Type uΔ} {A : Type uA} {B : Type uB} {R : Type uR}
-  [AddCommGroup K] [AddCommGroup R] {m b n : ℕ}
+  [AddCommGroup K] [AddCommGroup R] {m copies b n : ℕ}
 
-def sourceResidueEquiv (sx : R) (e : R ≃ LabelledResidue m) : R ≃ LabelledResidue m where
+def sourceResidueEquiv (sx : R) (e : R ≃ LabelledResidue m copies) : R ≃ LabelledResidue m copies where
   toFun τ := e (sx - τ)
   invFun s := sx - e.symm s
   left_inv τ := by simp
   right_inv s := by simp
 
-@[simp] theorem sourceResidueEquiv_apply (sx : R) (e : R ≃ LabelledResidue m) (τ : R) :
+@[simp] theorem sourceResidueEquiv_apply (sx : R) (e : R ≃ LabelledResidue m copies) (τ : R) :
     sourceResidueEquiv sx e τ = e (sx - τ) := rfl
 
-@[simp] theorem sourceResidueEquiv_symm_apply (sx : R) (e : R ≃ LabelledResidue m)
-    (s : LabelledResidue m) : (sourceResidueEquiv sx e).symm s = sx - e.symm s := rfl
+@[simp] theorem sourceResidueEquiv_symm_apply (sx : R) (e : R ≃ LabelledResidue m copies)
+    (s : LabelledResidue m copies) : (sourceResidueEquiv sx e).symm s = sx - e.symm s := rfl
 
-def usefulOne (D : LabeledBlocks K A B 2 b) (u : K) : LabelledResidue m → ZMod 2 × ZMod b
+def usefulOne (D : LabeledBlocks K A B 2 b) (u : K) : LabelledResidue m copies → ZMod 2 × ZMod b
   | Sum.inl _ => D.C u
   | Sum.inr (Sum.inl (_, y)) => (y, 0)
   | Sum.inr (Sum.inr (_, y, _)) => (y, 0)
 
-def highOne (D : LabeledBlocks K A B 2 b) (t : ℤ) (u : K) : LabelledResidue m → K
+def highOne (D : LabeledBlocks K A B 2 b) (t : ℤ) (u : K) : LabelledResidue m copies → K
   | Sum.inl _ => D.T t u
   | Sum.inr _ => u
 
-def usefulTwo (D : LabeledBlocks K A B 3 b) (u : K) : LabelledResidue m → ZMod 3 × ZMod b
+def usefulTwo (D : LabeledBlocks K A B 3 b) (u : K) : LabelledResidue m copies → ZMod 3 × ZMod b
   | Sum.inl y => (y, 0)
   | Sum.inr (Sum.inl _) => D.C u
   | Sum.inr (Sum.inr (_, _, y)) => (y, 0)
 
-def highTwo (D : LabeledBlocks K A B 3 b) (t : ℤ) (u : K) : LabelledResidue m → K
+def highTwo (D : LabeledBlocks K A B 3 b) (t : ℤ) (u : K) : LabelledResidue m copies → K
   | Sum.inl _ => u
   | Sum.inr (Sum.inl _) => D.T t u
   | Sum.inr (Sum.inr _) => u
 
 def oneForward (D : LabeledBlocks K A B 2 b) (S : BlockShiftData Δ 2 b)
-    (e : R ≃ LabelledResidue m) (code : R ≃ ZMod n)
+    (e : R ≃ LabelledResidue m copies) (code : R ≃ ZMod n)
     (H : (K × Δ) × R → ℤ) (x : ℤ) (sx : R) (k : K)
     (v : (K × Δ) × R) : ((ZMod 2 × ZMod b) × K) × ZMod n :=
   let s := e (sx - v.2)
@@ -57,7 +57,7 @@ def oneForward (D : LabeledBlocks K A B 2 b) (S : BlockShiftData Δ 2 b)
     sharedOutput e code t (sx - v.2))
 
 def twoForward (D : LabeledBlocks K A B 3 b) (S : BlockShiftData Δ 3 b)
-    (e : R ≃ LabelledResidue m) (code : R ≃ ZMod n)
+    (e : R ≃ LabelledResidue m copies) (code : R ≃ ZMod n)
     (H : (K × Δ) × R → ℤ) (x : ℤ) (sx : R) (k : K)
     (v : (K × Δ) × R) : ((ZMod 3 × ZMod b) × K) × ZMod n :=
   let s := e (sx - v.2)
@@ -67,7 +67,7 @@ def twoForward (D : LabeledBlocks K A B 3 b) (S : BlockShiftData Δ 3 b)
     sharedOutput e code t (sx - v.2))
 
 def oneActivationEquiv (D : LabeledBlocks K A B 2 b) (S : BlockShiftData Δ 2 b)
-    (e : R ≃ LabelledResidue m) (code : R ≃ ZMod n)
+    (e : R ≃ LabelledResidue m copies) (code : R ≃ ZMod n)
     (H : (K × Δ) × R → ℤ)
     (hA : ∀ v, (H v : ZMod 2) = S.rhoA v.1.2)
     (hB : ∀ v, (H v : ZMod b) = S.rhoB v.1.2)
@@ -83,14 +83,14 @@ def oneActivationEquiv (D : LabeledBlocks K A B 2 b) (S : BlockShiftData Δ 2 b)
       (Equiv.prodCongr (Equiv.refl ((ZMod 2 × ZMod b) × K)) (e.symm.trans code))
 
 def twoActivationEquiv (D : LabeledBlocks K A B 3 b) (S : BlockShiftData Δ 3 b)
-    (e : R ≃ LabelledResidue m) (code : R ≃ ZMod n)
+    (e : R ≃ LabelledResidue m copies) (code : R ≃ ZMod n)
     (H : (K × Δ) × R → ℤ)
     (hA : ∀ v, (H v : ZMod 3) = S.rhoA v.1.2)
     (hB : ∀ v, (H v : ZMod b) = S.rhoB v.1.2)
     (x : ℤ) (sx : R) (k : K) :
     ((K × Δ) × R) ≃ (((ZMod 3 × ZMod b) × K) × ZMod n) :=
   let E := sourceResidueEquiv sx e
-  let blocks := fun y : Fin 2 × ZMod 2 =>
+  let blocks := fun y : Fin copies × ZMod 2 =>
     BlockShiftData.blockInverseEquiv D S (fun v => H (v, E.symm (Sum.inr (Sum.inl y))))
       (fun v => hA (v, E.symm (Sum.inr (Sum.inl y))))
       (fun v => hB (v, E.symm (Sum.inr (Sum.inl y)))) x k
@@ -100,7 +100,7 @@ def twoActivationEquiv (D : LabeledBlocks K A B 3 b) (S : BlockShiftData Δ 3 b)
 
 theorem oneActivationEquiv_apply
     (D : LabeledBlocks K A B 2 b) (S : BlockShiftData Δ 2 b)
-    (e : R ≃ LabelledResidue m) (code : R ≃ ZMod n)
+    (e : R ≃ LabelledResidue m copies) (code : R ≃ ZMod n)
     (H : (K × Δ) × R → ℤ)
     (hA : ∀ v, (H v : ZMod 2) = S.rhoA v.1.2)
     (hB : ∀ v, (H v : ZMod b) = S.rhoB v.1.2)
@@ -134,7 +134,7 @@ theorem oneActivationEquiv_apply
 
 theorem twoActivationEquiv_apply
     (D : LabeledBlocks K A B 3 b) (S : BlockShiftData Δ 3 b)
-    (e : R ≃ LabelledResidue m) (code : R ≃ ZMod n)
+    (e : R ≃ LabelledResidue m copies) (code : R ≃ ZMod n)
     (H : (K × Δ) × R → ℤ)
     (hA : ∀ v, (H v : ZMod 3) = S.rhoA v.1.2)
     (hB : ∀ v, (H v : ZMod b) = S.rhoB v.1.2)
@@ -168,7 +168,7 @@ theorem twoActivationEquiv_apply
 
 theorem oneForward_bijective
     (D : LabeledBlocks K A B 2 b) (S : BlockShiftData Δ 2 b)
-    (e : R ≃ LabelledResidue m) (code : R ≃ ZMod n)
+    (e : R ≃ LabelledResidue m copies) (code : R ≃ ZMod n)
     (H : (K × Δ) × R → ℤ)
     (hA : ∀ v, (H v : ZMod 2) = S.rhoA v.1.2)
     (hB : ∀ v, (H v : ZMod b) = S.rhoB v.1.2)
@@ -182,7 +182,7 @@ theorem oneForward_bijective
 
 theorem twoForward_bijective
     (D : LabeledBlocks K A B 3 b) (S : BlockShiftData Δ 3 b)
-    (e : R ≃ LabelledResidue m) (code : R ≃ ZMod n)
+    (e : R ≃ LabelledResidue m copies) (code : R ≃ ZMod n)
     (H : (K × Δ) × R → ℤ)
     (hA : ∀ v, (H v : ZMod 3) = S.rhoA v.1.2)
     (hB : ∀ v, (H v : ZMod b) = S.rhoB v.1.2)
