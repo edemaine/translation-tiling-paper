@@ -10,7 +10,7 @@ open Compiler.Effective
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 10000
 
-private theorem tightCount_mono (H : ℕ → ℕ) (h : ℕ) (hb : ∀ j<17, H j≤h) :
+theorem tightCount_mono (H : ℕ → ℕ) (h : ℕ) (hb : ∀ j<17, H j≤h) :
     tightCountCap H≤tightCountCap (fun _ => h) := by
   unfold tightCountCap
   apply Nat.add_le_add_left
@@ -19,7 +19,7 @@ private theorem tightCount_mono (H : ℕ → ℕ) (h : ℕ) (hb : ∀ j<17, H j�
   have hb' := hb j (List.mem_range.mp hj)
   gcongr
 
-private theorem tightCount_const (h : ℕ) : tightCountCap (fun _ => h) = 1172*h+631 := by
+theorem tightCount_const (h : ℕ) : tightCountCap (fun _ => h) = 1172*h+631 := by
   unfold tightCountCap
   rw [show List.range 17 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] by decide]
   norm_num

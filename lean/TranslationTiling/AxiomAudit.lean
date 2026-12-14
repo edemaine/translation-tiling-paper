@@ -508,6 +508,7 @@ run_cmd do
       ``TranslationTiling.FiniteCompiler.Effective.seedBestAssembly_precise,
       ``TranslationTiling.FiniteCompiler.Packed.CommonEight.compileSlotWith_computable,
       ``TranslationTiling.FiniteCompiler.Packed.CommonEight.compileSlotWith_emptyWord,
+      ``TranslationTiling.FiniteCompiler.Packed.CommonEight.compileSlotWith_sparseVolume,
       ``TranslationTiling.Compiler.Size.compileCommonEight_facts,
       ``TranslationTiling.Compiler.Size.compileCommonEight_computable,
       ``TranslationTiling.Abstract.tiling_reduction,

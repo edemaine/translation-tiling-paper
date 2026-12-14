@@ -114,6 +114,46 @@ def sparseVolumeCap (H : List ℕ) (R mass q jumps : ℕ) : ℕ :=
     (Rails.RectangularStrips.tightCountCap (fun s => H.getD s 0))
     (RectangularLattice.height (4*R+1)) jumps
 
+theorem sparseVolumeCap_mono {H : List ℕ} {R M p q j S : ℕ} (hp : p≤q) (hj : j≤S) :
+    sparseVolumeCap H R M p j≤sparseVolumeCap H R M q S := by
+  unfold sparseVolumeCap Rails.SparsePalette.sparseFrameCap
+  gcongr
+
+/-- The part of the frame bound beyond the term proportional to the period. -/
+def sparseFrameOverhead (A S : ℕ) : ℕ :=
+  (3*A+12+24*(S+1))*(34*A+136)+68*404
+
+theorem sparseFrameOverhead_mono {A B S J : ℕ} (ha : A≤B) (hs : S≤J) :
+    sparseFrameOverhead A S≤sparseFrameOverhead B J := by
+  unfold sparseFrameOverhead
+  gcongr
+
+private theorem sparseFrameCap_of_period {A S R : ℕ} (h : sparseFrameOverhead A S≤R) :
+    Rails.SparsePalette.sparseFrameCap A (12*R+404) S ≤ 8*(817*R) := by
+  unfold Rails.SparsePalette.sparseFrameCap
+  apply Nat.mul_le_mul_left 8
+  rw [Nat.mul_add 68 (12*R) 404,show 68*(12*R) = 816*R by rw [← Nat.mul_assoc],
+    add_comm (816*R),← add_assoc]
+  change sparseFrameOverhead A S+816*R ≤ _
+  have hR : R+816*R=817*R := by
+    calc
+      _ = (1+816)*R := by rw [Nat.add_mul,one_mul]
+      _ = _ := rfl
+  exact (Nat.add_le_add_right h _).trans_eq hR
+
+theorem sparseVolumeCap_linear {H : List ℕ} {R M q S : ℕ}
+    (h : sparseFrameOverhead (Rails.RectangularStrips.tightCountCap (fun s => H.getD s 0)) S≤R) :
+    sparseVolumeCap H R M q S ≤ 294120*(M*R)*q := by
+  have hB : RectangularLattice.height (4*R+1)=12*R+404 := by
+    unfold RectangularLattice.height
+    ring
+  have hshape := sparseFrameCap_of_period h
+  simp only [sparseVolumeCap,hB]
+  calc
+    _ ≤ 45*(M*q)*(8*(817*R)) := Nat.mul_le_mul_left (45*(M*q)) hshape
+    _ = (45*8*817)*(M*R)*q := by ac_rfl
+    _ = _ := rfl
+
 theorem guardedSparseAssembly_facts {N P X R M : ℕ} {H : List ℕ} {Fs : List CyclicTile}
     (hN : 0<N) (hP : 3<P) (hX : 2313≤X) (hpr : PrimeBound N P)
     (hP₁ : P≤X^2) (hP₂ : P+3≤2*X^2)

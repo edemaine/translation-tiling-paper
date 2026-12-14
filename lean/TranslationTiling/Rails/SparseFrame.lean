@@ -2584,54 +2584,61 @@ theorem frameGaps_marks (B : ℕ) (J : List ℕ) {k : ℕ} (hk : k≤B) (hJ : k�
   have h : k∈(markGaps (gapsFrom 0 (keptMarks B J))).map (0+·) := by rwa [he]
   simpa [frameGaps] using h
 
-def frameBreadth (a B : ℕ) (J : List ℕ) := FoldedPath.width a (frameGaps B J)
+/-- Height of a fold, chosen to reduce the area contributed by the long rail. -/
+def frameFoldHeight (a : ℕ) := 4*a+15
+
+def frameBreadth (a B : ℕ) (J : List ℕ) := FoldedPath.width (frameFoldHeight a) (frameGaps B J)
 def frameWidth (a B : ℕ) (J : List ℕ) := 3*a+12+8*frameBreadth a B J
-def frameDepth (a : ℕ) := 10*a+16
+def frameDepth (a : ℕ) := 34*a+136
 
 theorem sparse_frame_x (a B : ℕ) (J : List ℕ) (i : ℕ)
-    (hi : i≤(foldedTrack a (frameGaps B J)).steps) :
-    3*(a:ℤ)+2<(center a ((foldedTrack a (frameGaps B J)).position i)).1 ∧
-      (center a ((foldedTrack a (frameGaps B J)).position i)).1<(frameWidth a B J:ℤ)-2 := by
-  have h := foldedTrack_bounds a (frameGaps B J) (k:=i) hi
+    (hi : i≤(foldedTrack (frameFoldHeight a) (frameGaps B J)).steps) :
+    3*(a:ℤ)+2<(center a ((foldedTrack (frameFoldHeight a) (frameGaps B J)).position i)).1 ∧
+      (center a ((foldedTrack (frameFoldHeight a) (frameGaps B J)).position i)).1<(frameWidth a B J:ℤ)-2 := by
+  have h := foldedTrack_bounds (frameFoldHeight a) (frameGaps B J) (k:=i) hi
   unfold frameWidth frameBreadth center
   push_cast
   omega
 
 theorem sparse_frame_y (a B : ℕ) (J : List ℕ) (i : ℕ) :
-    2*(a:ℤ)+5≤(center a ((foldedTrack a (frameGaps B J)).position i)).2 ∧
-      (center a ((foldedTrack a (frameGaps B J)).position i)).2<(frameDepth a:ℤ)-1 := by
-  have h := FoldedPath.path_height (a:=a) (j:=i) (frameGaps B J)
+    2*(a:ℤ)+5≤(center a ((foldedTrack (frameFoldHeight a) (frameGaps B J)).position i)).2 ∧
+      (center a ((foldedTrack (frameFoldHeight a) (frameGaps B J)).position i)).2<(frameDepth a:ℤ)-1 := by
+  have h := FoldedPath.path_height (a:=frameFoldHeight a) (j:=i) (frameGaps B J)
   unfold frameDepth center
-  change _ ≤ 2*(a:ℤ)+9+8*((FoldedPath.path a (frameGaps B J) i).2:ℤ) ∧
-    2*(a:ℤ)+9+8*((FoldedPath.path a (frameGaps B J) i).2:ℤ)<_
+  unfold frameFoldHeight at h
+  change _ ≤ 2*(a:ℤ)+9+8*((FoldedPath.path (frameFoldHeight a) (frameGaps B J) i).2:ℤ) ∧
+    2*(a:ℤ)+9+8*((FoldedPath.path (frameFoldHeight a) (frameGaps B J) i).2:ℤ)<_
+  unfold frameFoldHeight
   push_cast
   omega
 
 /-- A uniform cap that accounts for the possible dependence of the fold width
 on the actual planar array size. -/
 def sparseFrameCap (A B S : ℕ) :=
-  8*((3*A+12+24*(S+1))*(10*A+16)+104*B)
+  8*((3*A+12+24*(S+1))*(34*A+136)+68*B)
 
-theorem frame_volume (a A B S : ℕ) (J : List ℕ) (ha : 0<a) (ha' : a≤A)
+theorem frame_volume (a A B S : ℕ) (J : List ℕ) (_ha : 0<a) (ha' : a≤A)
     (hcard : (keptMarks B J).length≤S+1) :
     8*frameWidth a B J*frameDepth a ≤ sparseFrameCap A B S := by
-  have hW := FoldedPath.path_width a (frameGaps B J)
+  have hW := FoldedPath.path_width (frameFoldHeight a) (frameGaps B J)
   rw [frameGaps_sum,show (frameGaps B J).length=(keptMarks B J).length from gapsFrom_length ..] at hW
-  have hb : frameWidth a B J≤3*a+12+24*(S+1)+8*(B/(a+1)) := by
+  have hb : frameWidth a B J≤3*a+12+24*(S+1)+8*(B/(frameFoldHeight a+1)) := by
     unfold frameWidth frameBreadth
     omega
-  have hH : frameDepth a≤13*(a+1) := by unfold frameDepth; omega
-  have hd : 8*(B/(a+1))*frameDepth a≤104*B := by
+  have hD : 8*frameDepth a = 68*(frameFoldHeight a+1) := by
+    unfold frameDepth frameFoldHeight
+    omega
+  have hd : 8*(B/(frameFoldHeight a+1))*frameDepth a≤68*B := by
     calc
-      _ ≤ 8*(B/(a+1))*(13*(a+1)) := Nat.mul_le_mul_left _ hH
-      _ = 104*(B/(a+1)*(a+1)) := by ring
-      _ ≤ 104*B := Nat.mul_le_mul_left _ (Nat.div_mul_le_self ..)
-  have hh : (3*a+12+24*(S+1))*frameDepth a≤(3*A+12+24*(S+1))*(10*A+16) := by
+      _ = (B/(frameFoldHeight a+1))*(8*frameDepth a) := by ring
+      _ = 68*(B/(frameFoldHeight a+1)*(frameFoldHeight a+1)) := by rw [hD]; ring
+      _ ≤ _ := Nat.mul_le_mul_left _ (Nat.div_mul_le_self ..)
+  have hh : (3*a+12+24*(S+1))*frameDepth a≤(3*A+12+24*(S+1))*(34*A+136) := by
     unfold frameDepth
     gcongr
   unfold sparseFrameCap
   calc
-    _ ≤ 8*((3*a+12+24*(S+1)+8*(B/(a+1)))*frameDepth a) := by
+    _ ≤ 8*((3*a+12+24*(S+1)+8*(B/(frameFoldHeight a+1)))*frameDepth a) := by
       rw [← mul_assoc]
       exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hb)
     _ ≤ _ := by rw [add_mul]; exact Nat.mul_le_mul_left _ (Nat.add_le_add hh hd)
@@ -2652,7 +2659,7 @@ variable (X : Tile 3) (B : ℕ) (J : List ℕ)
 local notation "a" => X.length
 local notation "W" => frameWidth X.length B J
 local notation "H" => frameDepth X.length
-local notation "T" => foldedTrack X.length (frameGaps B J)
+local notation "T" => foldedTrack (frameFoldHeight X.length) (frameGaps B J)
 
 def tableRead (n : ℕ) (table : List ℕ) (j : ℕ) := table.getD (j%n) 0
 
@@ -2916,7 +2923,7 @@ private theorem markGaps_primrec : Primrec markGaps :=
 
 @[fun_prop] private theorem frameWidth_primrec :
     Primrec (fun z : ℕ×ℕ×List ℕ => frameWidth z.1 z.2.1 z.2.2) := by
-  unfold frameWidth frameBreadth
+  unfold frameWidth frameBreadth frameFoldHeight
   fun_prop
 
 private theorem findList {α β : Type*} [Primcodable α] [Primcodable β]
@@ -2930,13 +2937,13 @@ abbrev PaintInput := (ℕ×ℕ×List ℕ) × (List ℕ×List ℕ) × (ℤ×ℤ×
 private def paintInput (z : PaintInput) : ℕ :=
   paint z.1.1 (frameWidth z.1.1 z.1.2.1 z.1.2.2)
     (tableRead z.1.1 z.2.1.1) (tableRead z.1.1 z.2.1.2)
-    (foldedTrack z.1.1 (frameGaps z.1.2.1 z.1.2.2)) z.2.2.1 z.2.2.2.1 z.2.2.2.2
+    (foldedTrack (frameFoldHeight z.1.1) (frameGaps z.1.2.1 z.1.2.2)) z.2.2.1 z.2.2.2.1 z.2.2.2.2
 
 @[fun_prop] private theorem position_primrec :
     Primrec (fun z : PaintInput×ℕ =>
-      (foldedTrack z.1.1.1 (frameGaps z.1.1.2.1 z.1.1.2.2)).position z.2) :=
+      (foldedTrack (frameFoldHeight z.1.1.1) (frameGaps z.1.1.2.1 z.1.1.2.2)).position z.2) :=
   FoldedPath.path_primrec.comp (show Primrec (fun z : PaintInput×ℕ =>
-    (z.1.1.1,frameGaps z.1.1.2.1 z.1.1.2.2,z.2)) by fun_prop)
+    (frameFoldHeight z.1.1.1,frameGaps z.1.1.2.1 z.1.1.2.2,z.2)) by unfold frameFoldHeight; fun_prop)
 
 @[fun_prop] private theorem center_primrec : Primrec (fun z : ℕ×Address => center z.1 z.2) := by
   unfold center
@@ -2995,7 +3002,7 @@ open scoped Classical
 noncomputable section
 set_option maxHeartbeats 2500000
 
-private def trackFor (z : PaintInput) : Track := foldedTrack z.1.1 (frameGaps z.1.2.1 z.1.2.2)
+private def trackFor (z : PaintInput) : Track := foldedTrack (frameFoldHeight z.1.1) (frameGaps z.1.2.1 z.1.2.2)
 
 @[fun_prop] private theorem trackPosition_primrec {α : Type*} [Primcodable α]
     {f : α → PaintInput} {g : α → ℕ} (hf : Primrec f) (hg : Primrec g) :
@@ -3109,10 +3116,10 @@ private theorem paintInput_primrec : Primrec paintInput := by
     (Primrec.option_casesOn paintEdge_primrec
       (Primrec.option_casesOn hConn fallbackColor_primrec hrail) hEdge) hrail).of_eq (fun z => by
     unfold paintInput paint trackFor
-    cases findVertex z.1.1 (foldedTrack z.1.1 (frameGaps z.1.2.1 z.1.2.2)) (z.2.2.1,z.2.2.2.1)
-    · cases findEdge z.1.1 (foldedTrack z.1.1 (frameGaps z.1.2.1 z.1.2.2)) (z.2.2.1,z.2.2.2.1) with
+    cases findVertex z.1.1 (foldedTrack (frameFoldHeight z.1.1) (frameGaps z.1.2.1 z.1.2.2)) (z.2.2.1,z.2.2.2.1)
+    · cases findEdge z.1.1 (foldedTrack (frameFoldHeight z.1.1) (frameGaps z.1.2.1 z.1.2.2)) (z.2.2.1,z.2.2.2.1) with
       | none => cases (if z.2.2.2.2=0 then findConnector z.1.1
-          (foldedTrack z.1.1 (frameGaps z.1.2.1 z.1.2.2)) (z.2.2.1,z.2.2.2.1) else none) <;> rfl
+          (foldedTrack (frameFoldHeight z.1.1) (frameGaps z.1.2.1 z.1.2.2)) (z.2.2.1,z.2.2.2.1) else none) <;> rfl
       | some i => cases i; rfl
     · rfl)
 

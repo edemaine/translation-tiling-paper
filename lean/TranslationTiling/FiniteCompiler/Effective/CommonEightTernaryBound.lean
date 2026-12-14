@@ -24,16 +24,14 @@ private theorem ternary_range_log (windows : WindowCertificate) (T : LeanWang.Ti
   have hlo : 3^(k-1)+1≤T.length :=
     Nat.pow_pred_clog_lt_self (by decide : 1<(3:ℕ)) (by omega : 1<T.length)
   obtain ⟨⟨e,u,g,l⟩,hr⟩ := ternaryNumberChecks hk hK
-  obtain ⟨hR,hVol,hu,hg,hl,hu₀,hg₀,he⟩ := hr
+  obtain ⟨hVol,hu,hg,hl,hu₀,hg₀,he⟩ := hr
   have hOrder := ternaryOrders_of_range windows hk hK
-  have hRel : 4*(coarseCount k)^2+412≤(rankedSlotOrders k 1).2 :=
-    (show 4*(coarseCount k)^2+412≤2^(147+22*k) from hR).trans hOrder.2
-  have hbound := ternaryVolume_of_bounds T (by omega) hcap hOrder.1 hRel
+  have hbound := ternaryVolume_of_bounds T hk hK (by omega) hcap hOrder.1 hOrder.2
   have hbound' : scaledCubeCount (compileSlotWith T k 1 1)≤volume k := by
     unfold volume
     calc
-      _ ≤ 4680*(2^718*lowBound k^(4*k)*markerProduct k*fallbackProduct)*
-          coarseStack k*(coarseCount k+5) := hbound
+      _ ≤ 294120*(2^718*lowBound k^(4*k)*markerProduct k*fallbackProduct)*
+          coarseStack k := hbound
       _ = _ := by ac_rfl
   have hc : (compileSlotWith T k 1 1).length≤2^e :=
     Nat.le_of_mul_le_mul_left (hbound'.trans hVol) discardedOrder_pos
@@ -48,12 +46,8 @@ private theorem ternary_range_log (windows : WindowCertificate) (T : LeanWang.Ti
   rw [lg_two_pow] at hlog
   have hn₀ : 2≤3^(k-1)+1 := by have := Nat.one_le_pow (k-1) 3 (by decide); omega
   have hB : (e:ℝ)≤eightGrowth (3^(k-1)+1) := by
-    rcases he with he|⟨hk7,he⟩
-    · exact eightGrowth_ge_of_dyadic hn₀
-        (by simpa only [Nat.add_assoc,show (1:ℕ)+2=3 by decide] using hu) hg hl hu₀ hg₀ he
-    · rw [hk7]
-      apply (show (e:ℝ)≤(1952:ℝ) by exact_mod_cast he).trans
-      apply eightGrowth_ge_of_scaled_dyadic (b:=7) (u:=1218) (g:=416) (l:=217) <;> decide +kernel
+    exact eightGrowth_ge_of_dyadic hn₀
+      (by simpa only [Nat.add_assoc,show (1:ℕ)+2=3 by decide] using hu) hg hl hu₀ hg₀ he
   exact hlog.trans (hB.trans (eightGrowth_mono hn₀ hlo))
 
 theorem compileTernary_log (windows : WindowCertificate) (T : LeanWang.TileSet) (hlo : 2≤T.length) (hhi : T.length≤3^647) :
