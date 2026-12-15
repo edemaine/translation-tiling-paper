@@ -18,8 +18,26 @@ theorem reservedPrimeThreshold_le (X P : ℕ) :
   unfold reservedPrimeThreshold reservedThreshold
   split <;> gcongr <;> decide
 
+/-- Grid primes for the short certified stack sizes. -/
+def stackGridPrime (q : ℕ) : ℕ :=
+  if q=532695619 then 7297 else
+  if q=30413680819 then 55147 else
+  if q=2259372779773 then 475327 else 2879
+
+@[fun_prop] private theorem stackGridPrime_primrec : Primrec stackGridPrime := by
+  unfold stackGridPrime
+  fun_prop
+
+private theorem stackGridPrime_spec (q : ℕ) : 3≤stackGridPrime q ∧ (stackGridPrime q).Prime := by
+  unfold stackGridPrime
+  split
+  · exact ⟨by decide,Nat.prime_def_minFac.mpr (by decide +kernel)⟩
+  split
+  · exact ⟨by decide,Nat.prime_def_minFac.mpr (by decide +kernel)⟩
+  split <;> exact ⟨by decide,Nat.prime_def_minFac.mpr (by decide +kernel)⟩
+
 private def GridStackSize (X q : ℕ) : Prop :=
-  X≤2879 ∧ 3≤q ∧ Stacking.GridFits 2879 q
+  X≤stackGridPrime q ∧ 3≤q ∧ Stacking.GridFits (stackGridPrime q) q
 
 private def stackPrimeSize (four : Bool) (X P q : ℕ) : Prop :=
   reservedPrimeThreshold X P < q ∨
@@ -50,13 +68,18 @@ theorem reservedPrimeCap_le_of_pathPrime {X P q : ℕ} (hq : q.Prime) (hP : P < 
     (hsize : Stacking.PathPrimeSize X q) : reservedPrimeCap X P ≤ q :=
   reservedPrimeCap_min hq (Or.inr ⟨hP,Or.inl hsize⟩)
 
+theorem reservedPrimeCap_four_grid {X P q : ℕ} (hq : q.Prime) (hP : P<q)
+    (hX : X≤stackGridPrime q) (h3 : 3≤q) (hfit : Stacking.GridFits (stackGridPrime q) q) :
+    reservedPrimeCapWith true X P ≤ q :=
+  reservedPrimeCap_min hq (Or.inr ⟨hP,Or.inr ⟨rfl,hX,h3,hfit⟩⟩)
+
 theorem reservedPrimeCap_four_small {X P : ℕ} (hX : X≤2879) (hP : P<82920961) :
     reservedPrimeCapWith true X P ≤ 82920961 := by
   have hq : Nat.Prime 82920961 := by rw [Nat.prime_def_minFac]; decide +kernel
   have hf : Stacking.GridFits 2879 82920961 := by
     unfold Stacking.GridFits Stacking.reserveCount Stacking.gridWidth
     decide
-  exact reservedPrimeCap_min hq (Or.inr ⟨hP,Or.inr ⟨rfl,hX,by decide,hf⟩⟩)
+  exact reservedPrimeCap_four_grid hq hP hX (by decide) hf
 
 private theorem reservedPrimeCapWith_le_twice_threshold (four : Bool) (X P : ℕ) :
     reservedPrimeCapWith four X P ≤ 2*reservedPrimeThreshold X P := by
@@ -197,14 +220,14 @@ private theorem exists_reserved_partition_at (four : Bool) (s P X i R q : ℕ) (
     rotate_right 2
     · exact Stacking.partition_reserved_paths (s+1) X q (by omega) hs hq hpath D hD ⟨i,hi⟩
     · subst four
-      have hp : Nat.Prime 2879 := by decide +kernel
+      obtain ⟨hp₀,hp⟩ := stackGridPrime_spec q
       let step := ((4*R:ℕ):ZMod q)
 
       let nzStep := if step=0 then (1:ZMod q) else step
       letI : Fact q.Prime := ⟨hq⟩
       have hnz : nzStep ≠ 0 := by unfold nzStep; split <;> simp_all
-      obtain ⟨E,he,hd,hr⟩ := Stacking.partition_reserved_grid (s+1) 2879 q (hs.trans hX)
-        (by decide) hq' hp hq hfit nzStep hnz ⟨i,hi⟩
+      obtain ⟨E,he,hd,hr⟩ := Stacking.partition_reserved_grid (s+1) (stackGridPrime q) q (hs.trans hX)
+        hp₀ hq' hp hq hfit nzStep hnz ⟨i,hi⟩
       refine ⟨E,he,hd,?_⟩
       intro z hz
       obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz

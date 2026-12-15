@@ -12,7 +12,7 @@ attribute [local irreducible] slotSearchCap AxisParameters.axisFallbackCap Ranke
 
 private abbrev axisCap := AxisParameters.axisFallbackCap
 
-private def A : ℕ := slotWindowCap SlotParameters.slotBasePrimeCap (8*8)
+private def A : ℕ := 4128
 
 private def primeEstimate (j : ℕ) : ℕ :=
   let h := Nat.log 2 j+1

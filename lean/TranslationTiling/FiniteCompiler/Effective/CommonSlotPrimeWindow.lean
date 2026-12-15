@@ -49,6 +49,14 @@ theorem slotPrimeAt_le_window {t c i B : ℕ} (hi : i<c)
   slotPrimeAt_le_of_distinct hi _ (slotPrimeInterval_nodup ..) (hi.trans_le hw)
     (fun p hp => mem_slotPrimeInterval.mp hp)
 
+theorem slotPrimeAt_index_mono {t c i j : ℕ} (hi : i<c) (hj : j<c) (h : i≤j) :
+    slotPrimeAt t c i ≤ slotPrimeAt t c j := by
+  rcases h.eq_or_lt with rfl | h
+  · exact le_rfl
+  rw [slotPrimeAt_eq_getElem hi, slotPrimeAt_eq_getElem hj]
+  exact (List.pairwise_iff_getElem.mp (slotPrimeInterval_increasing ..) i j
+    (hi.trans_le (slotPrimePool_length t c)) (hj.trans_le (slotPrimePool_length t c)) h).le
+
 theorem slotPrimeAt_threshold_mono {t u c i : ℕ} (htu : t≤u) (hi : i<c) :
     slotPrimeAt t c i ≤ slotPrimeAt u c i := by
   let L := slotPrimePool u c

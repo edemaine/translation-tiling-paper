@@ -3622,14 +3622,18 @@ so the leading coefficient drops to $9/\lg 15$.
 
 For fewer than $2^{1024}$ Wang tiles, we use the eight-column arithmetic
 frame with ternary words. We bound the volumes directly for word lengths
-up to six and use certified prime counts and the sparse rail volume
-estimate for the remaining word lengths in this range.
+up to six, with smaller prime tables for two and three digits. Counting
+the $1180$ arithmetic guard masks directly also lets us use smaller
+stacking grids in this range. Starting at seven digits, we choose each
+low prime above $251$ times the largest selected marker prime and
+combine certified prime counts with the sparse rail volume estimate.
 For $2^{1024}\leq n<2^{2^{51}}$, we use split indices with eight slots in
-each ranked word and check the estimates on dyadic subintervals.
+each ranked word. We check the estimates on dyadic subintervals using
+the fallback-prime cap $4128$.
 For $n\geq 2^{2^{51}}$, the general split-index estimates apply.
 The uniform bound for $n\geq2$ is
 $$
-  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+110}\cdot 2^{711}.
+  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+101}\cdot 2^{710}.
 $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in

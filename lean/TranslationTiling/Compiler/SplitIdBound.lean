@@ -673,11 +673,11 @@ theorem compileSplitIdMid_log_le (T : TileSet) (hb : 10≤axisInputLog T.length)
     (hcert : ∀ b i : ℕ, 10≤b → b≤50 → i<16 →
       let L := intervalStart b i
       let K := intervalMaxDigits b i
-      4000000*r K≤L*(4000000*110+2303623*(Nat.log 2 (L^4)+Nat.log 2 (b^4))))
+      4000000*r K≤L*(4000000*101+2303623*(Nat.log 2 (L^4)+Nat.log 2 (b^4))))
     (hhi : axisInputLog T.length≤50) :
     let u := Real.logb 2 ((T.length:ℝ)+2)
     Real.logb 2 (scaledCubeCount (compileSplitIdMid T):ℝ) ≤
-      (2.303623*(Real.logb 2 u+Real.logb 2 (Real.logb 2 u))+110)*u := by
+      (2.303623*(Real.logb 2 u+Real.logb 2 (Real.logb 2 u))+101)*u := by
   let n := T.length
   let b := axisInputLog n
   let u := Real.logb 2 ((n:ℝ)+2)
@@ -702,20 +702,20 @@ theorem compileSplitIdMid_log_le (T : TileSet) (hb : 10≤axisInputLog T.length)
       (lg_mono (show 0<(n:ℝ) by positivity) (by linarith))))
   have hblg : Real.logb 2 (b:ℝ)≤Real.logb 2 g := lg_mono (by positivity) hbg
   have hcert' := hcert b i hb hhi hi
-  have hcertℝ : (4000000:ℝ)*r K≤(L:ℝ)*(4000000*110+2303623*
+  have hcertℝ : (4000000:ℝ)*r K≤(L:ℝ)*(4000000*101+2303623*
       ((Nat.log 2 (L^4):ℝ)+Nat.log 2 (b^4))) := by exact_mod_cast hcert'
   have hLL : (Nat.log 2 (L^4):ℝ)≤4*g :=
     (lg_natLog_pow_lower L hL).trans (mul_le_mul_of_nonneg_left hLg (by norm_num))
   have hBB : (Nat.log 2 (b^4):ℝ)≤4*Real.logb 2 g :=
     (lg_natLog_pow_lower b (by change 10≤b at hb; omega)).trans (mul_le_mul_of_nonneg_left hblg (by norm_num))
-  have hcoef : 0≤2.303623*(g+Real.logb 2 g)+110 := by
+  have hcoef : 0≤2.303623*(g+Real.logb 2 g)+101 := by
     have hg : 10≤g := (show (10:ℝ)≤b by exact_mod_cast hb).trans hbg
     have hlg := Real.logb_nonneg (by norm_num : (1:ℝ)<2) (show 1≤g by linarith)
     linarith
-  have hE : (r K:ℝ)≤(2.303623*(g+Real.logb 2 g)+110)*u := by
+  have hE : (r K:ℝ)≤(2.303623*(g+Real.logb 2 g)+101)*u := by
     have h₁ := mul_le_mul_of_nonneg_left (show
-      4000000*110+2303623*((Nat.log 2 (L^4):ℝ)+Nat.log 2 (b^4)) ≤
-        4000000*(2.303623*(g+Real.logb 2 g)+110) by linarith) (show 0≤(L:ℝ) by positivity)
+      4000000*101+2303623*((Nat.log 2 (L^4):ℝ)+Nat.log 2 (b^4)) ≤
+        4000000*(2.303623*(g+Real.logb 2 g)+101) by linarith) (show 0≤(L:ℝ) by positivity)
     have h₂ := mul_le_mul_of_nonneg_left hLu hcoef
     nlinarith only [hcertℝ,h₁,h₂]
   have hK := interval_maxDigits_bound T hb hi hhi'

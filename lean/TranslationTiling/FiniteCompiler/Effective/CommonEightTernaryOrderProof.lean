@@ -14,22 +14,17 @@ attribute [local irreducible] slotSearchCap slotPrimeAt
 
 /-- Prime counts used to bound the ternary slot order. -/
 structure WindowCertificate : Prop where
-  oldCount0 : 48 ≤ (slotPrimeInterval 2208 2591).length
   markerCount0 : 48 ≤ (slotPrimeInterval 1024 1373).length
-  lowCount0 : 16 ≤ (slotPrimeInterval 3062336 3062621).length
-  lowCountSeven : 14 ≤ (slotPrimeInterval 3062336 3062557).length
-  oldCount1 : 174 ≤ (slotPrimeInterval 2208 3593).length
+  lowCount0 : 16 ≤ (slotPrimeInterval 344623 344819).length
+  lowCountSeven : 14 ≤ (slotPrimeInterval 328057 328249).length
   markerCount1 : 174 ≤ (slotPrimeInterval 1024 2339).length
-  lowCount1 : 58 ≤ (slotPrimeInterval 6332288 6333127).length
-  oldCount2 : 678 ≤ (slotPrimeInterval 2208 7993).length
+  lowCount1 : 58 ≤ (slotPrimeInterval 587089 587749).length
   markerCount2 : 678 ≤ (slotPrimeInterval 1024 6571).length
-  lowCount2 : 226 ≤ (slotPrimeInterval 19412096 19415911).length
-  oldCount3 : 2352 ≤ (slotPrimeInterval 2208 24097).length
+  lowCount2 : 226 ≤ (slotPrimeInterval 1649321 1652513).length
   markerCount3 : 2352 ≤ (slotPrimeInterval 1024 22573).length
-  lowCount3 : 784 ≤ (slotPrimeInterval 62855744 62869837).length
-  oldCount4 : 3882 ≤ (slotPrimeInterval 2208 40093).length
+  lowCount3 : 784 ≤ (slotPrimeInterval 5665823 5678077).length
   markerCount4 : 3882 ≤ (slotPrimeInterval 1024 38447).length
-  lowCount4 : 1294 ≤ (slotPrimeInterval 102562304 102585979).length
+  lowCount4 : 1294 ≤ (slotPrimeInterval 9650197 9670931).length
 
 
 private theorem interval_count_mono {t t' b b' : ℕ} (ht : t'≤t) (hb : b≤b') :
@@ -39,90 +34,17 @@ private theorem interval_count_mono {t t' b b' : ℕ} (ht : t'≤t) (hb : b≤b'
   have h₂ := Nat.monotone_primeCounting ht
   omega
 
-private theorem markerShort_of_count {k : ℕ}
-    (hc : 6*k≤(slotPrimeInterval 2208 (2208+32*(6*k+1))).length) :
-    separateMarkerCap k 1=2208+32*(6*k+1) := by
-  rw [separateMarkerCap,show fallbackCap 1=2208 from slotSearchCap_2048_4,Nat.mul_one]
-  have hlog {v : ℕ} (hv : 128≤v) : 7≤Nat.log 2 v :=
-    (Nat.le_log_iff_pow_le (by decide) (by omega)).mpr hv
-  apply slotSearchCap_eq_short _ _ hc
-  · have h := Nat.mul_le_mul_left (4*(2208+6*k+16))
-      (Nat.add_le_add_right (hlog (v:=2208+6*k+16) (by omega)) 1)
-    unfold guardedPrimeCap
-    omega
-  · let b := max 2208 (guardedPrimeCap (6*k+16))
-    have hb : 2208≤b := le_max_left _ _
-    have hg : 2≤Nat.log 2 (6*k+16)+1 := by
-      have h := (Nat.le_log_iff_pow_le (by decide : 1<2) (by omega : 6*k+16≠0)).mpr
-        (show 2^1≤6*k+16 by omega)
-      omega
-    have hm := (Nat.mul_le_mul_left (4*(6*k+16)) hg).trans (le_max_right (2208:ℕ) _)
-    change 2208+32*(6*k+1)≤8*b
-    change 4*(6*k+16)*2≤b at hm
-    omega
-
-private theorem markerShort (windows : WindowCertificate) {k : ℕ} (hk : 7≤k) (hK : k≤647) :
-    separateMarkerCap k 1=2208+32*(6*k+1) := by
-  apply markerShort_of_count
-  by_cases h₀ : k≤8
-  · exact (show 6*k≤48 by omega).trans
-      (windows.oldCount0.trans (interval_count_mono le_rfl (by omega)))
-  by_cases h₁ : k≤29
-  · exact (show 6*k≤174 by omega).trans
-      (windows.oldCount1.trans (interval_count_mono le_rfl (by omega)))
-  by_cases h₂ : k≤113
-  · exact (show 6*k≤678 by omega).trans
-      (windows.oldCount2.trans (interval_count_mono le_rfl (by omega)))
-  by_cases h₃ : k≤392
-  · exact (show 6*k≤2352 by omega).trans
-      (windows.oldCount3.trans (interval_count_mono le_rfl (by omega)))
-  · exact (show 6*k≤3882 by omega).trans
-      (windows.oldCount4.trans (interval_count_mono le_rfl (by omega)))
-
 private theorem low_eq {k : ℕ} (hk : 7≤k) (i : ℕ) :
-    rankedLowAt k 1 i=slotPrimeAt (811*separateMarkerCap k 1) (2*k) i := by
+    rankedLowAt k 1 i=slotPrimeAt (251*lastTernaryMarker k) (2*k) i := by
   simp only [rankedLowAt,separateLowThreshold,show k≠1 by omega, show k≠2 by omega,
     show ¬k≤6 by omega,show ¬24≤(1:ℕ) by decide, false_and,and_false,
-    true_and,ite_false,ite_true,Nat.mul_one]
+    true_and,ite_false,ite_true,Nat.mul_one,hk]
 
 private theorem marker_eq {k : ℕ} (hk : 7≤k) (i j : ℕ) :
     rankedMarkerAt k 1 i j=slotPrimeAt 1024 (6*k) (j+3*i) := by
   simp only [rankedMarkerAt,separateMarkerThreshold,show k≠1 by omega, show k≠2 by omega,
     show ¬k≤6 by omega,show ¬24≤(1:ℕ) by decide, false_and,and_false,
     true_and,ite_false,ite_true,Nat.mul_one]
-
-private theorem low_le (windows : WindowCertificate) {k i : ℕ} (hk : 7≤k) (hK : k≤647) (hi : i<2*k) :
-    rankedLowAt k 1 i≤lowBound k := by
-  rw [low_eq hk,markerShort windows hk hK]
-  apply slotPrimeAt_le_window hi
-  unfold lowBound
-  by_cases h₀ : k=7
-  · rw [if_pos h₀]
-    exact (show 2*k≤14 by omega).trans
-      (windows.lowCountSeven.trans (interval_count_mono (by omega) le_rfl))
-  rw [if_neg h₀]
-  by_cases h₁ : k≤8
-  · rw [if_pos h₁]
-    exact (show 2*k≤16 by omega).trans
-      (windows.lowCount0.trans (interval_count_mono (by omega) le_rfl))
-  rw [if_neg h₁]
-  by_cases h₂ : k≤29
-  · rw [if_pos h₂]
-    exact (show 2*k≤58 by omega).trans
-      (windows.lowCount1.trans (interval_count_mono (by omega) le_rfl))
-  rw [if_neg h₂]
-  by_cases h₃ : k≤113
-  · rw [if_pos h₃]
-    exact (show 2*k≤226 by omega).trans
-      (windows.lowCount2.trans (interval_count_mono (by omega) le_rfl))
-  rw [if_neg h₃]
-  by_cases h₄ : k≤392
-  · rw [if_pos h₄]
-    exact (show 2*k≤784 by omega).trans
-      (windows.lowCount3.trans (interval_count_mono (by omega) le_rfl))
-  rw [if_neg h₄]
-  exact (show 2*k≤1294 by omega).trans
-    (windows.lowCount4.trans (interval_count_mono (by omega) le_rfl))
 
 private theorem marker_le (windows : WindowCertificate) {k i j : ℕ} (hk : 7≤k) (hK : k≤647) (hi : i<2*k) (hj : j<3) :
     rankedMarkerAt k 1 i j≤markerBound k := by
@@ -165,6 +87,47 @@ private theorem markerSevenAt {j : ℕ} (hj : j<42) :
     rcases hij.eq_or_lt with rfl|hl
     · exact le_rfl
     · exact (List.pairwise_iff_getElem.mp firstMarkers_increasing i j hi' hj' hl).le
+
+private theorem low_le (windows : WindowCertificate) {k i : ℕ} (hk : 7≤k) (hK : k≤647) (hi : i<2*k) :
+    rankedLowAt k 1 i≤lowBound k := by
+  rw [low_eq hk]
+  apply slotPrimeAt_le_window hi
+  unfold lowBound
+  have hlast : lastTernaryMarker k≤markerBound k := by
+    unfold lastTernaryMarker
+    have h := marker_le windows hk hK (i:=2*k-1) (j:=2) (by omega) (by decide)
+    rw [marker_eq hk,show 2+3*(2*k-1)=6*k-1 by omega] at h
+    exact h
+  by_cases h₀ : k=7
+  · rw [if_pos h₀]
+    have hb : lastTernaryMarker k≤1307 := by
+      subst k
+      exact markerSevenAt (j:=41) (by decide)
+    exact (show 2*k≤14 by omega).trans
+      (windows.lowCountSeven.trans (interval_count_mono (Nat.mul_le_mul_left 251 hb) le_rfl))
+  rw [if_neg h₀]
+  by_cases h₁ : k≤8
+  · rw [if_pos h₁]
+    exact (show 2*k≤16 by omega).trans
+      (windows.lowCount0.trans (interval_count_mono (Nat.mul_le_mul_left 251 (by simpa only [markerBound,if_pos h₁] using hlast)) le_rfl))
+  rw [if_neg h₁]
+  by_cases h₂ : k≤29
+  · rw [if_pos h₂]
+    exact (show 2*k≤58 by omega).trans
+      (windows.lowCount1.trans (interval_count_mono (Nat.mul_le_mul_left 251 (by simpa only [markerBound,if_neg h₁,if_pos h₂] using hlast)) le_rfl))
+  rw [if_neg h₂]
+  by_cases h₃ : k≤113
+  · rw [if_pos h₃]
+    exact (show 2*k≤226 by omega).trans
+      (windows.lowCount2.trans (interval_count_mono (Nat.mul_le_mul_left 251 (by simpa only [markerBound,if_neg h₁,if_neg h₂,if_pos h₃] using hlast)) le_rfl))
+  rw [if_neg h₃]
+  by_cases h₄ : k≤392
+  · rw [if_pos h₄]
+    exact (show 2*k≤784 by omega).trans
+      (windows.lowCount3.trans (interval_count_mono (Nat.mul_le_mul_left 251 (by simpa only [markerBound,if_neg h₁,if_neg h₂,if_neg h₃,if_pos h₄] using hlast)) le_rfl))
+  rw [if_neg h₄]
+  exact (show 2*k≤1294 by omega).trans
+    (windows.lowCount4.trans (interval_count_mono (Nat.mul_le_mul_left 251 (by simpa only [markerBound,if_neg h₁,if_neg h₂,if_neg h₃,if_neg h₄] using hlast)) le_rfl))
 
 private theorem markerProd_le (windows : WindowCertificate) {k : ℕ} (hk : 7≤k) (hK : k≤647) :
     ((List.range (2*k)).map (fun i =>
@@ -216,12 +179,9 @@ private theorem lowProd_ge {k : ℕ} (hk : 7≤k) :
       apply List.prod_map_le_prod_map₀ _ _ (fun _ _ => Nat.zero_le _)
       intro i hi
       rw [low_eq hk]
-      have hc : 2208≤separateMarkerCap k 1 := by
-        unfold separateMarkerCap
-        rw [show fallbackCap 1=2208 from slotSearchCap_2048_4]
-        exact threshold_le_slotSearchCap ..
-      exact (show 2^11≤811*separateMarkerCap k 1 by omega).trans
-
+      have hc : 1024<lastTernaryMarker k :=
+        (slotPrimeAt_spec (threshold:=1024) (count:=6*k) (index:=6*k-1) (by omega)).2.1
+      exact (show 2^11≤251*lastTernaryMarker k by omega).trans
         (slotPrimeAt_spec (List.mem_range.mp hi)).2.1.le
 
 /-- The fixed arithmetic frame, low period, and ranked prime bounds. -/
@@ -233,9 +193,9 @@ theorem ternaryOrders_of_range (windows : WindowCertificate) {k : ℕ} (hk : 7�
     rankedMarkerAt k 1 i 0*rankedMarkerAt k 1 i 1*rankedMarkerAt k 1 i 2)).prod
   let F := ArithmeticMarkers.CommonEight.fullOrder/35
   have hf : ((List.range (4*1)).map (rankedFallbackAt k 1)).prod = fallbackProduct := by
-    have he : rankedFallbackAt k 1 = Packed.SlotParameters.slotFallbackAt 1 := by
+    have he : rankedFallbackAt k 1 = ternaryFallback := by
       funext i
-      exact if_neg (by omega : ¬(k=2 ∧ (1:ℕ)=1))
+      simp [rankedFallbackAt,show k≠2 by omega,show k≠3 by omega,hk]
     rw [he]
     decide +kernel
   have hF : ArithmeticMarkers.CommonEight.fullOrder = 35*F := by

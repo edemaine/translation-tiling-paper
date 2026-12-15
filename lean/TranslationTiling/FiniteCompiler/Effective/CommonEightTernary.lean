@@ -48,22 +48,25 @@ theorem compileTernary_oneTile (T : LeanWang.TileSet) (hT : T.length=1) :
     (compileSlotWith_emptyWord T hT).2.2.2
 
 private theorem growth2 : (7149:ℝ)/8≤eightGrowth 2 := by
-  apply eightGrowth_ge_of_scaled_dyadic (e:=7149) (d:=8) (b:=8) (u:=512) (g:=256) (l:=0) <;> decide +kernel
+  apply eightGrowth_ge_of_scaled_dyadic (e:=7149) (d:=8) (b:=10) (u:=2048) (g:=1024) (l:=0) <;> decide +kernel
 
-private theorem growth4 : (8047:ℝ)/8≤eightGrowth 4 := by
-  apply eightGrowth_ge_of_scaled_dyadic (e:=8047) (d:=8) (b:=9) (u:=1323) (g:=701) (l:=232) <;> decide +kernel
+private theorem growth4 : (7855:ℝ)/8≤eightGrowth 4 := by
+  apply eightGrowth_ge_of_scaled_dyadic (e:=7855) (d:=8) (b:=10) (u:=2647) (g:=1403) (l:=465) <;> decide +kernel
 
-private theorem growth10 : (9019:ℝ)/8≤eightGrowth 10 := by
-  apply eightGrowth_ge_of_scaled_dyadic (e:=9019) (d:=8) (b:=8) (u:=917) (g:=471) (l:=225) <;> decide +kernel
+private theorem growth5 : (7892:ℝ)/8≤eightGrowth 5 := by
+  apply eightGrowth_ge_of_scaled_dyadic (e:=7892) (d:=8) (b:=10) (u:=2874) (g:=1524) (l:=587) <;> decide +kernel
 
-private theorem growth28 : (9988:ℝ)/8≤eightGrowth 28 := by
-  apply eightGrowth_ge_of_scaled_dyadic (e:=9988) (d:=8) (b:=8) (u:=1256) (g:=587) (l:=306) <;> decide +kernel
+private theorem growth10 : (8751:ℝ)/8≤eightGrowth 10 := by
+  apply eightGrowth_ge_of_scaled_dyadic (e:=8751) (d:=8) (b:=10) (u:=3671) (g:=1886) (l:=902) <;> decide +kernel
+
+private theorem growth28 : (9946:ℝ)/8≤eightGrowth 28 := by
+  apply eightGrowth_ge_of_scaled_dyadic (e:=9946) (d:=8) (b:=10) (u:=5024) (g:=2349) (l:=1226) <;> decide +kernel
 
 private theorem growth82 : (10956:ℝ)/8≤eightGrowth 82 := by
-  apply eightGrowth_ge_of_scaled_dyadic (e:=10956) (d:=8) (b:=8) (u:=1636) (g:=685) (l:=363) <;> decide +kernel
+  apply eightGrowth_ge_of_scaled_dyadic (e:=10956) (d:=8) (b:=10) (u:=6545) (g:=2740) (l:=1454) <;> decide +kernel
 
 private theorem growth244 : (11925:ℝ)/8≤eightGrowth 244 := by
-  apply eightGrowth_ge_of_scaled_dyadic (e:=11925) (d:=8) (b:=8) (u:=2033) (g:=765) (l:=404) <;> decide +kernel
+  apply eightGrowth_ge_of_scaled_dyadic (e:=11925) (d:=8) (b:=10) (u:=8133) (g:=3061) (l:=1617) <;> decide +kernel
 
 theorem compileTernary_small_log (T : LeanWang.TileSet) (hlo : 2≤T.length) (hhi : T.length≤729) :
     Real.logb 2 ((compileTernary T).length:ℝ) ≤ eightGrowth T.length := by
@@ -93,18 +96,20 @@ theorem compileTernary_small_log (T : LeanWang.TileSet) (hlo : 2≤T.length) (hh
   · have hlo' : 4≤T.length := by
       change 3^(2-1)<T.length at hl
       omega
-    apply finish (n:=4) (e:=8047) (by decide) hlo' growth4
-    exact twoDigitCubeCount T hlo' hu
+    by_cases he : T.length=4
+    · exact finish (n:=4) (e:=7855) (by decide) hlo' growth4 (fourTileCubeCount T he)
+    · have h₅ : 5≤T.length := by omega
+      exact finish (n:=5) (e:=7892) (by decide) h₅ growth5 (twoDigitCubeCount T h₅ hu)
   · have hlo' : 10≤T.length := by
       change 3^(3-1)<T.length at hl
       omega
-    apply finish (n:=10) (e:=9019) (by decide) hlo' growth10
+    apply finish (n:=10) (e:=8751) (by decide) hlo' growth10
     exact compileSlotWith_widthOne_eighthPower T (k:=3) (by decide) (by decide) (by omega)
       (show T.length≤3^3 from hu)
   · have hlo' : 28≤T.length := by
       change 3^(4-1)<T.length at hl
       omega
-    apply finish (n:=28) (e:=9988) (by decide) hlo' growth28
+    apply finish (n:=28) (e:=9946) (by decide) hlo' growth28
     exact compileSlotWith_widthOne_eighthPower T (k:=4) (by decide) (by decide) (by omega)
       (show T.length≤3^4 from hu)
   · have hlo' : 82≤T.length := by

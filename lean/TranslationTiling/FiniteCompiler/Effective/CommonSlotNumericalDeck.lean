@@ -195,6 +195,12 @@ theorem numericalSlotTests_length (T : LeanWang.TileSet) (N k m w : ℕ) :
   simpa only [Nat.add_zero] using numericalSlotTests_length_of_guards T N k m w 0
     (by simpa only [Nat.add_zero] using numericalGuardMasks_length T N k m w)
 
+theorem numericalSlotTests_length_tight (T : LeanWang.TileSet) (N k m w : ℕ) :
+    (numericalSlotTests T N k m w).length+1 ≤ slotDeckCap k m ((slotRadix m w)^k)-1133 := by
+  have h := (numericalGuardMasks_length_le_raw T N k m w).trans (rawGuardedMasks_length T _)
+  have hg := numericalSlotTests_length_of_guards T N k m w 1133 (by omega)
+  omega
+
 theorem numericalSlotTests_length_emptyWord (T : LeanWang.TileSet) (N : ℕ) :
     (numericalSlotTests T N 0 0 0).length+1 ≤ 2876 := by
   have ha : ArithmeticMarkers.CommonEight.baseline.length ≤ 422 := ArithmeticMarkers.CommonEight.baseline_length
@@ -223,11 +229,13 @@ theorem numericalSlotTests_length_small (T : LeanWang.TileSet) (N k : ℕ) (hk :
   omega
 
 theorem numericalSlotTests_length_four (T : LeanWang.TileSet) (N : ℕ) (hn : T.length = 4) :
-    (numericalSlotTests T N 2 1 1).length+1 ≤ slotDeckCap 2 1 9 - 936 := by
-  have h := numericalSlotTests_length_of_guards T N 2 1 1 936
-    ((Nat.add_le_add_right (numericalGuardMasks_length_le_raw T N 2 1 1) _).trans
-      ((rawGuardedMasks_length_four T hn).trans (by decide)))
-  change (numericalSlotTests T N 2 1 1).length+1+936 ≤ slotDeckCap 2 1 9 at h
+    (numericalSlotTests T N 2 1 1).length+1 ≤ slotDeckCap 2 1 9 - 2069 := by
+  have h₀ := (Nat.add_le_add_right (numericalGuardMasks_length_le_raw T N 2 1 1) 936).trans
+    (rawGuardedMasks_length_four T hn)
+  have h := numericalSlotTests_length_of_guards T N 2 1 1 2069 (by
+    change (numericalGuardMasks T N 2 1 1).length+2069 ≤ 2313+72*9^2
+    omega)
+  change (numericalSlotTests T N 2 1 1).length+1+2069 ≤ slotDeckCap 2 1 9 at h
   omega
 
 section

@@ -57,8 +57,8 @@ private theorem compileSlot_twoOrThree_volume (T : LeanWang.TileSet) (hlo : 2 �
 private theorem compileSlot_twoDigit_volume (T : LeanWang.TileSet)
     (hlo : 4 ≤ T.length) (hhi : T.length ≤ 9) {count q : ℕ}
     (hcount : (numericalSlotTests T (rankedSlotOrders 2 1).1 2 1 1).length.succ ≤ count)
-    (hq : q.Prime)
-    (hM : reservedPrimeThreshold (slotStackTestCap 5793952 count) 5793952 < q) :
+    (hstack : ∀ X, 2313≤X → X≤slotStackTestCap 5793952 count →
+      reservedPrimeCapWith true X 5793952≤q) :
     let nr := rankedSlotOrders 2 1
     scaledCubeCount (compileSlotWith T 2 1 1) ≤ 294120*(nr.1/35)*q := by
   have hv := compileSlotWith_sparseVolume T (k:=2) (by omega) hhi (by decide +kernel)
@@ -78,9 +78,12 @@ private theorem compileSlot_twoDigit_volume (T : LeanWang.TileSet)
     simp only [P,assemblyPrimeCap,slotPrimeCap,slotStackPrimeCap,markerCap,SlotParameters.lowCap,
       show ¬ 24 ≤ (1 : ℕ) by decide,show (1 : ℕ) ≠ 0 by decide,ite_eq_right,hA,hB,hC]
     decide
-  have ht : reservedPrimeThreshold X' P < q := by simpa only [X', hP] using hM
-  exact hv.trans (Nat.mul_le_mul_left _ ((reservedPrimeCap_four_le _ _).trans (reservedPrimeCap_le_of_prime hq
-    ((reservedPrimeThreshold_mono P (le_max_left ..) hX).trans_lt ht))))
+  have hq : reservedPrimeCapWith true X P≤q := by
+    rw [hP]
+    apply hstack X (le_max_left ..)
+    change X≤slotStackTestCap P count at hX
+    rwa [hP] at hX
+  exact hv.trans (Nat.mul_le_mul_left _ hq)
 
 private theorem eighthPower_le_of_volume {T : Tile 3} {V e : ℕ}
     (h : scaledCubeCount T ≤ V) (hV : (V/discardedOrder)^8≤2^e) : T.length^8≤2^e :=
@@ -91,19 +94,32 @@ theorem oneDigitCubeCount (T : LeanWang.TileSet) (hlo : 2≤T.length) (hhi : T.l
     (compileSlotWith T 1 1 1).length^8 ≤ 2^7149 :=
   eighthPower_le_of_volume (compileSlot_twoOrThree_volume T hlo hhi) (by decide +kernel)
 
-theorem twoDigitCubeCount (T : LeanWang.TileSet) (hlo : 4≤T.length) (hhi : T.length≤9) :
-    (compileSlotWith T 2 1 1).length^8 ≤ 2^8047 := by
-  by_cases he : T.length=4
-  · have hp : Nat.Prime 10650360373 :=
-      windowLucasWithBits_prime (bits:=40) (a:=2) (fs:=[2, 2, 3, 31, 4583, 6247]) (by decide +kernel)
-    have hv := compileSlot_twoDigit_volume T hlo hhi (numericalSlotTests_length_four T _ he) hp
-      (by simp only [slotDeckCap,arithmeticBaseline_length_exact]; decide +kernel)
-    exact eighthPower_le_of_volume hv (by decide +kernel)
-  · have hp : Nat.Prime 12547704431 :=
-      windowLucasWithBits_prime (bits:=40) (a:=11) (fs:=[2, 5, 1613, 777911]) (by decide +kernel)
-    have hv := compileSlot_twoDigit_volume T hlo hhi (numericalSlotTests_length_small T _ 2 (Or.inr rfl)) hp
-      (by simp only [slotDeckCap,arithmeticBaseline_length_exact]; decide +kernel)
-    exact eighthPower_le_of_volume hv (by decide +kernel)
+theorem fourTileCubeCount (T : LeanWang.TileSet) (hT : T.length=4) :
+    (compileSlotWith T 2 1 1).length^8 ≤ 2^7855 := by
+  have hp : Nat.Prime 532695619 :=
+    windowLucasWithBits_prime (bits:=32) (a:=2) (fs:=[2,3,3,7,13,401,811]) (by decide +kernel)
+  have hv := compileSlot_twoDigit_volume T (by omega) (by omega)
+    (numericalSlotTests_length_four T _ hT) (q:=532695619) (by
+      intro X _ hX
+      apply reservedPrimeCap_four_grid hp (by decide)
+        (hX.trans (by simp only [slotDeckCap,arithmeticBaseline_length_exact]; decide +kernel))
+        (by decide)
+      unfold Stacking.GridFits
+      decide +kernel)
+  exact eighthPower_le_of_volume hv (by decide +kernel)
+
+theorem twoDigitCubeCount (T : LeanWang.TileSet) (hlo : 5≤T.length) (hhi : T.length≤9) :
+    (compileSlotWith T 2 1 1).length^8 ≤ 2^7892 := by
+  have hp : Nat.Prime 12547704431 :=
+    windowLucasWithBits_prime (bits:=40) (a:=11) (fs:=[2, 5, 1613, 777911]) (by decide +kernel)
+  have hv := compileSlot_twoDigit_volume T (by omega) hhi
+    (numericalSlotTests_length_small T _ 2 (Or.inr rfl)) (q:=12547704431) (by
+      intro X hX hXY
+      apply (reservedPrimeCap_four_le ..).trans
+      apply reservedPrimeCap_le_of_prime hp
+      exact (reservedPrimeThreshold_mono 5793952 hX hXY).trans_lt
+        (by simp only [slotDeckCap,arithmeticBaseline_length_exact]; decide +kernel))
+  exact eighthPower_le_of_volume hv (by decide +kernel)
 
 private theorem widthOneCap_6217728_6 : slotSearchCap 6217728 6 = 6217952 := by
   apply slotSearchCap_eq_short (by decide) (by decide)
@@ -238,29 +254,37 @@ private theorem shortFrameBound {k : ℕ} (hk : 3≤k) (hK : k≤6) :
   interval_cases k <;> decide +kernel
 
 private def widthOneStackCap (k : ℕ) : ℕ :=
-  [538317675239,90804903589510,8694088722931910,790816268652042550].getD (k-3) 0
+  [30413680819,2259372779773,8694088722931910,790816268652042550].getD (k-3) 0
 
-private def widthOneExponent (k : ℕ) : ℕ := [9019,9988,10956,11925].getD (k-3) 0
+private def widthOneExponent (k : ℕ) : ℕ := [8751,9946,10956,11925].getD (k-3) 0
 
 private theorem widthOneVolumeCheck {k : ℕ} (hk : 3 ≤ k) (hk' : k ≤ 6) :
     ((294120*((rankedSlotOrders k 1).1/35)*widthOneStackCap k)/discardedOrder)^8 ≤
       2^(widthOneExponent k) := by
   interval_cases k <;> decide +kernel
 
-private theorem threeDigitStack_prime : Nat.Prime 538317675239 :=
-  windowLucasWithBits_prime (bits:=40) (a:=7) (fs:=[2,7,31,7039,176213]) (by decide +kernel)
-
 private theorem widthOne_stack {k X : ℕ} (hk : 3≤k) (hK : k≤6) (hX : 2313≤X)
-    (hXY : X≤slotStackTestCap (shortLowCap k) (slotDeckCap k 1 (3^k))) :
+    (hXY : X≤slotStackTestCap (shortLowCap k) (slotDeckCap k 1 (3^k)-1133)) :
     reservedPrimeCapWith true X (shortLowCap k) ≤ widthOneStackCap k := by
-  have ht := reservedPrimeThreshold_mono (shortLowCap k) hX hXY
-  apply (reservedPrimeCap_four_le ..).trans
-  by_cases h : k=3
+  by_cases h₃ : k=3
   · subst k
-    exact reservedPrimeCap_le_of_prime threeDigitStack_prime (ht.trans_lt (by decide +kernel))
-  · have hk' : 4≤k := by omega
-    refine (reservedPrimeCap_le_twice_threshold ..).trans ((Nat.mul_le_mul_left 2 ht).trans ?_)
-    interval_cases k <;> decide +kernel
+    change reservedPrimeCapWith true X (shortLowCap 3) ≤ 30413680819
+    have hp : Nat.Prime 30413680819 :=
+      windowLucasWithBits_prime (bits:=40) (a:=2) (fs:=[2,3,31,593,275741]) (by decide +kernel)
+    exact reservedPrimeCap_four_grid hp (by decide) (hXY.trans (by decide +kernel))
+      (by decide) (by unfold Stacking.GridFits; decide +kernel)
+  by_cases h₄ : k=4
+  · subst k
+    change reservedPrimeCapWith true X (shortLowCap 4) ≤ 2259372779773
+    have hp : Nat.Prime 2259372779773 :=
+      windowLucasWithBits_prime (bits:=48) (a:=5) (fs:=[2,2,3,757,248720033]) (by decide +kernel)
+    exact reservedPrimeCap_four_grid hp (by decide) (hXY.trans (by decide +kernel))
+      (by decide) (by unfold Stacking.GridFits; decide +kernel)
+  have hK' : 5≤k := by omega
+  have ht := reservedPrimeThreshold_mono (shortLowCap k) hX hXY
+  refine (reservedPrimeCap_four_le ..).trans ((reservedPrimeCap_le_twice_threshold ..).trans
+    ((Nat.mul_le_mul_left 2 ht).trans ?_))
+  interval_cases k <;> decide +kernel
 
 theorem compileSlotWith_widthOne_eighthPower (T : LeanWang.TileSet) {k : ℕ}
     (hk : 3 ≤ k) (hk' : k ≤ 6) (hn : 0 < T.length) (hn' : T.length ≤ 3^k) :
@@ -269,9 +293,9 @@ theorem compileSlotWith_widthOne_eighthPower (T : LeanWang.TileSet) {k : ℕ}
   let nr := rankedSlotOrders k 1
   let P := assemblyPrimeCap 1 (slotPrimeCap k 1)
   let X := slotStackTestCap P (numericalSlotTests T nr.1 k 1 1).length.succ
-  let Y := slotStackTestCap P (slotDeckCap k 1 (3^k))
+  let Y := slotStackTestCap P (slotDeckCap k 1 (3^k)-1133)
   have hXY : X ≤ Y := max_le_max_left _ (max_le_max_left _ (by
-    simpa only [show slotRadix 1 1 = 3 by decide] using numericalSlotTests_length T nr.1 k 1 1))
+    simpa only [show slotRadix 1 1 = 3 by decide] using numericalSlotTests_length_tight T nr.1 k 1 1))
   have hp : P = shortLowCap k := shortAssemblyPrimeCap hk hk'
   have hq : reservedPrimeCapWith true X P ≤ widthOneStackCap k := by
     rw [hp]

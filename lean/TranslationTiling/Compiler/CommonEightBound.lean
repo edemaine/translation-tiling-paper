@@ -35,7 +35,7 @@ theorem compileCommonEight_computable : Computable compileCommonEight :=
 def commonEightPublicBound (n : ℕ) : ℝ :=
   if n≤1 then 2^747 else
     (n+2)^(2.303623*(Real.logb 2 (Real.logb 2 (n+2))+
-      Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+110)*(2:ℝ)^711
+      Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+101)*(2:ℝ)^710
 
 private theorem length_le_of_log {n : ℕ} (hn : 2≤n) {P : Tile 3} (hne : P≠[])
     (h : Real.logb 2 (P.length:ℝ)≤eightGrowth n) : (P.length:ℝ)≤commonEightPublicBound n := by
@@ -92,7 +92,7 @@ private theorem compileCommon_correct (windows : WindowCertificate) (T : TileSet
           rw [he] at hC
           exact hC) (by omega)
       have hl := (length_log_le_scaled hne).trans h
-      exact hl.trans (le_add_of_nonneg_right (by norm_num : (0:ℝ)≤711))
+      exact hl.trans (le_add_of_nonneg_right (by norm_num : (0:ℝ)≤710))
     · rename_i hlo
       obtain ⟨hne,hconn,hiff⟩ := compileTernary_correct T hT
       refine ⟨hne,hconn,hiff,?_⟩
