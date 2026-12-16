@@ -82,8 +82,8 @@ private theorem slotLow_sum {k m : ℕ} (s : SlotParameters k m)
   calc
     _ = ∑ i : SlotRow k m, (numericalSlotRow k m (slotRowEquiv k m i).val).1 :=
       Finset.sum_congr rfl (fun i _ => by rw [slotRowEquiv_val]; exact (congrArg Prod.fst (numericalSlotRow_eq s hs i)).symm)
-    _ = ∑ j : Fin (18+2*k*m+4*m), (numericalSlotRow k m j.val).1 :=
-      (slotRowEquiv k m).sum_comp (fun j : Fin (18+2*k*m+4*m) => (numericalSlotRow k m j.val).1)
+    _ = ∑ j : Fin (16+2*k*m+4*m), (numericalSlotRow k m j.val).1 :=
+      (slotRowEquiv k m).sum_comp (fun j : Fin (16+2*k*m+4*m) => (numericalSlotRow k m j.val).1)
     _ = _ := by
       have hr (n : ℕ) : (List.finRange n).map Fin.val = List.range n := by
         apply List.ext_getElem <;> simp

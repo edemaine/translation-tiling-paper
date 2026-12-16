@@ -12,11 +12,11 @@ def lineAt (p i : Nat) : Int × Int := (lines p)[i]?.getD (0,0)
 
 /-- The assignment records the patch cells and all primitive line explanations. -/
 def assignment (p : Nat) (W : Nat → Nat → Nat) : Sat.Valuation := fun k =>
-  (∃ n<8, ∃ y<9, ∃ z<p, k=cell p n y z ∧ W n y=z) ∨
+  (∃ n<7, ∃ y<9, ∃ z<p, k=cell p n y z ∧ W n y=z) ∨
   (∃ i a b, (a,b)∈forms p ∧ k=coeff p i a b ∧ lineAgrees p W (lineAt p i) (a,b))
 
 theorem assignment_cell {p n y z : Nat} (W : Nat → Nat → Nat)
-    (hn : n<8) (hy : y<9) (hz : z<p) :
+    (hn : n<7) (hy : y<9) (hz : z<p) :
     assignment p W (cell p n y z) ↔ W n y=z := by
   constructor
   · intro h
@@ -63,7 +63,7 @@ theorem lineAt_of_mem {p i : Nat} {l : Int × Int} (h : (l,i)∈(lines p).zipIdx
 /-- A normalized nonzero patch obeying the finite primitive line tests supplies
 all hypotheses of the contradiction certificate. -/
 theorem hypotheses_hold {p : Nat} (W : Nat → Nat → Nat)
-    (hw : ∀ n<8, ∀ y<9, 0<W n y ∧ W n y<p)
+    (hw : ∀ n<7, ∀ y<9, 0<W n y ∧ W n y<p)
     (hnorm : W 0 0=1)
     (hl : ∀ i<(lines p).length, ∃ ab∈forms p, lineAgrees p W (lineAt p i) ab) :
     (assignment p W).satisfies_fmla (hypotheses p) := by
@@ -119,7 +119,7 @@ theorem hypotheses_hold {p : Nat} (W : Nat → Nat → Nat)
       rw [hli'.2] at hm
       have hz : value p (a,b) n≠0 := of_decide_eq_true hval
       have he := hm n y hny hz
-      have hbounds : n<8 ∧ y<9 := by
+      have hbounds : n<7 ∧ y<9 := by
         simp only [entries,List.mem_filterMap] at hny
         obtain ⟨n',hn',hny⟩ := hny
         split at hny

@@ -69,7 +69,7 @@ private theorem listedSlots_eq {m : ℕ} (xs : List ℕ) (hx : List.Sublist xs (
   rw [← he,listedSlots,List.length_map,Finset.length_sort]
 
 def selectedNumbers (k m : ℕ) (g : Bool) (d : ℕ) (xs : List ℕ) : List ℕ :=
-  xs.map fun i => 18 + wangCode k m g d i
+  xs.map fun i => 16 + wangCode k m g d i
 
 def numberedObservations (k m : ℕ) (g : Bool) (d : ℕ) (xs : List ℕ) : List ℕ :=
   (List.range (4*xs.length)).map fun q =>
@@ -83,7 +83,7 @@ per slot, and keeps the invisible fallback factors separate. -/
 def numberedSlotBatch (N k m : ℕ) (g : Bool) (d : ℕ) (xs : List ℕ) : NumericalSlotBatch :=
   let chosen := selectedNumbers k m g d xs
   let low := fun i => (numericalSlotRow k m i).1
-  let rest := (List.range (18+2*k*m+4*m)).filter fun i => decide (i ∉ chosen)
+  let rest := (List.range (16+2*k*m+4*m)).filter fun i => decide (i ∉ chosen)
   (N,if g then 0 else 2,chosen.map low,rest.map low,numberedObservations k m g d xs,
     xs.map fun i => numericalFallback k m (fallbackCode m g i true))
 
@@ -125,9 +125,9 @@ private theorem numberedSlotBatch_primrec :
       numberedSlotBatch z.1 z.2.1 z.2.2.1 z.2.2.2.1 z.2.2.2.2.1 z.2.2.2.2.2) := by
   let chosen (z : ℕ × SelectedArgs) := selectedNumbers z.2.1 z.2.2.1 z.2.2.2.1 z.2.2.2.2.1 z.2.2.2.2.2
   let rest (z : ℕ × SelectedArgs) :=
-    (List.range (18+2*z.2.1*z.2.2.1+4*z.2.2.1)).filter fun i => decide (i ∉ chosen z)
+    (List.range (16+2*z.2.1*z.2.2.1+4*z.2.2.1)).filter fun i => decide (i ∉ chosen z)
   have hc : Primrec chosen := selectedNumbers_primrec.comp Primrec.snd
-  let allRows (z : ℕ × SelectedArgs) := List.range (18+2*z.2.1*z.2.2.1+4*z.2.2.1)
+  let allRows (z : ℕ × SelectedArgs) := List.range (16+2*z.2.1*z.2.2.1+4*z.2.2.1)
   have hrows : Primrec allRows := by unfold allRows; fun_prop
   have hkeep : PrimrecPred (fun z : (ℕ × SelectedArgs) × ℕ => z.2 ∉ chosen z.1) := by fun_prop
   have hr : Primrec rest := filterList hrows hkeep
@@ -261,9 +261,9 @@ theorem numberedSlotBatch_correct (hs : s.prime = rankedSlotPrime k m)
   let f := fun i => (numericalSlotRow k m i).1
   let chosen := selectedNumbers k m g d (listedSlots S)
   let selected := chosen.map f
-  let remaining := ((List.range (18+2*k*m+4*m)).filter fun i => decide (i ∉ chosen)).map f
+  let remaining := ((List.range (16+2*k*m+4*m)).filter fun i => decide (i ∉ chosen)).map f
   let hidden := (listedSlots S).map (fun i => numericalFallback k m (fallbackCode m g i true))
-  have hlo (i : Fin m) : f (18+wangCode k m g d i) = s.low (g,d,i) :=
+  have hlo (i : Fin m) : f (16+wangCode k m g d i) = s.low (g,d,i) :=
     congrArg Prod.fst (numericalSlotRow_eq s hs (wangRow (g,d,i)))
   have hselect (i : SlotRow k m) : slotRowNumber i ∈ chosen ↔ i ∈ selectedRows g d S := by
     unfold chosen selectedNumbers selectedRows

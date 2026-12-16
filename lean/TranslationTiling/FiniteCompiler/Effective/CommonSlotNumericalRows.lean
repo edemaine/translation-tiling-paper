@@ -33,8 +33,8 @@ abbrev numericalFallback := rankedFallbackAt
 
 def slotRowNumber {k m : ℕ} : SlotRow k m → ℕ
   | .inl i => i.val
-  | .inr (.inl (g,d,i)) => 18+wangCode k m g d i
-  | .inr (.inr (g,i,b)) => 18+2*k*m+fallbackCode m g i b
+  | .inr (.inl (g,d,i)) => 16+wangCode k m g d i
+  | .inr (.inr (g,i,b)) => 16+2*k*m+fallbackCode m g i b
 
 theorem numericalMarker_eq {k m : ℕ} (s : SlotParameters k m)
     (hs : s.prime = rankedSlotPrime k m) (g : Bool) (d : Fin k) (i : Fin m) (j : Fin 3) :
@@ -59,12 +59,12 @@ private theorem lowCode_eq {k m : ℕ} (s : SlotParameters k m)
 
 /-- Low and two useful moduli of a row in the numbered layout. -/
 def numericalSlotRow (k m i : ℕ) : ℕ × ℕ × ℕ :=
-  if i < 18 then
+  if i < 16 then
     ArithmeticMarkers.CommonEight.numberedRow i
-  else if i < 18+2*k*m then
-    let j := i-18
+  else if i < 16+2*k*m then
+    let j := i-16
     (lowCode k m j,1,numericalMarker k m j 0 * numericalMarker k m j 1 * numericalMarker k m j 2)
-  else (1,1,numericalFallback k m (i-(18+2*k*m)))
+  else (1,1,numericalFallback k m (i-(16+2*k*m)))
 
 theorem numericalSlotRow_primrec :
     Primrec (fun z : ℕ × ℕ × ℕ => numericalSlotRow z.1 z.2.1 z.2.2) := by
@@ -86,10 +86,10 @@ theorem numericalSlotRow_eq {k m : ℕ} (s : SlotParameters k m)
     numericalSlotRow k m (slotRowNumber i) =
       (s.layout.lowSize i,s.layout.firstSize i,s.layout.secondSize i) := by
   rcases i with a | ⟨g,d,i⟩ | ⟨g,i,b⟩
-  · have ha : a.val < 18 := by simpa only [ArithmeticMarkers.CommonEight.Row] using a.isLt
+  · have ha : a.val < 16 := by simpa only [ArithmeticMarkers.CommonEight.Row] using a.isLt
     simpa only [numericalSlotRow,slotRowNumber,ha,ite_true,layout] using
       ArithmeticMarkers.CommonEight.numberedRow_eq (show ArithmeticMarkers.CommonEight.Row from a)
-  · change numericalSlotRow k m (18+wangCode k m g d i) =
+  · change numericalSlotRow k m (16+wangCode k m g d i) =
       (s.low (g,d,i),1,∏ j, s.marker (g,d,i) j)
     unfold numericalSlotRow
     rw [ite_eq_right (by omega),ite_eq_left (by have := wangCode_lt g d i; omega),Nat.add_sub_cancel_left]
@@ -101,13 +101,13 @@ theorem numericalSlotRow_eq {k m : ℕ} (s : SlotParameters k m)
       numericalMarker_eq s hs g d i 2
     dsimp only
     rw [lowCode_eq s hs,h₀,h₁,h₂,Fin.prod_univ_three]
-  · change numericalSlotRow k m (18+2*k*m+fallbackCode m g i b) = (1,1,s.fallback (g,i,b))
+  · change numericalSlotRow k m (16+2*k*m+fallbackCode m g i b) = (1,1,s.fallback (g,i,b))
     unfold numericalSlotRow
     rw [ite_eq_right (by omega),ite_eq_right (by omega),Nat.add_sub_cancel_left,numericalFallback_eq s hs]
 
 
 /-- The arithmetic rows precede the Wang rows and the fallback rows. -/
-def slotRowEquiv (k m : ℕ) : SlotRow k m ≃ Fin (18+2*k*m+4*m) :=
+def slotRowEquiv (k m : ℕ) : SlotRow k m ≃ Fin (16+2*k*m+4*m) :=
   let wang : WangSlot k m ≃ Fin (2*k*m) :=
     ((finTwoEquiv.symm.prodCongr finProdFinEquiv).trans finProdFinEquiv).trans
       (finCongr (Nat.mul_assoc 2 k m).symm)
@@ -115,7 +115,7 @@ def slotRowEquiv (k m : ℕ) : SlotRow k m ≃ Fin (18+2*k*m+4*m) :=
     ((finTwoEquiv.symm.prodCongr (((Equiv.refl _).prodCongr finTwoEquiv.symm).trans
       finProdFinEquiv)).trans finProdFinEquiv).trans (finCongr (by ring))
   ((Equiv.sumCongr (finCongr (by simp)) ((Equiv.sumCongr wang fb).trans finSumFinEquiv)).trans
-    finSumFinEquiv).trans (finCongr (Nat.add_assoc 18 (2*k*m) (4*m)).symm)
+    finSumFinEquiv).trans (finCongr (Nat.add_assoc 16 (2*k*m) (4*m)).symm)
 
 theorem slotRowEquiv_val {k m : ℕ} (i : SlotRow k m) :
     (slotRowEquiv k m i).val = slotRowNumber i := by
@@ -123,12 +123,12 @@ theorem slotRowEquiv_val {k m : ℕ} (i : SlotRow k m) :
   · rfl
   · cases g <;> rfl
   · cases g <;> cases b <;>
-      change 18+(2*k*m+_) = 18+2*k*m+_
+      change 16+(2*k*m+_) = 16+2*k*m+_
     all_goals rw [Nat.add_assoc]; rfl
 
 /-- Low moduli of all the rows, in their numerical order. -/
 def numericalSlotLows (k m : ℕ) : List ℕ :=
-  (List.range (18+2*k*m+4*m)).map fun i => (numericalSlotRow k m i).1
+  (List.range (16+2*k*m+4*m)).map fun i => (numericalSlotRow k m i).1
 
 theorem numericalSlotLows_primrec :
     Primrec (fun z : ℕ × ℕ => numericalSlotLows z.1 z.2) := by

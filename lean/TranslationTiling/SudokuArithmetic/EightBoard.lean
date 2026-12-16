@@ -18,6 +18,18 @@ def ProjectedQueryRule (T : LeanWang.TileSet) (W : ProjectedQueryBoard) : Prop :
     Guard 7 j c' (fun i => W.q i (d*position 7 i+e)) →
     ProjectedMatch T j (W.out (2*d+e)) (W.inc e)
 
+def sixth (W : ProjectedQueryBoard) : ProjectedQueryBoard :=
+  ⟨fun i m => W.p i (6*m), fun i m => W.q i (6*m),
+    fun m => W.out (6*m), fun m => W.inc (6*m)⟩
+
+theorem sixth_rule {T : LeanWang.TileSet} {W : ProjectedQueryBoard}
+    (h : ProjectedQueryRule T W) : ProjectedQueryRule T (sixth W) := by
+  intro j c c' d e hp hq
+  have he (i : ℕ) : 6*d*i+6*e=6*(d*i+e) := by ring
+  have h' := h j c c' (6*d) (6*e) (by simpa only [sixth,he] using hp)
+    (by simpa only [sixth,he] using hq)
+  simpa only [sixth,show 2*(6*d)+6*e=6*(2*d+e) by ring] using h'
+
 private def shear (W : ProjectedQueryBoard) (D E : ℤ) : ProjectedQueryBoard :=
   ⟨fun i m => W.p i (m+D*position 5 i+E),
     fun i m => W.q i (m+D*position 7 i+E),
@@ -32,16 +44,17 @@ private theorem shear_rule {T : LeanWang.TileSet} {W : ProjectedQueryBoard}
   simpa only [shear,show 2*(d+D)+(e+E)=2*d+e+2*D+E by ring] using h'
 
 private theorem projected_finite_structure {W : ProjectedQueryBoard}
-    (hP : ArithmeticLineRule 5 W.p) (hQ : ArithmeticLineRule 7 W.q) (hc : (∀ i, ∃ x y, W.p i x ≠ W.p i y) ∧ (∀ i, ∃ x y, W.q i x ≠ W.q i y)) (k l : ℕ) :
+    (hP : ArithmeticLineRule 5 W.p) (hQ : ArithmeticLineRule 7 W.q) (hp6 : EightPatch.LineRule W.p) (hq6 : EightPatch.LineRule W.q)
+    (hc : (∀ i, ∃ x y, W.p i x ≠ W.p i y) ∧ (∀ i, ∃ x y, W.q i x ≠ W.q i y)) (k l : ℕ) :
     ∃ (D E : ℤ) (Bp : ZMod 5) (Bq : ZMod 7), Bp≠0 ∧ Bq≠0 ∧
       (∀ n m, m≠0 → padicValInt 5 m≤k →
         ((shear W D E).p n m).val=Bp*(lastDigit 5 (by decide) m).val) ∧
       (∀ n m, m≠0 → padicValInt 7 m≤l →
         ((shear W D E).q n m).val=Bq*(lastDigit 7 (by decide) m).val) := by
   obtain ⟨Dp,Ep,Bp,hBp,hp⟩ := arithmetic_finite_structure
-    (by decide : Nat.Prime 5) (by decide) (by decide) _ hP hc.1 k
+    (by decide : Nat.Prime 5) (by decide) (by decide) _ hP hp6 hc.1 k
   obtain ⟨Dq,Eq,Bq,hBq,hq⟩ := arithmetic_finite_structure
-    (by decide : Nat.Prime 7) (by decide) (by decide) _ hQ hc.2 l
+    (by decide : Nat.Prime 7) (by decide) (by decide) _ hQ hq6 hc.2 l
   obtain ⟨D,hDp,hDq⟩ := exists_twoPrime_power_residue (k+1) (l+1) Dp Dq
   obtain ⟨E,hEp,hEq⟩ := exists_twoPrime_power_residue (k+1) (l+1) Ep Eq
   have affine_congr (r K : ℕ) (Dr Er : ℤ)
@@ -65,12 +78,13 @@ theorem projected_query_soundness (T : LeanWang.TileSet) (W : ProjectedQueryBoar
     (hg : ProjectedQueryRule T W)
     (hp : ArithmeticLineRule 5 W.p)
     (hq : ArithmeticLineRule 7 W.q)
+    (hp6 : EightPatch.LineRule W.p) (hq6 : EightPatch.LineRule W.q)
     (hc : (∀ i, ∃ x y, W.p i x ≠ W.p i y) ∧ (∀ i, ∃ x y, W.q i x ≠ W.q i y)) :
     LeanWang.TilesPlane T := by
   classical
   apply LeanWang.tilesPlane_of_cofinal_tileableSquares
   intro n
-  obtain ⟨D,E,Bp,Bq,hBp,hBq,hp',hq'⟩ := projected_finite_structure hp hq hc n n
+  obtain ⟨D,E,Bp,Bq,hBp,hBq,hp',hq'⟩ := projected_finite_structure hp hq hp6 hq6 hc n n
   let V := shear W D E
   have hs := shear_rule hg D E
   have ha : Canonical 5 (by decide) V.p Bp n := ⟨hBp,hp'⟩
@@ -129,7 +143,7 @@ def canonicalBoard {T : LeanWang.TileSet} (τ : ℕ × ℕ → LeanWang.TileIn T
     fun m => incoming ((Sudoku.canonical τ (τ (0,0)) 0 m).2.2).val⟩
 
 def fullColumn (r : ℕ) (i : Column r) : Sudoku.Column :=
-  ⟨position r i, (by decide +kernel : ∀ j : Fin 8, position 0 j < Width) i⟩
+  ⟨position r i, (by decide +kernel : ∀ j : Fin 7, position 0 j < Width) i⟩
 
 /-- The mixed guard can read the two endpoints from any allowed full Sudoku word. -/
 theorem allowed_query {T : LeanWang.TileSet} {w : Sudoku.Column → Sudoku.Symbol T}

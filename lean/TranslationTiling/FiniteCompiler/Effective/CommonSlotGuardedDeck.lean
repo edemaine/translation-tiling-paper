@@ -46,11 +46,15 @@ theorem slot_sound (hwm : w ≤ m) (o : SharedCoordinates.Outputs s.layout)
     apply (s.guardMask_spec c p hpat o hd).mp (hp p hpat) x 0
     intro i hi
     simpa only [hm ⟨columnIndex i,hi⟩] using hW x i)
-  apply Sudoku.EightArithmetic.projected_query_soundness T _ hh.2.2 hh.1 hh.2.1
-  apply nonconstant_of_templates c W hh.1 hh.2.1
+  have hp6 := Sudoku.EightArithmetic.sixth_lines hh.1
+  have hq6 := Sudoku.EightArithmetic.sixth_lines hh.2.1
+  apply Sudoku.EightArithmetic.projected_query_soundness T _ (Sudoku.EightArithmetic.sixth_rule hh.2.2)
+    (Sudoku.EightArithmetic.sixth_arithmetic hh.1) (Sudoku.EightArithmetic.sixth_arithmetic hh.2.1) hp6 hq6
+  apply nonconstant_of_templates c W hp6 hq6
   intro t
-  obtain ⟨x,hx⟩ := s.arithmetic_seed_active o hd.1 t
-  refine ⟨x,fun g ht hm => ?_⟩
+  obtain ⟨y,hx⟩ := s.arithmetic_seed_active o hd.1 t
+  let x : Plane := (6*y.1,6*y.2)
+  refine ⟨y,fun g ht hm => ?_⟩
   obtain ⟨j,hj⟩ := (s.seedMask_spec c g o hd).mp (hs g) x 0
   cases j with
   | none =>

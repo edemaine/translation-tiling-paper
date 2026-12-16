@@ -18,7 +18,7 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1600000
 
 def wangWordLabel (_k m w : ℕ) (p : RawMask) (g : Bool) (d i : ℕ) : Option ℕ :=
-  (p.getD (if g then 17 else 16) none).bind fun a =>
+  (p.getD (if g then 15 else 14) none).bind fun a =>
     let code := numericalWordDigit m w (a / slotRadix m w ^ d % slotRadix m w) i
     if code = 0 then none else some (code-1)
 
@@ -28,26 +28,26 @@ def indexedLabels (is : List ℕ) (label : ℕ → Option ℕ) : GuardedAssignme
 /-- Decode the selected arithmetic letters and the occupied Wang slots
 of each guarded partial assignment. -/
 def expandSlotMask (k m w : ℕ) (p : RawMask) : GuardedAssignments :=
-  indexedLabels (List.range 16) (fun i => p.getD i none) ++
+  indexedLabels (List.range 14) (fun i => p.getD i none) ++
     [false,true].flatMap fun g =>
       (List.range k).flatMap fun d =>
         ((List.range m).filterMap fun i =>
-          (wangWordLabel k m w p g d i).map (18+wangCode k m g d i,·))
+          (wangWordLabel k m w p g d i).map (16+wangCode k m g d i,·))
 
 def numericalCycleRead (k m i label : ℕ) : ℕ × ℕ :=
-  if 18 ≤ i ∧ i < 18+2*k*m then
-    (1,numericalMarker k m (i-18) label)
-  else if i < 18 then ArithmeticMarkers.CommonEight.numberedRead i label else (1,1)
+  if 16 ≤ i ∧ i < 16+2*k*m then
+    (1,numericalMarker k m (i-16) label)
+  else if i < 16 then ArithmeticMarkers.CommonEight.numberedRead i label else (1,1)
 
 private def numericalCycleStep (k m i _label : ℕ) : ℕ :=
-  if i < 18 then 1
-  else if i < 18+2*k*m then 1 else 0
+  if i < 16 then 1
+  else if i < 16+2*k*m then 1 else 0
 
 /-- Evaluate each row of the vertical cycle from the immediately preceding
 row in the list of selected labels. -/
 def numericalSlotCycleRows (k m : ℕ) (xs : GuardedAssignments) : List CycleRow :=
   let keys := xs.map Prod.fst
-  (List.range (18+2*k*m+4*m)).map fun i =>
+  (List.range (16+2*k*m+4*m)).map fun i =>
     let r := (numericalSlotRow k m i).1
     let j := keys.idxOf i
     if j < xs.length then
@@ -74,8 +74,8 @@ private abbrev WordLabelArgs := (ℕ × ℕ × ℕ × RawMask) × Bool × ℕ ×
 private theorem wangWordLabel_primrec : Primrec (fun z : WordLabelArgs =>
     wangWordLabel z.1.1 z.1.2.1 z.1.2.2.1 z.1.2.2.2 z.2.1 z.2.2.1 z.2.2.2) := by
   unfold wangWordLabel
-  let col (z : WordLabelArgs) := if z.2.1 then (17 : ℕ) else 16
-  have hcol : Primrec col := (Primrec.dom_bool (fun g => if g then (17 : ℕ) else 16)).comp (by fun_prop)
+  let col (z : WordLabelArgs) := if z.2.1 then (15 : ℕ) else 14
+  have hcol : Primrec col := (Primrec.dom_bool (fun g => if g then (15 : ℕ) else 14)).comp (by fun_prop)
   have hsym : Primrec (fun z : WordLabelArgs => z.1.2.2.2.getD (col z) none) := by fun_prop
   let params (z : WordLabelArgs × ℕ) : ℕ × ℕ := (z.1.1.2.1,z.1.1.2.2.1)
   have hparams : Primrec params := by unfold params; fun_prop
@@ -103,7 +103,7 @@ private theorem expandSlotMask_primrec :
   · have hlabel : Primrec (fun z : ExpandArgs × ℕ => z.1.2.2.2.getD z.2 none) := by fun_prop
     have hpair : Primrec₂ (fun (z : ExpandArgs × ℕ) (v : ℕ) => (z.2,v)) :=
       ((Primrec.snd.comp Primrec.fst).pair Primrec.snd).to₂
-    exact (Primrec.listFilterMap (Primrec.const (List.range 16))
+    exact (Primrec.listFilterMap (Primrec.const (List.range 14))
       (Primrec.option_map hlabel hpair).to₂).to₂
   · apply flatMapList (Primrec.const [false,true])
     apply flatMapList (by fun_prop)
@@ -111,7 +111,7 @@ private theorem expandSlotMask_primrec :
     let args (z : ExpandIndex) : WordLabelArgs := (z.1.1.1,z.1.1.2,z.1.2,z.2)
     have ha : Primrec args := by unfold args; fun_prop
     have hlabel := wangWordLabel_primrec.comp ha
-    let row (z : ExpandIndex) := 18+wangCode z.1.1.1.1 z.1.1.1.2.1 z.1.1.2 z.1.2 z.2
+    let row (z : ExpandIndex) := 16+wangCode z.1.1.1.1 z.1.1.1.2.1 z.1.1.2 z.1.2 z.2
     have hrow : Primrec row := by unfold row; fun_prop
     have hpair : Primrec₂ (fun (z : ExpandIndex) (v : ℕ) => (row z,v)) :=
       ((hrow.comp Primrec.fst).pair Primrec.snd).to₂
@@ -125,7 +125,7 @@ private abbrev CycleLocal := ℕ × ℕ × ℕ × ℕ
   have hread := ArithmeticMarkers.CommonEight.numberedRead_primrec.comp
     (show Primrec (fun z : CycleLocal => (z.2.2.1,z.2.2.2)) by fun_prop)
   have hmark := numericalMarker_primrec.comp (show Primrec (fun z : CycleLocal =>
-    (z.1,z.2.1,z.2.2.1-18,z.2.2.2)) by fun_prop)
+    (z.1,z.2.1,z.2.2.1-16,z.2.2.2)) by fun_prop)
   fun_prop
 
 @[fun_prop] private theorem numericalCycleStep_primrec :
@@ -243,37 +243,37 @@ private theorem numericalCycleRead_eq (hs : s.prime = rankedSlotPrime k m)
     (i : SlotRow k m) (a : RowLabel i) :
     numericalCycleRead k m (slotRowNumber i) (rowLabelNumber i a) = s.cycleReadModuli i a := by
   rcases i with i | ⟨g,d,i⟩ | ⟨g,i,b⟩
-  · have h : i.val < 18 := by exact i.isLt
+  · have h : i.val < 16 := by exact i.isLt
     unfold numericalCycleRead
-    rw [ite_eq_right (by change ¬ (18 ≤ i.val ∧ _); omega),
-      ite_eq_left (show slotRowNumber (.inl i : SlotRow k m) < 18 from h)]
+    rw [ite_eq_right (by change ¬ (16 ≤ i.val ∧ _); omega),
+      ite_eq_left (show slotRowNumber (.inl i : SlotRow k m) < 16 from h)]
     exact ArithmeticMarkers.CommonEight.numberedRead_eq i a
   · have h := wangCode_lt g d i
     unfold numericalCycleRead
-    rw [ite_eq_left (by change 18 ≤ 18+wangCode k m g d i ∧ 18+wangCode k m g d i < _; omega)]
-    change (1,numericalMarker k m (18+wangCode k m g d i-18) a.val) = _
+    rw [ite_eq_left (by change 16 ≤ 16+wangCode k m g d i ∧ 16+wangCode k m g d i < _; omega)]
+    change (1,numericalMarker k m (16+wangCode k m g d i-16) a.val) = _
     rw [Nat.add_sub_cancel_left,numericalMarker_eq s hs]
     rfl
   · unfold numericalCycleRead
-    rw [ite_eq_right (by change ¬ (_ ∧ 18+2*k*m+fallbackCode m g i b < _); omega),
-      ite_eq_right (by change ¬ (18+2*k*m+fallbackCode m g i b < 18); omega)]
+    rw [ite_eq_right (by change ¬ (_ ∧ 16+2*k*m+fallbackCode m g i b < _); omega),
+      ite_eq_right (by change ¬ (16+2*k*m+fallbackCode m g i b < 16); omega)]
     rfl
 
 private theorem numericalCycleStep_eq (i : SlotRow k m) (a : RowLabel i) :
     numericalCycleStep k m (slotRowNumber i) (rowLabelNumber i a) = cycleStepCode i a := by
   rcases i with i | ⟨g,d,i⟩ | ⟨g,i,b⟩
-  · have h : i.val < 18 := by exact i.isLt
+  · have h : i.val < 16 := by exact i.isLt
     unfold numericalCycleStep
-    rw [ite_eq_left (show slotRowNumber (.inl i : SlotRow k m) < 18 from h)]
+    rw [ite_eq_left (show slotRowNumber (.inl i : SlotRow k m) < 16 from h)]
     rfl
   · have h := wangCode_lt g d i
     unfold numericalCycleStep
-    rw [ite_eq_right (by change ¬ (18+wangCode k m g d i < 18); omega),
-      ite_eq_left (by change 18+wangCode k m g d i < 18+2*k*m; omega)]
+    rw [ite_eq_right (by change ¬ (16+wangCode k m g d i < 16); omega),
+      ite_eq_left (by change 16+wangCode k m g d i < 16+2*k*m; omega)]
     rfl
   · unfold numericalCycleStep
-    rw [ite_eq_right (by change ¬ (18+2*k*m+fallbackCode m g i b < 18); omega),
-      ite_eq_right (by change ¬ (18+2*k*m+fallbackCode m g i b < 18+2*k*m); omega)]
+    rw [ite_eq_right (by change ¬ (16+2*k*m+fallbackCode m g i b < 16); omega),
+      ite_eq_right (by change ¬ (16+2*k*m+fallbackCode m g i b < 16+2*k*m); omega)]
     rfl
 
 variable {t : ℕ} [NeZero t] (cyc : ZMod t ↪ SlotRow k m)

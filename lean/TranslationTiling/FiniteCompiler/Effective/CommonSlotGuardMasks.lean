@@ -14,7 +14,7 @@ variable {k m w : ℕ} {T : LeanWang.TileSet} (c : Code T ((slotRadix m w)^k))
 local instance slotGuardMasksAlphabet : AlphabetFamily (system c) := EightSmall.family c
 
 private abbrev APart (p : PartialTest (system c)) :=
-  {i : Fin 16 // arithmeticColumn i ∈ p.columns}
+  {i : Fin 14 // arithmeticColumn i ∈ p.columns}
 
 abbrev WColumn (p : PartialTest (system c)) := {g : Bool // wangColumn g ∈ p.columns}
 
@@ -50,9 +50,9 @@ theorem patternRow_inj (p : PartialTest (system c)) :
     subst j
     rfl
 
-private theorem common_arithmetic_storage : ∀ i j : Fin 16,
+private theorem common_arithmetic_storage : ∀ i j : Fin 14,
     ArithmeticMarkers.CommonEight.storage (arithmeticRow i) = ArithmeticMarkers.CommonEight.storage (arithmeticRow j) →
-    i = j ∨ ∃ u v : Fin 8, Sudoku.EightArithmetic.position 5 u = Sudoku.EightArithmetic.position 7 v ∧
+    i = j ∨ ∃ u v : Fin 7, Sudoku.EightArithmetic.position 5 u = Sudoku.EightArithmetic.position 7 v ∧
       ((arithmeticColumn i = atP u ∧ arithmeticColumn j = atQ v) ∨
        (arithmeticColumn j = atP u ∧ arithmeticColumn i = atQ v)) := by decide +kernel
 

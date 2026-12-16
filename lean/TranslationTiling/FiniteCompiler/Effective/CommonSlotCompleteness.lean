@@ -61,7 +61,7 @@ theorem model_activations (W : WordArray (system c)) (hw : w ≤ m) :
 
 theorem model_letter (W : WordArray (system c)) (x : Plane)
     (u : ∀ i, SharedCoordinates.Low s.layout i)
-    (i : Fin 16 ⊕ Bool) (a : Letter (system c) (columnIndex i)) :
+    (i : Fin 14 ⊕ Bool) (a : Letter (system c) (columnIndex i)) :
     s.letterActiveOn c (s.slotModel (ArithmeticMarkers.CommonEight.board (arithmeticPicker c W)) (wordPicker c W)) x u i a ↔
       a = W (columnIndex i) (lineValue (system c) (columnIndex i) x) := by
   let p := arithmeticPicker c W

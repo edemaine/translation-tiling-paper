@@ -48,7 +48,7 @@ theorem decode_letters (o : SharedCoordinates.Outputs s.layout) (hw : w ≤ m)
       (fun i b => hd.2.2 (g,d,i) b) (fun i => hf g i) (ha g d S hS)
       ((0,z),0)
     simpa [slotLine] using hs
-  have hex (n : Fin 18) (z : ℤ) : ∃ a : Letter (system c) n,
+  have hex (n : Fin 16) (z : ℤ) : ∃ a : Letter (system c) n,
       ∀ i, ∀ hi : columnIndex i = n,
         s.letterActive c o (0,z) i (hi.symm ▸ a) := by
     obtain ⟨i,rfl⟩ := columnIndex_bijective.2 n

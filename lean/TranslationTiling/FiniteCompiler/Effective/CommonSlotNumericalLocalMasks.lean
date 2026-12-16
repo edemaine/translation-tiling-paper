@@ -12,7 +12,7 @@ attribute [local irreducible] slotSearchCap slotPrimeAt
 low coordinates outside the selected rows. -/
 def numericalLocalMasks (N k m p slope : ℕ) (excluded : List ℕ) : List CyclicTile :=
   numericalSlotInvariance N k m 1 p (1,-(slope : ℤ)) none ::
-    (((List.range (18+2*k*m+4*m)).filter fun j => decide (j ∉ excluded)).map fun j =>
+    (((List.range (16+2*k*m+4*m)).filter fun j => decide (j ∉ excluded)).map fun j =>
       numericalSlotInvariance N k m 1 p 0 (some j))
 
 private abbrev LocalMaskInput := ℕ × ℕ × ℕ × ℕ × ℕ × List ℕ
@@ -25,7 +25,7 @@ theorem numericalLocalMasks_primrec : Primrec (fun z : LocalMaskInput =>
       ((z.1,z.2.1,z.2.2.1),(1,z.2.2.2.1),(1,-(z.2.2.2.2.1 : ℤ)),none))
     fun_prop
   · have hd : Primrec (fun z : LocalMaskInput => (z.2.1,z.2.2.1)) := by fun_prop
-    have hc : Primrec (fun z : ℕ × ℕ => List.range (18+2*z.1*z.2+4*z.2)) := by fun_prop
+    have hc : Primrec (fun z : ℕ × ℕ => List.range (16+2*z.1*z.2+4*z.2)) := by fun_prop
     have hr := hc.comp hd
     have ht : PrimrecPred (fun z : LocalMaskInput × ℕ => z.2 ∉ z.1.2.2.2.2.2) := by fun_prop
     have hf := filterList (p := fun z j => j ∉ z.2.2.2.2.2) hr ht
@@ -40,7 +40,7 @@ theorem numericalLocalMasks_primrec : Primrec (fun z : LocalMaskInput =>
 def numericalSlope (g : Bool) : ℕ := if g then 0 else 2
 
 def numericalExcluded (k m : ℕ) (g : Bool) (i : ℕ) : List ℕ :=
-  (List.range k).map fun d => 18+wangCode k m g d i
+  (List.range k).map fun d => 16+wangCode k m g d i
 
 /-- The single-marker tests for both directions and all numbered slots. -/
 def numericalMarkerMasks (N k m : ℕ) : List CyclicTile :=
@@ -49,7 +49,7 @@ def numericalMarkerMasks (N k m : ℕ) : List CyclicTile :=
       (List.range m).flatMap fun i =>
         (List.range 3).flatMap fun j =>
           let a := wangCode k m g d i
-          numericalLocalMasks N k m (numericalMarker k m a j) (numericalSlope g) [18+a]
+          numericalLocalMasks N k m (numericalMarker k m a j) (numericalSlope g) [16+a]
 
 /-- The observed fallback is allowed to depend on all digits of its slot. -/
 def numericalFallbackMasks (N k m : ℕ) : List CyclicTile :=
@@ -100,8 +100,8 @@ theorem numericalMarkerMasks_primrec : Primrec (fun z : ℕ × ℕ × ℕ =>
   let input (z : MarkerArgs) : LocalMaskInput :=
     (z.1.1.1.1.1,z.1.1.1.1.2.1,z.1.1.1.1.2.2,
       (fun w : ℕ × ℕ × ℕ × ℕ => numericalMarker w.1 w.2.1 w.2.2.1 w.2.2.2) (markArgs z),
-      numericalSlope z.1.1.1.2,[18+code z])
-  have hrow : Primrec (fun z : MarkerArgs => 18+code z) := Primrec.nat_add.comp (Primrec.const 18) hc
+      numericalSlope z.1.1.1.2,[16+code z])
+  have hrow : Primrec (fun z : MarkerArgs => 16+code z) := Primrec.nat_add.comp (Primrec.const 16) hc
   have hlist := Primrec.list_cons.comp hrow (Primrec.const ([] : List ℕ))
   have hs : Primrec (fun z : MarkerArgs => numericalSlope z.1.1.1.2) :=
     numericalSlope_primrec.comp (by fun_prop)
@@ -211,12 +211,12 @@ private theorem numericalExcluded_mem (g : Bool) (i : Fin m) (a : SlotRow k m) :
 theorem numericalMarkerAt_correct (hs : s.prime = rankedSlotPrime k m)
     (g : Bool) (d : Fin k) (i : Fin m) (j : Fin 3) (F : Finset (SharedCoordinates.Ambient s.layout)) :
     (∃ G ∈ numericalLocalMasks (order s.layout) k m (numericalMarker k m (wangCode k m g d i) j)
-        (numericalSlope g) [18+wangCode k m g d i],
+        (numericalSlope g) [16+wangCode k m g d i],
         G.toFinset.image (decodePoint s.layout) = F) ↔ F ∈ s.markerTests (g,d,i) j := by
   rw [numericalMarker_eq s hs, s.numericalLocalMasks_correct hs _ (s.observedMarker_decode (g,d,i) j)]
   simp only [markerTests,numericalSlope_cast,s.optionalLowStep_some,List.mem_cons,List.not_mem_nil,or_false,
     List.mem_map,Finset.mem_toList,Finset.mem_erase,Finset.mem_univ,and_true]
-  have he (a : SlotRow k m) : slotRowNumber a = 18+wangCode k m g d i ↔ a = wangRow (g,d,i) := by
+  have he (a : SlotRow k m) : slotRowNumber a = 16+wangCode k m g d i ↔ a = wangRow (g,d,i) := by
     change slotRowNumber a = slotRowNumber (wangRow (g,d,i)) ↔ _
     rw [← slotRowEquiv_val, ← slotRowEquiv_val, ← Fin.ext_iff, (slotRowEquiv k m).injective.eq_iff]
   simp only [he,eq_comm (a := F)]

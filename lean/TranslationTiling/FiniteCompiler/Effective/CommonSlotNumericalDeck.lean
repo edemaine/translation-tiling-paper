@@ -17,12 +17,12 @@ set_option maxRecDepth 10000
 set_option maxHeartbeats 1500000
 
 def extraLows (k m : ℕ) : List ℕ :=
-  (List.range (2*k*m+4*m)).map fun i => (numericalSlotRow k m (18+i)).1
+  (List.range (2*k*m+4*m)).map fun i => (numericalSlotRow k m (16+i)).1
 
 private theorem extraLows_primrec : Primrec (fun z : ℕ × ℕ => extraLows z.1 z.2) := by
   unfold extraLows
   apply mapList (by fun_prop)
-  let args (z : (ℕ × ℕ) × ℕ) : ℕ × ℕ × ℕ := (z.1.1,z.1.2,18+z.2)
+  let args (z : (ℕ × ℕ) × ℕ) : ℕ × ℕ × ℕ := (z.1.1,z.1.2,16+z.2)
   have ha : Primrec args := by unfold args; fun_prop
   exact (Primrec.fst.comp (numericalSlotRow_primrec.comp ha)).of_eq (by intro z; rfl)
 
@@ -48,9 +48,9 @@ local instance numericalDeckDecEq : DecidableEq (SharedCoordinates.Ambient s.lay
   fun a b => Classical.propDecidable (a = b)
 
 private theorem addedRow_iff (i : SlotRow k m) :
-    18 ≤ slotRowNumber i ↔ ∃ j : AddedRow k m, Sum.inr j = i := by
+    16 ≤ slotRowNumber i ↔ ∃ j : AddedRow k m, Sum.inr j = i := by
   rcases i with i | ⟨g,d,i⟩ | ⟨g,i,b⟩
-  · have h : i.val < 18 := by exact i.isLt
+  · have h : i.val < 16 := by exact i.isLt
     simp [slotRowNumber,h.not_ge]
   · simp [slotRowNumber]
   · simp [slotRowNumber]
@@ -61,8 +61,8 @@ theorem extraLows_mem (hs : s.prime = rankedSlotPrime k m) (r : ℕ) :
   simp only [extraLows,List.mem_map,List.mem_range]
   constructor
   · rintro ⟨j,hj,he⟩
-    let i := (slotRowEquiv k m).symm ⟨18+j,by omega⟩
-    have hval : slotRowNumber i = 18+j := by
+    let i := (slotRowEquiv k m).symm ⟨16+j,by omega⟩
+    have hval : slotRowNumber i = 16+j := by
       rw [← slotRowEquiv_val]
       exact congrArg Fin.val ((slotRowEquiv k m).apply_symm_apply _)
     obtain ⟨r₀,hr⟩ := (addedRow_iff i).mp (by omega)
@@ -71,10 +71,10 @@ theorem extraLows_mem (hs : s.prime = rankedSlotPrime k m) (r : ℕ) :
   · rintro ⟨i,rfl⟩
     let a : SlotRow k m := .inr i
     have hlo := (addedRow_iff a).mpr ⟨i,rfl⟩
-    have hhi : slotRowNumber a < 18+2*k*m+4*m := by
+    have hhi : slotRowNumber a < 16+2*k*m+4*m := by
       rw [← slotRowEquiv_val]
       exact (slotRowEquiv k m a).isLt
-    refine ⟨slotRowNumber a-18,by omega,?_⟩
+    refine ⟨slotRowNumber a-16,by omega,?_⟩
     rw [Nat.add_sub_of_le hlo]
     exact congrArg Prod.fst (numericalSlotRow_eq s hs a)
 
@@ -118,7 +118,7 @@ theorem numericalSlotTests_primrec : Primrec (fun z : SlotDeckArgs =>
 private theorem numericalLocalMasks_length_le (N k m p slope : ℕ) (excluded : List ℕ) :
     (numericalLocalMasks N k m p slope excluded).length ≤ 21+2*k*m+4*m := by
   simp only [numericalLocalMasks,List.length_cons,List.length_map]
-  have hf := List.length_filter_le (l := List.range (18+2*k*m+4*m)) (p := fun j => decide (j ∉ excluded))
+  have hf := List.length_filter_le (l := List.range (16+2*k*m+4*m)) (p := fun j => decide (j ∉ excluded))
   rw [List.length_range] at hf
   omega
 
@@ -138,14 +138,14 @@ private theorem numericalSlotTests_length_of_guards (T : LeanWang.TileSet) (N k 
       exact Nat.mul_le_mul_right _ (by decide)
     · intro i _
       simp only [List.length_map]
-      have he : (List.range (18+2*k*m+4*m)).filter (fun j => decide (18 ≤ j)) =
-          List.range' 18 (2*k*m+4*m) := by
+      have he : (List.range (16+2*k*m+4*m)).filter (fun j => decide (16 ≤ j)) =
+          List.range' 16 (2*k*m+4*m) := by
         apply List.Perm.eq_of_sortedLE
         · exact ((List.sortedLT_range _).pairwise.filter _).sortedLT.sortedLE
-        · exact List.sortedLE_range' 18 _ 1
-        · have hsrc : ((List.range (18+2*k*m+4*m)).filter (fun j => decide (18 ≤ j))).Nodup :=
+        · exact List.sortedLE_range' 16 _ 1
+        · have hsrc : ((List.range (16+2*k*m+4*m)).filter (fun j => decide (16 ≤ j))).Nodup :=
             List.nodup_range.filter _
-          have hdst := (List.sortedLT_range' 18 (2*k*m+4*m) (by decide : (1 : ℕ) ≠ 0)).nodup
+          have hdst := (List.sortedLT_range' 16 (2*k*m+4*m) (by decide : (1 : ℕ) ≠ 0)).nodup
           apply (List.perm_ext_iff_of_nodup hsrc hdst).mpr
           intro x
           simp only [List.mem_filter,List.mem_range,decide_eq_true_eq,List.mem_range'_1]

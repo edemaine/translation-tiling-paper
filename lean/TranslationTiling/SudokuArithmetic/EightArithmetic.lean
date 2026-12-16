@@ -1,25 +1,24 @@
 import TranslationTiling.SudokuArithmetic.Congruence
 import TranslationTiling.SudokuArithmetic.EightPatchGlobal
 
-/-! Arithmetic classification on eight shared columns. -/
+/-! Arithmetic classification on seven shared columns. -/
 namespace TranslationTiling.Sudoku.EightArithmetic
 noncomputable section
 set_option maxRecDepth 10000
 set_option maxHeartbeats 2000000
 
-abbrev Column (_r : ℕ) := Fin 8
+abbrev Column (_r : ℕ) := Fin 7
 def position (r : ℕ) (n : Column r) : ℕ := EightPatch.position r n.val
-theorem prefix_width (r : ℕ) : 4≤8 := by decide
+theorem prefix_width (r : ℕ) : 4≤7 := by decide
 
-def atColumn (_r n : ℕ) : Fin 8 :=
-  if n = 2 then 1 else if n = 3 then 2 else if n = 4 then 3 else
-  if n = 5 then 4 else if n = 6 then 5 else if n = 7 then 6 else
-  if n = 11 then 7 else 0
+def atColumn (_r n : ℕ) : Fin 7 :=
+  if n = 2 then 1 else if n = 3 then 2 else if n = 6 then 3 else
+  if n = 5 then 4 else if n = 7 then 5 else if n = 9 then 6 else 0
 
 theorem position_at (r n : ℕ)
-    (hn : n=0 ∨ n=2 ∨ n=3 ∨ n=4 ∨ n=5 ∨ n=6 ∨ n=7 ∨ n=11) :
+    (hn : n=0 ∨ n=2 ∨ n=3 ∨ n=5 ∨ n=6 ∨ n=7 ∨ n=9) :
     position r (atColumn r n)=n := by
-  rcases hn with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl
+  rcases hn with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl
 
 /-- One arithmetic component on the retained column set. -/
 def ArithmeticLineRule (r : ℕ) (V : (Column r) → ℤ → (ZMod r)ˣ) : Prop :=
@@ -78,21 +77,21 @@ theorem arithmeticLineRule_affine (r : ℕ) (V : (Column r) → ℤ → (ZMod r)
     simpa only [Int.cast_add, Int.cast_mul, Int.cast_natCast] using
       (arithmetic_tests r (fun n => V n (d * (position r n) + e)) a b hab ht n).1 hnd
 
-/-- The eight-column finite patch classification, glued along all rows. -/
+/-- The seven-column finite patch classification, glued along all rows. -/
 theorem arithmetic_initial_affine (r : ℕ) (hr : r=5 ∨ r=7)
     (hp : r.Prime) (_hlarge : 4 < r) (V : Column r → ℤ → (ZMod r)ˣ)
-    (hV : ArithmeticLineRule r V) :
+    (h6 : EightPatch.LineRule V) :
     ∃ A B C : ZMod r, FullAffineApproximation V A B C := by
   letI : Fact r.Prime := ⟨hp⟩
-  exact EightPatch.global_affine hr V (fun d e => arithmeticLineRule_affine r V hV d e)
+  exact EightPatch.global_affine hr V h6
 
 theorem arithmetic_initial_structure (r : ℕ) (hr : r=5 ∨ r=7)
     (hp : r.Prime) (hlarge : 4 < r) (V : (Column r) → ℤ → (ZMod r)ˣ)
-    (hV : ArithmeticLineRule r V) (hcols : ∀ n, ∃ m m', V n m ≠ V n m') :
+    (h6 : EightPatch.LineRule V) (hcols : ∀ n, ∃ m m', V n m ≠ V n m') :
     ∃ A B C : ZMod r, B ≠ 0 ∧ ∀ (n : (Column r)) (m : ℤ),
       A * ((position r n) : ZMod r) + B * (m : ZMod r) + C ≠ 0 →
       (V n m).val = A * ((position r n) : ZMod r) + B * (m : ZMod r) + C := by
-  obtain ⟨A, B, C, hH⟩ := arithmetic_initial_affine r hr hp hlarge V hV
+  obtain ⟨A, B, C, hH⟩ := arithmetic_initial_affine r hr hp hlarge V h6
   have hB : B≠0 := by
     intro hB
     have hAC : A≠0 ∨ C≠0 := by simpa [hB] using hH.1
@@ -124,6 +123,35 @@ theorem arithmeticReparametrize_lineRule {r : ℕ} {V : (Column r) → ℤ → (
   have he : a * (d * ((position r n) : ℤ) + e) + u * (position r n) + v =
       (a * d + u) * (position r n) + (a * e + v) := by ring
   simpa only [arithmeticReparametrize, he] using ht n t hn hs
+
+/-- On the stride-six restriction, integral points of each rational line
+come from a single original integer line. -/
+theorem sixth_lines {r : ℕ} {V : Column r → ℤ → (ZMod r)ˣ}
+    (hV : ArithmeticLineRule r V) : EightPatch.LineRule (fun i m => V i (6*m)) := by
+  intro d e
+  obtain ⟨a,b,h,ht⟩ := arithmeticLineRule_affine r V hV d e
+  refine ⟨a,b,h,?_⟩
+  intro n y hy hz
+  dsimp only
+  rw [hy]
+  exact ht n hz
+
+theorem sixth_arithmetic {r : ℕ} {V : Column r → ℤ → (ZMod r)ˣ}
+    (hV : ArithmeticLineRule r V) : ArithmeticLineRule r (fun i m => V i (6*m)) := by
+  have he : arithmeticReparametrize V 6 0 0 = fun i m => V i (6*m) := by
+    funext i m
+    simp [arithmeticReparametrize]
+  rw [← he]
+  exact arithmeticReparametrize_lineRule hV 6 0 0
+
+theorem reparametrize_sixth_lines {r : ℕ} {V : Column r → ℤ → (ZMod r)ˣ}
+    (h : EightPatch.LineRule V) (a u v : ℤ) :
+    EightPatch.LineRule (arithmeticReparametrize V a u v) := by
+  intro d e
+  obtain ⟨b,c,hbc,ht⟩ := h (a*d+6*u) (a*e+6*v)
+  refine ⟨b,c,hbc,?_⟩
+  intro n y hy hz
+  exact ht n (a*y+u*EightPatch.position r n.val+v) (by linear_combination a*hy) hz
 
 theorem FullAffineApproximation.reparametrize {r : ℕ} {V : (Column r) → ℤ → (ZMod r)ˣ}
     {A B C : ZMod r} (hp : r.Prime) (hH : FullAffineApproximation V A B C) (a u v : ℤ)
@@ -186,17 +214,7 @@ theorem normalized_line_coefficients {r : ℕ} (hp : r.Prime) (hr : r=5 ∨ r=7)
   let c : Fin 4 → Column r := fun k => ⟨k.val,by have := k.isLt; omega⟩
   let x : Fin 4 → ZMod r := fun i => (position r (c i) : ZMod r)
   have hx : Function.Injective x := by
-    intro i j he
-    have hmax : ∀ k : Fin 4, EightPatch.position 0 k.val ≤ 4 := by decide +kernel
-    have hlt (k : Fin 4) : position r (c k) < r := by
-      have h := hmax k
-      change position r (c k) ≤ 4 at h
-      omega
-    have hnat := congrArg ZMod.val he
-    change (↑(position r (c i)) : ZMod r).val = (↑(position r (c j)) : ZMod r).val at hnat
-    rw [ZMod.val_natCast_of_lt (hlt i),ZMod.val_natCast_of_lt (hlt j)] at hnat
-    exact (by decide +kernel : ∀ a b : Fin 4, EightPatch.position 0 a.val = EightPatch.position 0 b.val → a = b)
-      i j hnat
+    exact EightPatch.prefix_injective hr
   obtain ⟨i, j, hij, hi, hi', hj, hj'⟩ :=
     ArithmeticRule.two_common_nonzero_of_four x hx (a : ZMod r) (b : ZMod r)
       (B * (d : ZMod r)) (B * (e : ZMod r)) hab' hBdBe
@@ -223,7 +241,7 @@ theorem normalized_line_coefficients {r : ℕ} (hp : r.Prime) (hr : r=5 ∨ r=7)
   exact ArithmeticRule.affine_coefficients_eq_of_two (fun he => hij (hx he))
     (agrees i hi hi') (agrees j hj hj')
 
-def pairBase (p : ℕ) (i : Fin 2) : ℕ := if i=0 then 0 else if p=5 then 2 else 4
+def pairBase (_p : ℕ) (i : Fin 2) : ℕ := if i=0 then 0 else 2
 
 /-- Restrictions to the adjacent members of a residue fibre after rescaling:
 the predictions have to agree at every point at which both are nonzero. -/
@@ -291,21 +309,21 @@ theorem rescale_slope {p : ℕ} (hr : p=5 ∨ p=7) (B A B' C : ZMod p)
 
 
 /-- The old normalized line rule on values of valuation one. -/
-def NormalizedLines (p : ℕ) (V : Fin 8 → ℤ → ZMod p) (B : ZMod p) :=
+def NormalizedLines (p : ℕ) (V : Fin 7 → ℤ → ZMod p) (B : ZMod p) :=
   ∀ d e : ℤ, (d : ZMod p) ≠ 0 → ∃ a b : ℤ,
     (a : ZMod p) = B*(d : ZMod p) ∧ (b : ZMod p) = B*(e : ZMod p) ∧
     ∀ n z, a*(position p n:ℤ)+b=(p:ℤ)*z → (z:ZMod p)≠0 → V n (d*(position p n:ℤ)+e)=(z:ZMod p)
 
 private theorem has_pair {p : ℕ} (hr : p=5 ∨ p=7) (i k : Fin 2) :
-    ∃ n : Fin 8, position p n = pairBase p i+p*k.val := by
-  have h : ∀ i k : Fin 2, ∃ n : Fin 8, position p n=pairBase p i+p*k.val := by
+    ∃ n : Fin 7, position p n = pairBase p i+p*k.val := by
+  have h : ∀ i k : Fin 2, ∃ n : Fin 7, position p n=pairBase p i+p*k.val := by
     rcases hr with rfl|rfl <;> decide +kernel
   exact h i k
 
 /-- A primitive affine witness on the original integer line supplies the
 offset in the finite transition on both chosen pairs of columns. -/
 theorem transition_of_lines {p : ℕ} (hr : p=5 ∨ p=7)
-    (V : Fin 8 → ℤ → ZMod p) (B A B' C : ZMod p) (h : NormalizedLines p V B)
+    (V : Fin 7 → ℤ → ZMod p) (B A B' C : ZMod p) (h : NormalizedLines p V B)
     (next : ∀ n (m : ℤ), A*(position p n:ZMod p)+B'*(m:ZMod p)+C ≠ 0 →
       V n ((p:ℤ)*m)=A*(position p n:ZMod p)+B'*(m:ZMod p)+C) : Transition p B A B' C := by
   intro i d t hd
@@ -375,7 +393,7 @@ theorem FullAffineApproximation.straighten {r : ℕ} (hp : r.Prime)
 
 theorem normalized_finite_structure {r : ℕ} (hp : r.Prime) (hlarge : 4 < r)
     (hr : r=5 ∨ r=7) (k : ℕ) :
-    ∀ (V : (Column r) → ℤ → (ZMod r)ˣ) (B : ZMod r), ArithmeticLineRule r V →
+    ∀ (V : (Column r) → ℤ → (ZMod r)ˣ) (B : ZMod r), ArithmeticLineRule r V → EightPatch.LineRule V →
       B ≠ 0 → FullAffineApproximation V 0 B 0 →
       ∃ D E : ℤ, (r : ℤ) ∣ D ∧ (r : ℤ) ∣ E ∧
         ∀ (n : (Column r)) (m : ℤ), m - D * (position r n) - E ≠ 0 →
@@ -385,7 +403,7 @@ theorem normalized_finite_structure {r : ℕ} (hp : r.Prime) (hlarge : 4 < r)
   have hr0 : (r : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr hp.ne_zero
   induction k with
   | zero =>
-    intro V B hV hB hH
+    intro V B hV h6 hB hH
     refine ⟨0, 0, dvd_zero _, dvd_zero _, ?_⟩
     intro n m hm hv
     simp only [zero_mul, sub_zero] at hm hv ⊢
@@ -398,10 +416,11 @@ theorem normalized_finite_structure {r : ℕ} (hp : r.Prime) (hlarge : 4 < r)
     have hh := hH.2 n m (by simpa using mul_ne_zero hB hmc)
     simpa only [zero_mul, zero_add, add_zero, lastDigit_eq_of_not_dvd r hp hnd] using hh
   | succ k ih =>
-    intro V B hV hB hH
+    intro V B hV h6 hB hH
     let S := arithmeticReparametrize V r 0 0
     have hS : ArithmeticLineRule r S := arithmeticReparametrize_lineRule hV r 0 0
-    obtain ⟨A₁, B₁, C₁, hH₁⟩ := arithmetic_initial_affine r hr hp hlarge S hS
+    have hsix : EightPatch.LineRule S := reparametrize_sixth_lines h6 r 0 0
+    obtain ⟨A₁, B₁, C₁, hH₁⟩ := arithmetic_initial_affine r hr hp hlarge S hsix
     have hB₁ := rescale_vertical_coefficient hp hr hV hB hH hH₁
     subst B₁
     obtain ⟨u, hu⟩ := ZMod.intCast_surjective (-(B⁻¹ * A₁))
@@ -409,7 +428,7 @@ theorem normalized_finite_structure {r : ℕ} (hp : r.Prime) (hlarge : 4 < r)
     let S₀ := arithmeticReparametrize S 1 u v
     have hS₀ : ArithmeticLineRule r S₀ := arithmeticReparametrize_lineRule hS 1 u v
     have hN : FullAffineApproximation S₀ 0 B 0 := hH₁.straighten hp hB u v hu hv
-    obtain ⟨D, E, _, _, hdepth⟩ := ih S₀ B hS₀ hB hN
+    obtain ⟨D, E, _, _, hdepth⟩ := ih S₀ B hS₀ (reparametrize_sixth_lines hsix 1 u v) hB hN
     let D' := (r : ℤ) * (u + D)
     let E' := (r : ℤ) * (v + E)
     refine ⟨D', E', ⟨u + D, rfl⟩, ⟨v + E, rfl⟩, ?_⟩
@@ -452,20 +471,20 @@ theorem normalized_finite_structure {r : ℕ} (hp : r.Prime) (hlarge : 4 < r)
 constant multiple of the last nonzero digit of a sheared height. -/
 theorem arithmetic_finite_structure {r : ℕ} (hp : r.Prime) (hlarge : 4 < r)
     (hr : r=5 ∨ r=7) (V : (Column r) → ℤ → (ZMod r)ˣ)
-    (hV : ArithmeticLineRule r V) (hcols : ∀ n, ∃ m m', V n m ≠ V n m') (k : ℕ) :
+    (hV : ArithmeticLineRule r V) (h6 : EightPatch.LineRule V) (hcols : ∀ n, ∃ m m', V n m ≠ V n m') (k : ℕ) :
     ∃ (D E : ℤ) (B : ZMod r), B ≠ 0 ∧
       ∀ (n : (Column r)) (m : ℤ), m - D * (position r n) - E ≠ 0 →
         padicValInt r (m - D * (position r n) - E) ≤ k →
         (V n m).val = B * (lastDigit r hp (m - D * (position r n) - E)).val := by
   let : Fact r.Prime := ⟨hp⟩
-  obtain ⟨A, B, C, hB, hH⟩ := arithmetic_initial_structure r hr hp hlarge V hV hcols
+  obtain ⟨A, B, C, hB, hH⟩ := arithmetic_initial_structure r hr hp hlarge V h6 hcols
   obtain ⟨u, hu⟩ := ZMod.intCast_surjective (-(B⁻¹ * A))
   obtain ⟨v, hv⟩ := ZMod.intCast_surjective (-(B⁻¹ * C))
   let V₀ := arithmeticReparametrize V 1 u v
   have hN : FullAffineApproximation V₀ 0 B 0 :=
     FullAffineApproximation.straighten hp ⟨Or.inr (Or.inl hB), hH⟩ hB u v hu hv
   obtain ⟨D, E, _, _, hdepth⟩ := normalized_finite_structure hp hlarge hr k V₀ B
-    (arithmeticReparametrize_lineRule hV 1 u v) hB hN
+    (arithmeticReparametrize_lineRule hV 1 u v) (reparametrize_sixth_lines h6 1 u v) hB hN
   refine ⟨u + D, v + E, B, hB, ?_⟩
   intro n m hm hval
   let s := m - u * ((position r n) : ℤ) - v

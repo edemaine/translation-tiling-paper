@@ -108,7 +108,7 @@ private theorem coarseRadius_mono {k l : ℕ} (hkl : k≤l) :
   exact max_le_max_left _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul hl (Nat.pow_le_pow_left hm _)))
 
 private theorem numericalLowSum_le (k : ℕ) :
-    (numericalSlotLows k 1).sum ≤ (18+2*k+4)*coarseLowCap k := by
+    (numericalSlotLows k 1).sum ≤ (16+2*k+4)*coarseLowCap k := by
   obtain ⟨s,hs,_,_,hR⟩ := exists_ranked_parameters k 1
   have hc := (coarseMarker_ge k).trans (coarseLow_ge k)
   have hlow (r : ℕ) (hr : r ∈ numericalSlotLows k 1) : r≤coarseLowCap k := by
@@ -121,13 +121,13 @@ private theorem numericalLowSum_le (k : ℕ) :
     · exact (by decide : 1≤2208).trans hc
   classical
   unfold numericalSlotLows
-  simpa using (listSumMap_le (as:=List.range (18+2*k*1+4*1))
+  simpa using (listSumMap_le (as:=List.range (16+2*k*1+4*1))
     (f:=fun i => (numericalSlotRow k 1 i).1) (g:=fun _ => coarseLowCap k)
     (fun i hi => hlow _ (List.mem_map.mpr ⟨i,hi,rfl⟩)))
 
 private theorem coarseFrame_le {k : ℕ} (hk : 7≤k) (hK : k≤647) :
     sparseFrameOverhead (Rails.RectangularStrips.tightCountCap
-      (fun j => (slotAssemblyRadii k 1 1).getD j 0)) (55*(numericalSlotLows k 1).sum+7) ≤ 2^(147+22*k) := by
+      (fun j => (slotAssemblyRadii k 1 1).getD j 0)) (55*(numericalSlotLows k 1).sum+7) ≤ 2^(129+22*k) := by
   have ha := (tightCount_mono _ _ (fun j hj => radius_le k hj)).trans_eq (tightCount_const _)
   have hc : coarseCount k≤coarseCount 647 :=
     Nat.add_le_add_right (Nat.mul_le_mul_left 1172 (coarseRadius_mono hK)) 631
@@ -135,13 +135,13 @@ private theorem coarseFrame_le {k : ℕ} (hk : 7≤k) (hK : k≤647) :
     slotWindowCap_mono le_rfl (Nat.mul_le_mul_left 6 hK)
   have hl : coarseLowCap k≤coarseLowCap 647 :=
     slotWindowCap_mono (Nat.mul_le_mul_left 2208 hm) (Nat.mul_le_mul_left 2 hK)
-  have hS : (numericalSlotLows k 1).sum ≤ (18+2*647+4)*coarseLowCap 647 :=
+  have hS : (numericalSlotLows k 1).sum ≤ (16+2*647+4)*coarseLowCap 647 :=
     (numericalLowSum_le k).trans (Nat.mul_le_mul (by omega) hl)
   calc
-    _ ≤ sparseFrameOverhead (coarseCount 647) (55*((18+2*647+4)*coarseLowCap 647)+7) :=
+    _ ≤ sparseFrameOverhead (coarseCount 647) (55*((16+2*647+4)*coarseLowCap 647)+7) :=
       sparseFrameOverhead_mono ((show _≤coarseCount k from ha).trans hc)
         (Nat.add_le_add_right (Nat.mul_le_mul_left 55 hS) 7)
-    _ ≤ 2^(147+22*7) := by decide +kernel
+    _ ≤ 2^(129+22*7) := by decide +kernel
     _ ≤ _ := Nat.pow_le_pow_right (by decide) (by omega)
 
 /-- In the intermediate ternary range, the sparse frame volume is linear
@@ -149,7 +149,7 @@ in the cyclic order. -/
 theorem ternaryVolume_of_bounds (T : LeanWang.TileSet) {k N : ℕ}
     (hk : 7≤k) (hK : k≤647) (hT : 0<T.length) (hcap : T.length≤3^k)
     (hOrd : (rankedSlotOrders k 1).1/35≤N)
-    (hR : 2^(147+22*k)≤(rankedSlotOrders k 1).2) :
+    (hR : 2^(129+22*k)≤(rankedSlotOrders k 1).2) :
     scaledCubeCount (compileSlotWith T k 1 1)≤294120*N*coarseStack k := by
   let nr := rankedSlotOrders k 1
   let P := assemblyPrimeCap 1 (slotPrimeCap k 1)

@@ -7,6 +7,10 @@ import TranslationTiling.FiniteCompiler.Effective.CommonEightTernaryOrderProof
 namespace TranslationTiling.FiniteCompiler.Packed.CommonEight
 
 theorem windowCertificate : WindowCertificate where
+  markerCountThree := markerCountThree
+  markerCountSix := markerCountSix
+  markerCountTwelve := markerCountTwelve
+  lowCountTwelve := lowCountTwelve
   markerCount1 := markerCount1
   lowCount1 := lowCount1
   markerCount2 := markerCount2

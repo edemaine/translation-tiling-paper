@@ -21,7 +21,7 @@ private theorem satisfies_iff (v : Sat.Valuation) (c : List Sat.Literal) :
 coefficient triple agrees with every nonzero prediction on the patch. -/
 theorem classify_of_unsat {p : Nat} (hu : Sat.Fmla.proof (formula p) [])
     (v : Sat.Valuation) (hv : v.satisfies_fmla (hypotheses p)) :
-    ∃ abc ∈ triples p, ∀ n < 8, ∀ y, 2 ≤ y → y < 7 → affineValue p abc n y ≠ 0 →
+    ∃ abc ∈ triples p, ∀ n < 7, ∀ y, 2 ≤ y → y < 7 → affineValue p abc n y ≠ 0 →
       v (cell p n y (affineValue p abc n y)) := by
   classical
   by_contra hn
@@ -32,7 +32,7 @@ theorem classify_of_unsat {p : Nat} (hu : Sat.Fmla.proof (formula p) [])
   rcases List.mem_append.mp hc with hc | hc
   · exact hv.prop c hc
   · obtain ⟨abc,habc,rfl⟩ := List.mem_map.mp hc
-    have hf : ¬ (∀ n < 8, ∀ y, 2 ≤ y → y < 7 → affineValue p abc n y ≠ 0 →
+    have hf : ¬ (∀ n < 7, ∀ y, 2 ≤ y → y < 7 → affineValue p abc n y ≠ 0 →
         v (cell p n y (affineValue p abc n y))) := by
       intro h
       exact hn ⟨abc, habc, h⟩
@@ -50,9 +50,9 @@ theorem classify_of_unsat {p : Nat} (hu : Sat.Fmla.proof (formula p) [])
 theorem classify_patch {p : Nat} (hu : Sat.Fmla.proof (formula p) [])
     (W : Nat → Nat → Nat) (v : Sat.Valuation)
     (hv : v.satisfies_fmla (hypotheses p))
-    (hc : ∀ n < 8, ∀ y < 9, ∀ z < p, v (cell p n y z) ↔ W n y = z)
+    (hc : ∀ n < 7, ∀ y < 9, ∀ z < p, v (cell p n y z) ↔ W n y = z)
     (hp : 0 < p) :
-    ∃ abc ∈ triples p, ∀ n < 8, ∀ y, 2 ≤ y → y < 7 → affineValue p abc n y ≠ 0 →
+    ∃ abc ∈ triples p, ∀ n < 7, ∀ y, 2 ≤ y → y < 7 → affineValue p abc n y ≠ 0 →
       W n y = affineValue p abc n y := by
   obtain ⟨abc,habc,h⟩ := classify_of_unsat hu v hv
   refine ⟨abc,habc,fun n hn y hy₀ hy hz => ?_⟩

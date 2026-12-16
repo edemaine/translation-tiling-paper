@@ -47,13 +47,13 @@ theorem coeff_inj {p i a b i' a' b' : Nat}
   obtain ⟨ha,hb⟩ := pack_inj (mem_forms.mp h).2.1 (mem_forms.mp h').2.1 heab
   exact ⟨hi,ha,hb⟩
 
-theorem cell_lt {p n y z : Nat} (hn : n<8) (hy : y<9) (hz : z<p) :
-    cell p n y z<8*9*p := by
-  have : n*9+y<8*9 := by omega
+theorem cell_lt {p n y z : Nat} (hn : n<7) (hy : y<9) (hz : z<p) :
+    cell p n y z<7*9*p := by
+  have : n*9+y<7*9 := by omega
   unfold cell
   nlinarith
 
-theorem coeff_ge (p i a b : Nat) : 8*9*p≤coeff p i a b := by
+theorem coeff_ge (p i a b : Nat) : 7*9*p≤coeff p i a b := by
   unfold coeff
   omega
 

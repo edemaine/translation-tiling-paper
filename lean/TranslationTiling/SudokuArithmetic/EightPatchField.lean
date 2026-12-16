@@ -9,13 +9,13 @@ set_option maxHeartbeats 4000000
 variable {p : Nat} [Fact p.Prime]
 
 theorem entries_spec {l : Int × Int} {n y : Nat} (h : (n,y)∈entries p l) :
-    n<8 ∧ y<9 ∧ (y:Int)=l.1*(position p n:Int)+l.2 := by
+    n<7 ∧ y<9 ∧ 6*(y:Int)=l.1*(position p n:Int)+l.2 := by
   obtain ⟨n',hn',he⟩ := List.mem_filterMap.mp h
   dsimp only at he
   split at he
   next hy =>
     cases Option.some.inj he
-    exact ⟨List.mem_range.mp hn', by omega, Int.toNat_of_nonneg hy.1⟩
+    exact ⟨List.mem_range.mp hn', by omega, by omega⟩
   next => contradiction
 
 private theorem cast_value (a b : ZMod p) (n : Nat) :
@@ -33,9 +33,9 @@ def PatchLines (W : Nat → Nat → ZMod p) : Prop :=
       W n y=a*(position p n:ZMod p)+b
 
 theorem normalized_field_patch (hp : p=5 ∨ p=7) (W : Nat → Nat → ZMod p)
-    (hw : ∀ n<8, ∀ (y : Nat), y<9 → W n y≠0) (hnorm : W 0 0=1) (hl : PatchLines W) :
+    (hw : ∀ n<7, ∀ (y : Nat), y<9 → W n y≠0) (hnorm : W 0 0=1) (hl : PatchLines W) :
     ∃ A B C : ZMod p, (A≠0 ∨ B≠0 ∨ C≠0) ∧
-      ∀ n<8, ∀ (y : Nat), 2 ≤ y → y < 7 → A*(position p n:ZMod p)+B*(y:ZMod p)+C≠0 →
+      ∀ n<7, ∀ (y : Nat), 2 ≤ y → y < 7 → A*(position p n:ZMod p)+B*(y:ZMod p)+C≠0 →
         W n y=A*(position p n:ZMod p)+B*(y:ZMod p)+C := by
   have hpos : 0<p := (Fact.out : p.Prime).pos
   obtain ⟨abc,habc,h⟩ := normalized_patch_affine hp (fun n y => (W n y).val)
@@ -71,9 +71,9 @@ theorem normalized_field_patch (hp : p=5 ∨ p=7) (W : Nat → Nat → ZMod p)
     simpa only [ZMod.natCast_zmod_val,cast_affine] using hh
 
 theorem field_patch (hp : p=5 ∨ p=7) (W : Nat → Nat → ZMod p)
-    (hw : ∀ n<8, ∀ (y : Nat), y<9 → W n y≠0) (hl : PatchLines W) :
+    (hw : ∀ n<7, ∀ (y : Nat), y<9 → W n y≠0) (hl : PatchLines W) :
     ∃ A B C : ZMod p, (A≠0 ∨ B≠0 ∨ C≠0) ∧
-      ∀ n<8, ∀ (y : Nat), 2 ≤ y → y < 7 → A*(position p n:ZMod p)+B*(y:ZMod p)+C≠0 →
+      ∀ n<7, ∀ (y : Nat), 2 ≤ y → y < 7 → A*(position p n:ZMod p)+B*(y:ZMod p)+C≠0 →
         W n y=A*(position p n:ZMod p)+B*(y:ZMod p)+C := by
   let u := W 0 0
   have hu : u≠0 := hw 0 (by decide) 0 (by decide)

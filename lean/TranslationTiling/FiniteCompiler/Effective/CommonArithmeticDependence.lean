@@ -13,7 +13,7 @@ def line (i : Ordinary) (x : Plane) : ℤ := x.2 + (slope i : ℤ) * x.1
 
 /-- Physical row containing the useful coordinates read by a logical row. -/
 def storage (i : Row) : Row :=
-  if h : i.val < 16 then ordinaryRow (owner ⟨i.val,h⟩) else i
+  if h : i.val < 14 then ordinaryRow (owner ⟨i.val,h⟩) else i
 
 @[simp] theorem storage_ordinary (i : Ordinary) : storage (ordinaryRow i) = ordinaryRow (owner i) := by
   simp [storage,ordinaryRow,i.isLt]

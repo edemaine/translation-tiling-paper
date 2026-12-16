@@ -18,7 +18,7 @@ local instance numericalPatternsFrame : SeedFrame := compactSeedFrame
 variable {k m w : ℕ} {T : LeanWang.TileSet} (c : Code T ((slotRadix m w)^k))
 local instance numericalPatternsAlphabet : AlphabetFamily (system c) := EightSmall.family c
 
-private theorem expandedArith_get (p : PartialTest (system c)) (i : Fin 16) :
+private theorem expandedArith_get (p : PartialTest (system c)) (i : Fin 14) :
     (testMask c p).getD i.val none =
       if h : arithmeticColumn i ∈ p.columns then
         some (arithmeticLetterEquiv c i (p.label ⟨arithmeticColumn i,h⟩)).val
@@ -31,7 +31,7 @@ private theorem expandedWang_get (p : PartialTest (system c)) (g : Bool)
     wangWordLabel k m w (testMask c p) g d i = some j.val ↔
       ∃ (hg : wangColumn g ∈ p.columns), SlotWords.Uses (patternDigit c p ⟨g,hg⟩ d) i j := by
   unfold wangWordLabel
-  rw [show (if g then 17 else 16) = (wangColumn g).val by cases g <;> rfl, testMask_get]
+  rw [show (if g then 15 else 14) = (wangColumn g).val by cases g <;> rfl, testMask_get]
   by_cases hg : wangColumn g ∈ p.columns
   · rw [dite_eq_left hg]
     simp only [Option.bind_some]
@@ -70,7 +70,7 @@ private theorem pattern_numbering_at (p : PartialTest (system c)) (g : Bool) (d 
   · intro h
     have hv : v < 3 := by
       unfold wangWordLabel at h
-      cases he : (testMask c p).getD (if g then 17 else 16) none with
+      cases he : (testMask c p).getD (if g then 15 else 14) none with
       | none => rw [he] at h; cases h
       | some a =>
         rw [he] at h
@@ -95,7 +95,7 @@ private theorem assignment_membership (p : PartialTest (system c)) (z : ℕ × �
   simp only [expandSlotMask,indexedLabels,List.mem_append,List.mem_flatMap,List.mem_filterMap,List.mem_range]
   constructor
   · rintro (⟨i,hi,he⟩ | ⟨g,_,d,hd,i,hi,he⟩)
-    · let j : Fin 16 := ⟨i,hi⟩
+    · let j : Fin 14 := ⟨i,hi⟩
       change (Option.map (i,·) ((testMask c p).getD j.val none)) = _ at he
       rw [expandedArith_get c p j] at he
       split at he
@@ -117,8 +117,8 @@ private theorem assignment_membership (p : PartialTest (system c)) (z : ℕ × �
       obtain ⟨hg,hj,hv'⟩ := (pattern_numbering_at c p g e j v).mp hv
       change (wangWordLabel k m w (testMask c p) g e j).map _ = _ at he
       rw [hv] at he
-      have hrow : 18+wangCode k m g d i = r :=
-        congrArg Prod.fst (Option.some.inj (show some (18+wangCode k m g d i,v) = some (r,v) from he))
+      have hrow : 16+wangCode k m g d i = r :=
+        congrArg Prod.fst (Option.some.inj (show some (16+wangCode k m g d i,v) = some (r,v) from he))
       exact ⟨.inr ⟨⟨g,hg⟩,e,⟨j,hj⟩⟩,Prod.ext hrow hv'⟩
   · rintro ⟨i,h⟩
     have hr := congrArg Prod.fst h
@@ -141,7 +141,7 @@ private theorem slotKey_inj {k m : ℕ} {g g' : Bool} {d d' : Fin k} {i i' : Fin
     apply (slotRowEquiv k m).injective
     apply Fin.ext
     simp only [slotRowEquiv_val,slotRowNumber,wangRow]
-    exact congrArg (18+·) h
+    exact congrArg (16+·) h
   exact Prod.mk.inj (Sum.inl.inj (Sum.inr.inj he)) |>.imp_right Prod.mk.inj
 
 private theorem onlyCodes {m : ℕ} (f : ℕ → ℕ) (p : ℕ → Option ℕ) :
@@ -158,12 +158,12 @@ theorem expandSlotMask_nodup (k m w : ℕ) (p : RawMask) :
   simp only [expandSlotMask,indexedLabels,List.map_append,List.map_flatMap,onlyCodes]
   have hx (g : Bool) (d : ℕ) (x : ℕ) :
       x ∈ (((List.range m).filter fun i => (wangWordLabel k m w p g d i).isSome).map
-        fun i => 18+wangCode k m g d i) → ∃ i : Fin m, x = 18+wangCode k m g d i := by
+        fun i => 16+wangCode k m g d i) → ∃ i : Fin m, x = 16+wangCode k m g d i := by
     rintro h
     obtain ⟨i,hi,rfl⟩ := List.mem_map.mp h
     exact ⟨⟨i,List.mem_range.mp (List.mem_filter.mp hi).1⟩,rfl⟩
   apply List.Nodup.append
-  · simpa using (List.nodup_range : (List.range 16).Nodup).filter (fun i => (p.getD i none).isSome)
+  · simpa using (List.nodup_range : (List.range 14).Nodup).filter (fun i => (p.getD i none).isSome)
   · apply List.nodup_flatMap.mpr
     constructor
     · intro g _
@@ -208,9 +208,9 @@ theorem expandSlotMask_nodup (k m w : ℕ) (p : RawMask) :
     obtain ⟨g,_,hb⟩ := List.mem_flatMap.mp hb
     obtain ⟨d,_,hb⟩ := List.mem_flatMap.mp hb
     obtain ⟨i,hi⟩ := hx g d x hb
-    have ha' : x < 16 := by
+    have ha' : x < 14 := by
       obtain ⟨i,him,hix⟩ := List.mem_map.mp ha
-      have hlt : i < 16 := List.mem_range.mp (List.mem_filter.mp him).1
+      have hlt : i < 14 := List.mem_range.mp (List.mem_filter.mp him).1
       exact (show i = x from hix) ▸ hlt
     omega
 theorem numericalGuardFor_nonempty {N : ℕ} (p : PartialTest (system c)) (G : CyclicTile)

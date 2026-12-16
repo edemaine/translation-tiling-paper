@@ -17,9 +17,9 @@ instance (r : ℕ) (j : Fin 3) : Decidable (root r j) := by unfold root; infer_i
 
 def querySample (r : ℕ) (j i : Fin 3) : Column r :=
   atColumn r (if r = 5 then
-    (![![0,2,3], ![2,4,6], ![0,2,3]] : Fin 3 → Fin 3 → ℕ) j i
+    (![![0,2,3], ![6,7,9], ![0,2,3]] : Fin 3 → Fin 3 → ℕ) j i
   else
-    (![![4,5,6], ![0,3,11], ![4,5,6]] : Fin 3 → Fin 3 → ℕ) j i)
+    (![![5,6,7], ![0,2,3], ![5,6,9]] : Fin 3 → Fin 3 → ℕ) j i)
 
 def queriedColumn (r : ℕ) (j : Fin 3) (i : Column r) : Prop :=
   (∃ b, querySample r j b = i) ∨ (root r j ∧ i = atColumn r r)
@@ -28,7 +28,7 @@ instance (r : ℕ) (j : Fin 3) (i : Column r) : Decidable (queriedColumn r j i) 
   unfold queriedColumn
   infer_instance
 
-theorem mixed_query_disjoint : ∀ (j : Fin 3) (i k : Fin 8),
+theorem mixed_query_disjoint : ∀ (j : Fin 3) (i k : Fin 7),
     queriedColumn 5 j i → queriedColumn 7 j k →
     position 5 i ≠ position 7 k := by decide +kernel
 

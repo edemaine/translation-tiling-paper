@@ -177,13 +177,21 @@ private theorem seed_factors (o : Board) (h : baseFrame.Dependence o) (t : Fin 2
   rw [← hdisp,h₂.sub_zsmul_eq,h₁.sub_zsmul_eq,hu]
 
 theorem baseline_seed_active (o : Board) (h : ∀ A ∈ baseline, boardHolds o A) (t : Fin 2) :
-    ∃ x : Plane, DigitActive (baseFrame.rowFunction o x 0 (seedRow t) (seedCycleLabel t)) ⊤ := by
+    ∃ x : Plane, DigitActive (baseFrame.rowFunction o (6*x.1,6*x.2) 0 (seedRow t) (seedCycleLabel t)) ⊤ := by
   have ht : boardHolds o (seedRaw t) := h _ (List.mem_append_right _ (List.mem_map.mpr ⟨t,by simp,rfl⟩))
   let e := boardSeeds.usefulRead t
   obtain ⟨x,hx⟩ := boardSeeds.active_somewhere crt t o (fun y l => e (seedFunction o t y l))
     (fun x => congrArg e (seed_factors o (baseline_dependence o h) t x)) ht
-  obtain ⟨p,q,h,hpq⟩ := hx
-  exact ⟨((0,(x.2 : ZMod 35).val) : Plane),(seed_active_iff o t _ 0).mpr ⟨p,q,h,hpq⟩⟩
+  obtain ⟨p,q,hpq,hne⟩ := hx
+  let y : ℤ := 6*(x.2 : ZMod 35).val
+  have hy : ((6*y : ℤ) : ZMod 35) = (x.2 : ZMod 35) := by
+    simp only [y,Int.cast_mul,Int.cast_ofNat,Int.cast_natCast,ZMod.natCast_zmod_val]
+    rw [← mul_assoc,show (6:ZMod 35)*6=1 by decide,one_mul]
+  refine ⟨(0,y),(seed_active_iff o t _ 0).mpr ⟨p,q,hpq,?_⟩⟩
+  dsimp only
+  rw [seed_factors o (baseline_dependence o h) t,seed_factors o (baseline_dependence o h) t]
+  simp only [hy,Function.update_self]
+  exact hne
 
 end
 end TranslationTiling.FiniteCompiler.ArithmeticMarkers.CommonEight

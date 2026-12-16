@@ -22,14 +22,18 @@ def slotDeckCap (k m D : ℕ) :=
   2530 + slotArithmeticTestCap + 20*(2*k*m+4*m) +
     (6*k*m+2*m)*(21+2*k*m+4*m) + 2*k*2^m + 72*D^2
 
-private theorem row_card : Fintype.card (SlotRow k m) = 18+2*k*m+4*m := by
+private theorem arithmetic_card : Fintype.card ArithmeticMarkers.CommonEight.Row = 16 := by
+  rw [Subsingleton.elim Compiler.columnFintype (Fin.fintype 16)]
+  exact Fintype.card_fin _
+
+private theorem row_card : Fintype.card (SlotRow k m) = 16+2*k*m+4*m := by
   simp only [SlotRow,WangSlot,SlotFallback,Fintype.card_sum,Fintype.card_prod,
-    Fintype.card_fin,Fintype.card_bool,ArithmeticMarkers.CommonEight.Row]
+    Fintype.card_fin,Fintype.card_bool,arithmetic_card]
   ring
 
 private theorem patterns_length (D : ℕ) (a : Code T D) :
     (EightSmall.patterns a).length ≤ 2313+72*D^2 := by
-  have hs : Sudoku.EightPartialWord.codes5.length + Sudoku.EightPartialWord.codes7.length = 1180 :=
+  have hs : Sudoku.EightPartialWord.codes5.length + Sudoku.EightPartialWord.codes7.length = 990 :=
     by decide +kernel
   have hq : Fintype.card (EightSmall.QueryIndex D) = 72*D^2 := by
     simp only [EightSmall.QueryIndex,Fintype.card_prod,Fintype.card_fin]
@@ -99,16 +103,16 @@ theorem slotDeck_length (hwm : w ≤ m) :
   have hg : (s.guardDeck c).length ≤ 2313+72*((slotRadix m w)^k)^2 := by
     unfold guardDeck
     simpa [guardDeck] using patterns_length _ c
-  have hanchor : s.anchorTests.length = 18*(2*k*m+4*m) := by
+  have hanchor : s.anchorTests.length = 16*(2*k*m+4*m) := by
     simp only [anchorTests,List.length_map,Finset.length_toList,Finset.card_univ,Fintype.card_prod,
-      Fintype.card_sum,Fintype.card_bool,Fintype.card_fin,ArithmeticMarkers.CommonEight.Row,
+      Fintype.card_sum,Fintype.card_bool,Fintype.card_fin,arithmetic_card,
       AddedRow,WangSlot,SlotFallback]
     ring
   have hcombine : s.markerDeck.length+s.fallbackDeck.length ≤ (6*k*m+2*m)*(21+2*k*m+4*m) := by
     apply (Nat.add_le_add hmarker hfallback).trans
-    rw [← Nat.add_mul,show r = 18+2*k*m+4*m from row_card]
+    rw [← Nat.add_mul,show r = 16+2*k*m+4*m from row_card]
     calc
-      _ = (6*k*m+2*m)*(19+2*k*m+4*m) := by ring
+      _ = (6*k*m+2*m)*(17+2*k*m+4*m) := by ring
       _ ≤ _ := Nat.mul_le_mul_left _ (by omega)
   simp only [slotDeck,List.length_cons,List.length_append,hanchor,arithmeticTiles,List.length_map]
   have ha := ArithmeticMarkers.CommonEight.baseline_length

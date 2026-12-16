@@ -122,7 +122,7 @@ theorem arithmetic_active (h : ∀ F ∈ s.arithmeticTiles, Holds F)
 
 theorem arithmetic_seed_active (h : ∀ F ∈ s.arithmeticTiles, Holds F) (t : Fin 2) :
     ∃ x : Plane, DigitActive
-      (ArithmeticMarkers.CommonEight.baseFrame.rowFunction (s.oldSlice o 0) x 0
+      (ArithmeticMarkers.CommonEight.baseFrame.rowFunction (s.oldSlice o 0) (6*x.1,6*x.2) 0
         (ArithmeticMarkers.CommonEight.seedRow t) (ArithmeticMarkers.CommonEight.seedCycleLabel t)) ⊤ :=
   ArithmeticMarkers.CommonEight.baseline_seed_active (s.oldSlice o 0)
     (fun F hF => s.arithmetic_holds o h F hF 0) t

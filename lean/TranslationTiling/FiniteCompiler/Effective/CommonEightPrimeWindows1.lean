@@ -8,6 +8,26 @@ set_option maxRecDepth 10000
 set_option maxHeartbeats 3000000
 
 
+theorem markerCountThree : 18 ≤ (slotPrimeInterval 1024 1151).length := by
+  let witnesses : List ℕ := [1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151]
+  have hw : certified 1024 1151 witnesses = true := by decide +kernel
+  exact interval_count_of_certified hw (by decide +kernel)
+
+theorem markerCountSix : 36 ≤ (slotPrimeInterval 1024 1283).length := by
+  let witnesses : List ℕ := [1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283]
+  have hw : certified 1024 1283 witnesses = true := by decide +kernel
+  exact interval_count_of_certified hw (by decide +kernel)
+
+theorem markerCountTwelve : 72 ≤ (slotPrimeInterval 1024 1549).length := by
+  let witnesses : List ℕ := [1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543, 1549]
+  have hw : certified 1024 1549 witnesses = true := by decide +kernel
+  exact interval_count_of_certified hw (by decide +kernel)
+
+theorem lowCountTwelve : 24 ≤ (slotPrimeInterval 388799 389089).length := by
+  let witnesses : List ℕ := [388813, 388823, 388837, 388859, 388879, 388891, 388897, 388901, 388903, 388931, 388933, 388937, 388961, 388963, 388991, 389003, 389023, 389027, 389029, 389041, 389047, 389057, 389083, 389089]
+  have hw : certified 388799 389089 witnesses = true := by decide +kernel
+  exact interval_count_of_certified hw (by decide +kernel)
+
 private theorem marker1Part0 : 32 ≤ (slotPrimeInterval 1024 1249).length := by
   let witnesses : List ℕ := [1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249]
   have hw : certified 1024 1249 witnesses = true := by decide +kernel

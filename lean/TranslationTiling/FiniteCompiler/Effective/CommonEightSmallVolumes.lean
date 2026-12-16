@@ -91,11 +91,11 @@ private theorem eighthPower_le_of_volume {T : Tile 3} {V e : ℕ}
     (by simpa only [mul_comm T.length discardedOrder] using h)) 8).trans hV
 
 theorem oneDigitCubeCount (T : LeanWang.TileSet) (hlo : 2≤T.length) (hhi : T.length≤3) :
-    (compileSlotWith T 1 1 1).length^8 ≤ 2^7102 :=
+    (compileSlotWith T 1 1 1).length^8 ≤ 2^6340 :=
   eighthPower_le_of_volume (compileSlot_twoOrThree_volume T hlo hhi) (by decide +kernel)
 
 theorem fourTileCubeCount (T : LeanWang.TileSet) (hT : T.length=4) :
-    (compileSlotWith T 2 1 1).length^8 ≤ 2^7722 := by
+    (compileSlotWith T 2 1 1).length^8 ≤ 2^6960 := by
   have hp : Nat.Prime 108939599 :=
     windowLucasWithBits_prime (bits:=32) (a:=13) (fs:=[2,103,528833]) (by decide +kernel)
   have hv := compileSlot_twoDigit_volume T (by omega) (by omega)
@@ -109,7 +109,7 @@ theorem fourTileCubeCount (T : LeanWang.TileSet) (hT : T.length=4) :
   exact eighthPower_le_of_volume hv (by decide +kernel)
 
 theorem twoDigitCubeCount (T : LeanWang.TileSet) (hlo : 5≤T.length) (hhi : T.length≤9) :
-    (compileSlotWith T 2 1 1).length^8 ≤ 2^7777 := by
+    (compileSlotWith T 2 1 1).length^8 ≤ 2^7015 := by
   have hp : Nat.Prime 12547704431 :=
     windowLucasWithBits_prime (bits:=40) (a:=11) (fs:=[2, 5, 1613, 777911]) (by decide +kernel)
   have hv := compileSlot_twoDigit_volume T (by omega) hhi
@@ -256,7 +256,7 @@ private theorem shortFrameBound {k : ℕ} (hk : 3≤k) (hK : k≤6) :
 private def widthOneStackCap (k : ℕ) : ℕ :=
   [30413680819,2259372779773,8694088722931910,790816268652042550].getD (k-3) 0
 
-private def widthOneExponent (k : ℕ) : ℕ := [8586,9444,10360,11241].getD (k-3) 0
+private def widthOneExponent (k : ℕ) : ℕ := [7824,8682,9598,10479].getD (k-3) 0
 
 private theorem widthOneVolumeCheck {k : ℕ} (hk : 3 ≤ k) (hk' : k ≤ 6) :
     ((294120*((rankedSlotOrders k 1).1/35)*widthOneStackCap k)/discardedOrder)^8 ≤
@@ -287,7 +287,7 @@ private theorem widthOne_stack {k X : ℕ} (hk : 3≤k) (hK : k≤6) (hX : 2313�
   interval_cases k <;> decide +kernel
 
 theorem tenTileCubeCount (T : LeanWang.TileSet) (hT : T.length=10) :
-    (compileSlotWith T 3 1 1).length^8 ≤ 2^8546 := by
+    (compileSlotWith T 3 1 1).length^8 ≤ 2^7784 := by
   have hv := compileSlotWith_sparseVolume T (k:=3) (by omega) (by omega)
     (shortFrameBound (by decide) (by decide))
   let P := assemblyPrimeCap 1 (slotPrimeCap 3 1)

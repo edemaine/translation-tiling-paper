@@ -13,14 +13,14 @@ local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 local instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 /-- Every nonzero letter gives one exclusion on column zero and one exclusion on
-columns two, three and four. A template is tested only at its designated seed. -/
+columns two, three and six. A template is tested only at its designated seed. -/
 abbrev Template (r : ℕ) := Bool × (ZMod r)ˣ
 
 def tag (r : ℕ) (h : Template r) : Fin 2 :=
   if h.1 then 0 else if seedDigit r 0 h.2.val then 1 else 0
 
 def templateMatches (r : ℕ) (V : Sudoku.EightArithmetic.Column r → ℤ → (ZMod r)ˣ) (x : Plane) (h : Template r) : Prop :=
-  if h.1 then ∀ j : Fin 3, let n := j.val+2
+  if h.1 then ∀ j : Fin 3, let n := InterceptSeeds.sample j
     (V (atColumn r n) (x.1*(n:ℤ)+x.2)).val = h.2.val*(n:ZMod r)
   else V (atColumn r 0) x.2 = h.2
 
@@ -47,7 +47,7 @@ private theorem passes_digit {r : ℕ} {V : Sudoku.EightArithmetic.Column r → 
     exact h (by simp [tag,hh]) rfl
 
 theorem nonconstant_of_passes {r : ℕ} (hr : r=5 ∨ r=7) (hp : r.Prime)
-    {V : Sudoku.EightArithmetic.Column r → ℤ → (ZMod r)ˣ} (hV : ArithmeticLineRule r V)
+    {V : Sudoku.EightArithmetic.Column r → ℤ → (ZMod r)ˣ} (hV : Sudoku.EightPatch.LineRule V)
     (h : ∀ t : Fin 2, ∃ x : Plane, passes r V t x) :
     ∀ n, ∃ m m', V n m ≠ V n m' := by
   letI : Fact r.Prime := ⟨hp⟩
@@ -109,20 +109,14 @@ theorem canonical_passes {r : ℕ} [NeZero r] (hr : r=5 ∨ r=7) (hp : r.Prime)
 def size {r : ℕ} (h : Template r) := if h.1 then 3 else 1
 
 def sample {r : ℕ} (h : Template r) (i : Fin (size h)) : ℕ :=
-  if h.1 then i.val+2 else 0
-
-theorem sample_lt {r : ℕ} (h : Template r) (j : Fin (size h)) : sample h j < 5 := by
-  have hj := j.isLt
-  rcases h with ⟨b,u⟩
-  cases b <;> simp [size,sample] at hj ⊢ <;> omega
+  if b : h.1 then InterceptSeeds.sample ⟨i.val,by simpa [size,b] using i.isLt⟩ else 0
 
 def letter {r : ℕ} [Fact r.Prime] (hr : r=5 ∨ r=7) (h : Template r)
     (j : Fin (size h)) : (ZMod r)ˣ :=
   if hh : h.1 then Units.mk0 (h.2.val*(sample h j : ZMod r)) (by
     apply mul_ne_zero h.2.ne_zero
-    have hpos : 0 < sample h j := by simp [sample,hh]
-    have hlt : sample h j < r := by have := sample_lt h j; omega
-    exact fun he => Nat.not_dvd_of_pos_of_lt hpos hlt ((ZMod.natCast_eq_zero_iff _ _).mp he))
+    rw [sample,dif_pos hh]
+    exact InterceptSeeds.sample_nonzero hr _)
   else h.2
 
 theorem matches_iff {r : ℕ} [Fact r.Prime] (hr : r=5 ∨ r=7)
@@ -166,13 +160,13 @@ def assignments : Guard → List (ℕ × ℕ)
   | .inl h => (List.finRange (size h)).map fun j =>
       (sampleIndex h j,(PairSmall.pEquiv (letter (Or.inl rfl) h j)).val)
   | .inr h => (List.finRange (size h)).map fun j =>
-      (8+sampleIndex h j,(PairSmall.qEquiv (letter (Or.inr rfl) h j)).val)
+      (7+sampleIndex h j,(PairSmall.qEquiv (letter (Or.inr rfl) h j)).val)
 
 theorem assignment_rows (g : Guard) :
     (assignments g).map Prod.fst =
       match g with
       | .inl h => if h.1 then [1,2,3] else [0]
-      | .inr h => if h.1 then [9,10,11] else [8] := by
+      | .inr h => if h.1 then [8,9,10] else [7] := by
   cases g with
   | inl h => rcases h with ⟨b,u⟩; cases b <;> rfl
   | inr h => rcases h with ⟨b,u⟩; cases b <;> rfl
@@ -184,19 +178,19 @@ theorem assignment_rows_nodup (g : Guard) : ((assignments g).map Prod.fst).Nodup
   | inr h => rcases h with ⟨b,u⟩; cases b <;> simp <;> decide
 
 theorem assignments_bound (g : Guard) (p : ℕ × ℕ) (hp : p ∈ assignments g) :
-    p.1 < 16 ∧ p.2 < (if p.1 < 8 then 4 else 6) := by
+    p.1 < 14 ∧ p.2 < (if p.1 < 7 then 4 else 6) := by
   cases g with
   | inl h =>
     obtain ⟨j,_,rfl⟩ := List.mem_map.mp hp
     have hn := sampleIndex_lt h j
-    change sampleIndex h j < 16 ∧ _ < (if sampleIndex h j < 8 then 4 else 6)
-    rw [if_pos (show sampleIndex h j < 8 by omega)]
+    change sampleIndex h j < 14 ∧ _ < (if sampleIndex h j < 7 then 4 else 6)
+    rw [if_pos (show sampleIndex h j < 7 by omega)]
     exact ⟨by omega,Fin.isLt _⟩
   | inr h =>
     obtain ⟨j,_,rfl⟩ := List.mem_map.mp hp
     have hn := sampleIndex_lt h j
-    change 8+sampleIndex h j < 16 ∧ _ < (if 8+sampleIndex h j < 8 then 4 else 6)
-    rw [if_neg (show ¬8+sampleIndex h j < 8 by omega)]
+    change 7+sampleIndex h j < 14 ∧ _ < (if 7+sampleIndex h j < 7 then 4 else 6)
+    rw [if_neg (show ¬7+sampleIndex h j < 7 by omega)]
     exact ⟨by omega,Fin.isLt _⟩
 
 def templates : List (Fin 2 × List (ℕ × ℕ)) :=
@@ -216,7 +210,7 @@ variable {T : LeanWang.TileSet} {d : ℕ} (c : Code T d)
 local instance : AlphabetFamily (system c) := EightSmall.family c
 
 def digitAt (W : WordArray (system c)) (x : Plane) (i : ℕ) : ℕ :=
-  if hi : i < 18 then (W ⟨i,hi⟩ (lineValue (system c) ⟨i,hi⟩ x)).val else 0
+  if hi : i < 16 then (W ⟨i,hi⟩ (lineValue (system c) ⟨i,hi⟩ x)).val else 0
 
 theorem assignment_matches (W : WordArray (system c)) (x : Plane) (g : Guard) :
     (∀ p ∈ assignments g, digitAt c W x p.1 = p.2) ↔
@@ -232,15 +226,15 @@ theorem assignment_matches (W : WordArray (system c)) (x : Plane) (g : Guard) :
     apply forall_congr'; intro j
     let n := sample h j
     have hn := sampleIndex_lt h j
-    have hn18 : sampleIndex h j < 18 := by omega
-    have hat : (⟨sampleIndex h j,hn18⟩ : Fin 18) = atP (atColumn 5 n) := by
+    have hn16 : sampleIndex h j < 16 := by omega
+    have hat : (⟨sampleIndex h j,hn16⟩ : Fin 16) = atP (atColumn 5 n) := by
       apply Fin.ext
       exact (sampleIndex_at h j).symm
     have hp' : position 5 (atColumn 5 n) = n := sample_position h j
     have hs : lineValue (system c) (atP (atColumn 5 n)) x = x.1*(n:ℤ)+x.2 := by
       simp [lineValue,slope,atP,system,hp',mul_comm,add_comm]
     change digitAt c W x (sampleIndex h j) = _ ↔ _
-    rw [digitAt,dite_eq_left hn18,hat,hs]
+    rw [digitAt,dite_eq_left hn16,hat,hs]
     change (W _ _).val = _ ↔ pEquiv.symm _ = _
     exact ⟨fun he => pEquiv.symm_apply_eq.mpr (Fin.ext he),
       fun he => congrArg Fin.val (pEquiv.symm_apply_eq.mp he)⟩
@@ -252,35 +246,37 @@ theorem assignment_matches (W : WordArray (system c)) (x : Plane) (g : Guard) :
     apply forall_congr'; intro j
     let n := sample h j
     have hn := sampleIndex_lt h j
-    have hn18 : 8+sampleIndex h j < 18 := by omega
-    have hat : (⟨8+sampleIndex h j,hn18⟩ : Fin 18) = atQ (atColumn 7 n) := by
+    have hn16 : 7+sampleIndex h j < 16 := by omega
+    have hat : (⟨7+sampleIndex h j,hn16⟩ : Fin 16) = atQ (atColumn 7 n) := by
       apply Fin.ext
-      change 8+sampleIndex h j=8+(atColumn 7 n).val
+      change 7+sampleIndex h j=7+(atColumn 7 n).val
       rw [sampleIndex_at]
     have hp' : position 7 (atColumn 7 n) = n := sample_position h j
     have hs : lineValue (system c) (atQ (atColumn 7 n)) x = x.1*(n:ℤ)+x.2 := by
       simp [lineValue,slope,atQ,system,hp',mul_comm,add_comm]
-    change digitAt c W x (8+sampleIndex h j) = _ ↔ _
-    rw [digitAt,dite_eq_left hn18,hat,hs]
+    change digitAt c W x (7+sampleIndex h j) = _ ↔ _
+    rw [digitAt,dite_eq_left hn16,hat,hs]
     change (W _ _).val = _ ↔ qEquiv.symm _ = _
     exact ⟨fun he => qEquiv.symm_apply_eq.mpr (Fin.ext he),
       fun he => congrArg Fin.val (qEquiv.symm_apply_eq.mp he)⟩
 
 theorem nonconstant_of_templates (W : WordArray (system c))
-    (hp : ArithmeticLineRule 5 (projectedBoard c W).p) (hq : ArithmeticLineRule 7 (projectedBoard c W).q)
+    (hp : Sudoku.EightPatch.LineRule (sixth (projectedBoard c W)).p) (hq : Sudoku.EightPatch.LineRule (sixth (projectedBoard c W)).q)
     (h : ∀ t : Fin 2, ∃ x : Plane, ∀ g : Guard, seedTag g = t →
-      ¬ (∀ p ∈ assignments g, digitAt c W x p.1 = p.2)) :
-    (∀ i, ∃ u v, (projectedBoard c W).p i u ≠ (projectedBoard c W).p i v) ∧
-    (∀ i, ∃ u v, (projectedBoard c W).q i u ≠ (projectedBoard c W).q i v) := by
+      ¬ (∀ p ∈ assignments g, digitAt c W (6*x.1,6*x.2) p.1 = p.2)) :
+    (∀ i, ∃ u v, (sixth (projectedBoard c W)).p i u ≠ (sixth (projectedBoard c W)).p i v) ∧
+    (∀ i, ∃ u v, (sixth (projectedBoard c W)).q i u ≠ (sixth (projectedBoard c W)).q i v) := by
   constructor
   · apply nonconstant_of_passes (Or.inl rfl) (by decide) hp
     intro t
     obtain ⟨x,hx⟩ := h t
-    refine ⟨x, fun h ht hm => hx (.inl h) ht ((assignment_matches c W x (.inl h)).mpr hm)⟩
+    refine ⟨x, fun h ht hm => hx (.inl h) ht ((assignment_matches c W (6*x.1,6*x.2) (.inl h)).mpr (by
+      simpa only [templateMatches,sixth,mul_add,mul_assoc] using hm))⟩
   · apply nonconstant_of_passes (Or.inr rfl) (by decide) hq
     intro t
     obtain ⟨x,hx⟩ := h t
-    refine ⟨x, fun h ht hm => hx (.inr h) ht ((assignment_matches c W x (.inr h)).mpr hm)⟩
+    refine ⟨x, fun h ht hm => hx (.inr h) ht ((assignment_matches c W (6*x.1,6*x.2) (.inr h)).mpr (by
+      simpa only [templateMatches,sixth,mul_add,mul_assoc] using hm))⟩
 
 theorem wordArray_of_wang (hT : LeanWang.TilesPlane T) :
     ∃ W : WordArray (system c), LineRule (system c) W ∧

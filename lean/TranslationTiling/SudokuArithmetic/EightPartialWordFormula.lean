@@ -9,7 +9,7 @@ open Mathlib.Tactic
 abbrev Pattern := List (ℕ × ℕ)
 
 def coordinates (r : ℕ) (digit : ℕ → ℕ) : Pattern :=
-  (List.range 8).filterMap fun i =>
+  (List.range 7).filterMap fun i =>
     if digit i = 0 then none else some (i, digit i)
 
 def decode (r code : ℕ) : Pattern := coordinates r fun i => code / r^i % r
@@ -33,7 +33,7 @@ def cell (r i v : ℕ) : ℕ := i * (r-1) + (v-1)
 def digits (r : ℕ) := (List.range (r-1)).map (· + 1)
 
 def choices (r : ℕ) : Sat.Fmla :=
-  (List.range 8).flatMap fun i =>
+  (List.range 7).flatMap fun i =>
     [(digits r).map fun v => .pos (cell r i v)] ++
     (digits r).flatMap fun v => ((digits r).filter (v < ·)).map fun w =>
       [.neg (cell r i v), .neg (cell r i w)]

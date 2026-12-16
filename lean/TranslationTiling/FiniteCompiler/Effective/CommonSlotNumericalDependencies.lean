@@ -8,7 +8,7 @@ open SharedCoordinates Compiler Compiler.Effective Packed
 
 /-- Low residues of the zero vector or the generator at one chosen row. -/
 def numericalLowTargets (k m : ℕ) (target : Option ℕ) : CongruenceList :=
-  (List.range (18+2*k*m+4*m)).map fun i =>
+  (List.range (16+2*k*m+4*m)).map fun i =>
     let r := (numericalSlotRow k m i).1
     (r,if target = some i then 1 % r else 0)
 
@@ -40,9 +40,9 @@ theorem numericalSlotInvariance_primrec :
 
 /-- The arithmetic rows are independent of each added low coordinate. -/
 def numericalAnchorMasks (N k m : ℕ) : List CyclicTile :=
-  (List.range 18).flatMap fun i =>
+  (List.range 16).flatMap fun i =>
     let row := numericalSlotRow k m i
-    (((List.range (18+2*k*m+4*m)).filter fun j => decide (18 ≤ j)).map fun j =>
+    (((List.range (16+2*k*m+4*m)).filter fun j => decide (16 ≤ j)).map fun j =>
       numericalSlotInvariance N k m row.2.1 row.2.2 0 (some j))
 
 private abbrev AnchorIndex := ((ℕ × ℕ × ℕ) × ℕ) × ℕ
@@ -50,11 +50,11 @@ private abbrev AnchorIndex := ((ℕ × ℕ × ℕ) × ℕ) × ℕ
 theorem numericalAnchorMasks_primrec :
     Primrec (fun z : ℕ × ℕ × ℕ => numericalAnchorMasks z.1 z.2.1 z.2.2) := by
   unfold numericalAnchorMasks
-  apply flatMapList (Primrec.const (List.range 18))
-  have hr : Primrec (fun z : (ℕ × ℕ × ℕ) × ℕ => List.range (18+2*z.1.2.1*z.1.2.2+4*z.1.2.2)) := by
+  apply flatMapList (Primrec.const (List.range 16))
+  have hr : Primrec (fun z : (ℕ × ℕ × ℕ) × ℕ => List.range (16+2*z.1.2.1*z.1.2.2+4*z.1.2.2)) := by
     fun_prop
-  have hg : PrimrecPred (fun z : AnchorIndex => 18 ≤ z.2) := by fun_prop
-  apply mapList (filterList (p := fun _ j => 18 ≤ j) hr hg)
+  have hg : PrimrecPred (fun z : AnchorIndex => 16 ≤ z.2) := by fun_prop
+  apply mapList (filterList (p := fun _ j => 16 ≤ j) hr hg)
   have hp : Primrec (fun z : AnchorIndex => (z.1.1.2.1,z.1.1.2.2,z.1.2)) := by fun_prop
   have hl := numericalSlotRow_primrec.comp hp
   apply numericalSlotInvariance_primrec.comp (g := fun z : AnchorIndex =>
@@ -154,7 +154,7 @@ theorem numericalAnchorMasks_correct (hs : s.prime = rankedSlotPrime k m)
     obtain ⟨b,hb⟩ : ∃ b : AddedRow k m, r = .inr b := by
       cases h : r with
       | inl a =>
-        have hlt : a.val < 18 := by simpa using a.isLt
+        have hlt : a.val < 16 := by simpa using a.isLt
         have he : a.val = j := by simpa only [h,slotRowNumber] using hnum
         omega
       | inr b => exact ⟨b,rfl⟩
@@ -162,10 +162,10 @@ theorem numericalAnchorMasks_correct (hs : s.prime = rankedSlotPrime k m)
     exact ⟨a,b,by simpa only [hrow] using (s.numericalAnchorAt_correct hs a b).symm⟩
   · rintro ⟨i,r,rfl⟩
     let j := slotRowNumber (.inr r)
-    have hbound : j < 18+2*k*m+4*m := by
+    have hbound : j < 16+2*k*m+4*m := by
       rw [show j = (slotRowEquiv k m (.inr r)).val from (slotRowEquiv_val _).symm]
       exact (slotRowEquiv k m (.inr r)).isLt
-    have hge : 18 ≤ j := by
+    have hge : 16 ≤ j := by
       rcases r with ⟨g,d,r⟩ | ⟨g,r,b⟩ <;> simp only [j,slotRowNumber] <;> omega
     refine ⟨_,⟨i.val,by simpa using i.isLt,j,⟨hbound,hge⟩,rfl⟩,?_⟩
     exact s.numericalAnchorAt_correct hs i r

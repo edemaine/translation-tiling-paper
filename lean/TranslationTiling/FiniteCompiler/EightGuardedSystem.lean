@@ -53,7 +53,7 @@ private theorem decode_nonempty {r : ℕ} {L : List ℕ}
 /-- Every forbidden pattern contains an arithmetic letter. Thus the
 Wang part of the pattern may be omitted when the Wang alphabet is a singleton. -/
 theorem patterns_has_arithmetic (p : PartialTest (system code)) (hp : p ∈ patterns code) :
-    ∃ i : Column (system code), i.val < 16 ∧ i ∈ p.columns := by
+    ∃ i : Column (system code), i.val < 14 ∧ i ∈ p.columns := by
   simp only [patterns,List.mem_append,List.mem_map] at hp
   rcases hp with (⟨m,hm,rfl⟩ | ⟨m,hm,rfl⟩) | (⟨i,_,rfl⟩ | ⟨z,_,rfl⟩)
   · exact pattern_has_arithmetic code _ _ _ (Or.inl (digits_nonempty 5 m
@@ -66,7 +66,7 @@ theorem patterns_has_arithmetic (p : PartialTest (system code)) (hp : p ∈ patt
 /-- A mixed mask can read both arithmetic boards, with distinct
 physical slopes for every pair of columns it reads across the two boards. -/
 theorem patterns_disjoint (p : PartialTest (system code)) (hp : p ∈ patterns code)
-    (u v : Fin 8) (hu : atP u ∈ p.columns) (hv : atQ v ∈ p.columns) :
+    (u v : Fin 7) (hu : atP u ∈ p.columns) (hv : atQ v ∈ p.columns) :
     Sudoku.EightArithmetic.position 5 u ≠ Sudoku.EightArithmetic.position 7 v := by
   simp only [patterns,List.mem_append,List.mem_map] at hp
   rcases hp with (⟨a,_,rfl⟩ | ⟨b,_,rfl⟩) | (⟨j,_,rfl⟩ | ⟨z,_,rfl⟩)
