@@ -41,12 +41,11 @@ def cycleModuli (_frame : Frame L) (i : Row) (a : CycleLabel i) : ℕ × ℕ :=
     let b : Label j := ordinaryLabel j ((ordinary_toOrdinary i h).symm ▸ a)
     (1,marker j b)
   else if i.val = 16 then
-    (CommonVerticalSeed.a ⟨a.val%2, Nat.mod_lt _ (by decide)⟩,
-      CommonVerticalSeed.b ⟨a.val%2, Nat.mod_lt _ (by decide)⟩)
+    (CommonVerticalSeed.a ⟨a.val%2, Nat.mod_lt _ (by decide)⟩, 1)
   else (1,1)
 
 theorem cycleModuli_seed (t : Fin 2) :
-    F.cycleModuli (seedRow t) (seedCycleLabel t) = (CommonVerticalSeed.a t, CommonVerticalSeed.b t) := by
+    F.cycleModuli (seedRow t) (seedCycleLabel t) = (CommonVerticalSeed.a t, 1) := by
   fin_cases t <;> rfl
 
 theorem cycleModuli_pos (i : Row) (a : CycleLabel i) :

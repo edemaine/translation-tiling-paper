@@ -45,45 +45,46 @@ private theorem rankedPrime_spec {I : Type*} {count : ℕ} (threshold : ℕ)
 
 private def baseOrder : ℕ := ArithmeticMarkers.CommonEight.fullOrder
 
-private def twoDigitLows : List ℕ := [3191, 2549, 3931, 3793]
+private def twoDigitLows : List ℕ := [1039, 1297, 3191, 4703]
 
 private def twoDigitMarkers : List ℕ :=
-  [251, 257, 307, 419, 547, 733, 401, 449, 491, 359, 439, 983]
+  [281, 509, 827, 397, 449, 569, 251, 307, 467, 373, 607, 617]
 
+/-- For three through ten digits, take a prefix of each slope's ten rows. -/
 private def shortDigitPrimes : List (ℕ × List ℕ) :=
-  [(5557, [691, 751, 787]),
-   (13781, [809, 1013, 1297]),
-   (19949, [641, 883, 919]),
-   (9949, [757, 1523, 1879]),
-   (15877, [863, 967, 1279]),
-   (25169, [677, 839, 877]),
-   (4229, [887, 1051, 1093]),
-   (5647, [823, 857, 1277]),
-   (8999, [827, 881, 983]),
-   (6359, [911, 1181, 1931]),
-   (6869, [829, 1283, 1987]),
-   (9733, [761, 1031, 1433])]
-
-private def threeDigitPrimes : List (ℕ × List ℕ) :=
-  [(3191, [307, 467, 761]), (4643, [509, 557, 619]), (4703, [373, 607, 617]), (3061, [311, 401, 853]), (5279, [419, 421, 503]), (6163, [409, 541, 641])]
-
-private def shortDigitTable (k : ℕ) : List (ℕ × List ℕ) :=
-  if k=3 then threeDigitPrimes else shortDigitPrimes
+  [(1163, [421, 449, 739]),
+   (1283, [281, 509, 541]),
+   (1297, [397, 569, 661]),
+   (1361, [601, 619, 937]),
+   (2251, [503, 523, 887]),
+   (2287, [409, 587, 1117]),
+   (3581, [439, 487, 593]),
+   (3079, [641, 673, 677]),
+   (2131, [827, 859, 1039]),
+   (2683, [631, 881, 997]),
+   (3191, [307, 467, 761]),
+   (4703, [373, 607, 617]),
+   (4733, [311, 367, 647]),
+   (7333, [359, 419, 491]),
+   (3889, [401, 691, 1619]),
+   (5521, [563, 659, 983]),
+   (7907, [599, 643, 733]),
+   (7877, [571, 613, 821]),
+   (7213, [751, 769, 857]),
+   (6763, [701, 953, 1171])]
 
 private def shortDigitIndex (k i : ℕ) : ℕ :=
-  if k=3 ∨ i<k then i else 6+(i-k)
+  if i<k then i else 10+(i-k)
 
 private def shortDigitRow (k i : ℕ) : ℕ × List ℕ :=
-  (shortDigitTable k).getD (shortDigitIndex k i) (0,[])
+  shortDigitPrimes.getD (shortDigitIndex k i) (0,[])
 
 private theorem shortDigitIndex_primrec : Primrec (fun z : ℕ × ℕ => shortDigitIndex z.1 z.2) := by
   unfold shortDigitIndex
   fun_prop
 
 private theorem shortDigitRow_primrec : Primrec (fun z : ℕ × ℕ => shortDigitRow z.1 z.2) :=
-  (Primrec.list_getD (0,[])).comp
-    (Primrec.ite (by fun_prop : PrimrecPred (fun z : ℕ × ℕ => z.1=3))
-      (Primrec.const _) (Primrec.const _)) shortDigitIndex_primrec
+  (Primrec.list_getD (0,[])).comp (Primrec.const _) shortDigitIndex_primrec
 
 /-- The single-slot fallback list leaves room to start the Wang markers below
 the general fallback-prime cutoff. -/
@@ -93,7 +94,7 @@ def separateMarkerThreshold (m : ℕ) : ℕ := if m=1 then 1024 else fallbackCap
 def lastTernaryMarker (k : ℕ) : ℕ := slotPrimeAt 1024 (6*k) (6*k-1)
 
 def separateLowThreshold (k m : ℕ) : ℕ :=
-  if m=1 ∧ 7≤k then 251*lastTernaryMarker k
+  if m=1 ∧ 11≤k then 251*lastTernaryMarker k
   else (if m=1 then 811 else fallbackCap m)*separateMarkerCap k m
 
 @[fun_prop] private theorem lastTernaryMarker_primrec : Primrec lastTernaryMarker :=
@@ -103,14 +104,14 @@ def separateLowThreshold (k m : ℕ) : ℕ :=
 def rankedLowAt (k m i : ℕ) : ℕ :=
   if k = 1 ∧ m = 1 then [5557,5647].getD i 0 else
   if k = 2 ∧ m = 1 then twoDigitLows.getD i 0 else
-  if m = 1 ∧ 3 ≤ k ∧ k ≤ 6 then (shortDigitRow k i).1 else
+  if m = 1 ∧ 3 ≤ k ∧ k ≤ 10 then (shortDigitRow k i).1 else
   if 24 ≤ m then matchedPrimeAt k m i 3 else
     slotPrimeAt (separateLowThreshold k m) (2*k*m) i
 
 def rankedMarkerAt (k m i j : ℕ) : ℕ :=
   if k = 1 ∧ m = 1 then [691,751,787,677,823,857].getD (j+3*i) 0 else
   if k = 2 ∧ m = 1 then twoDigitMarkers.getD (j+3*i) 0 else
-  if m = 1 ∧ 3 ≤ k ∧ k ≤ 6 then (shortDigitRow k i).2.getD j 0 else
+  if m = 1 ∧ 3 ≤ k ∧ k ≤ 10 then (shortDigitRow k i).2.getD j 0 else
   if 24 ≤ m then matchedPrimeAt k m i j else
     slotPrimeAt (separateMarkerThreshold m) (6*k*m) (j+3*i)
 
@@ -139,14 +140,11 @@ def rankedMarkerAt (k m i j : ℕ) : ℕ :=
         (Primrec.ite (by fun_prop) matchedPrimeAt_primrec (slotPrimeAt_primrec.comp hf))))
 
 /-- The slot moduli are specified by their numerical ranks. -/
-def ternaryFallback (i : ℕ) : ℕ := [227,257,251,281].getD i 0
-
-private def threeDigitFallback (i : ℕ) : ℕ := [227, 257, 251, 281].getD i 0
+def ternaryFallback (i : ℕ) : ℕ := [53, 251, 227, 257].getD i 0
 
 def rankedFallbackAt (k m i : ℕ) : ℕ :=
-  if k = 2 ∧ m = 1 then [227, 467, 281, 421].getD i 0 else
-  if k = 3 ∧ m = 1 then threeDigitFallback i else
-  if m = 1 ∧ 7 ≤ k then ternaryFallback i else slotFallbackAt m i
+  if k = 2 ∧ m = 1 then [53, 311, 227, 257].getD i 0 else
+  if m = 1 ∧ 3 ≤ k then ternaryFallback i else slotFallbackAt m i
 
 @[fun_prop] theorem rankedFallbackAt_primrec :
     Primrec (fun z : ℕ × ℕ × ℕ => rankedFallbackAt z.1 z.2.1 z.2.2) := by
@@ -154,9 +152,7 @@ def rankedFallbackAt (k m i : ℕ) : ℕ :=
   exact Primrec.ite (by fun_prop) ((Primrec.list_getD 0).comp (Primrec.const _) (by fun_prop))
     (Primrec.ite (by fun_prop)
       ((Primrec.list_getD 0).comp (Primrec.const _) (by fun_prop))
-      (Primrec.ite (by fun_prop)
-        ((Primrec.list_getD 0).comp (Primrec.const _) (by fun_prop))
-        (slotFallbackAt_primrec.comp (by fun_prop))))
+      (slotFallbackAt_primrec.comp (by fun_prop)))
 
 def rankedSlotPrime (k m : ℕ) : SlotPrime k m → ℕ
   | .inl (i,none) => rankedLowAt k m (slotRank k m i)
@@ -181,7 +177,7 @@ private theorem firstFallbackIndex_eq {k m : ℕ} (i : WangSlot k m) :
 
 private theorem exists_ranked_separate (k m : ℕ) (hm : ¬ 24 ≤ m)
     (hsmall : ¬ (k = 1 ∧ m = 1)) (hsmall₂ : ¬ (k = 2 ∧ m = 1))
-    (hshort : ¬ (m = 1 ∧ 3 ≤ k ∧ k ≤ 6)) :
+    (hshort : ¬ (m = 1 ∧ 3 ≤ k ∧ k ≤ 10)) :
     ∃ s : SlotParameters k m, s.prime = rankedSlotPrime k m ∧
       (∀ i, s.fallback i ≤ fallbackCap m) ∧
       (∀ i j, s.marker i j ≤ separateMarkerCap k m) ∧
@@ -189,7 +185,7 @@ private theorem exists_ranked_separate (k m : ℕ) (hm : ¬ 24 ≤ m)
   let N := slotBasePrimeCap
   let A := fallbackCap m
   let B₀ := separateMarkerCap k m
-  let narrow := m=1 ∧ 7≤k
+  let narrow := m=1 ∧ 11≤k
   let B := if narrow then lastTernaryMarker k else B₀
   let T := separateMarkerThreshold m
   let U := separateLowThreshold k m
@@ -199,12 +195,10 @@ private theorem exists_ranked_separate (k m : ℕ) (hm : ¬ 24 ≤ m)
     by_cases h : narrow <;> simp [F,B,h]
   let C := slotSearchCap (A*B₀) (2*k*m)
   have hnarrow (h : narrow) : m=1 := h.1
-  have hthree : ¬ (k=3 ∧ m=1) := by
-    rintro ⟨rfl,rfl⟩
-    exact hshort (by decide)
+  have hwide : (m=1 ∧ 3≤k) ↔ narrow := by unfold narrow; omega
   have ha_eq (i : ℕ) : rankedFallbackAt k m i =
       if narrow then ternaryFallback i else slotFallbackAt m i := by
-    simp only [rankedFallbackAt,ite_eq_right hsmall₂,ite_eq_right hthree,narrow]
+    simp only [rankedFallbackAt,ite_eq_right hsmall₂,hwide]
   have hN : 0 < N := by decide
   have hA : N ≤ A := threshold_le_slotSearchCap ..
   have hAB : A ≤ B₀ := threshold_le_slotSearchCap ..
@@ -416,12 +410,13 @@ private theorem rankedSmall_blocks :
       let b := j.elim (p (.inr (i.1,i.2.2,true))) (fun j => p (.inl (i,some j)))
       0 < u ∧ 0 < v ∧ p (.inl (i,none)) = u*a+v*b := by decide +kernel
 
-private theorem exists_ranked_small :
-    ∃ s : SlotParameters 1 1, s.prime = rankedSlotPrime 1 1 ∧
-      (∀ i, s.fallback i ≤ fallbackCap 1) ∧
-      (∀ i j, s.marker i j ≤ markerCap 1 1) ∧
-      (∀ i, s.low i ≤ lowCap 1 1) := by
-  let s : SlotParameters 1 1 := {
+private theorem baseSquare_le_lowCap (k : ℕ) : slotBasePrimeCap^2 ≤ lowCap k 1 := by
+  have ha : slotBasePrimeCap ≤ fallbackCap 1 := threshold_le_slotSearchCap ..
+  rw [lowCap,ite_eq_right (by decide : ¬24 ≤ (1:ℕ)),separateLowCap,pow_two]
+  exact (Nat.mul_le_mul ha (ha.trans (threshold_le_slotSearchCap ..))).trans
+    (threshold_le_slotSearchCap ..)
+
+private def smallParameters : SlotParameters 1 1 := {
     prime := rankedSlotPrime 1 1
     prime_isPrime := fun i => (rankedSmall_prime i).1
     prime_injective := rankedSmall_injective
@@ -436,39 +431,47 @@ private theorem exists_ranked_small :
       | none => exact rankedSmall_blocks i none
       | some j => exact rankedSmall_blocks i (some j)
   }
-  have ha : slotBasePrimeCap ≤ fallbackCap 1 := threshold_le_slotSearchCap slotBasePrimeCap 4
-  have hb := ha.trans (fallbackCap_le_markerCap 1 1)
-  have hb' : slotBasePrimeCap ≤ separateMarkerCap 1 1 :=
-    ha.trans (threshold_le_slotSearchCap (fallbackCap 1) 6)
-  have hc : slotBasePrimeCap^2 ≤ lowCap 1 1 := by
-    rw [lowCap,ite_eq_right (by decide : ¬24 ≤ (1 : ℕ)),separateLowCap,pow_two]
-    exact (Nat.mul_le_mul ha hb').trans
-      (threshold_le_slotSearchCap (fallbackCap 1*separateMarkerCap 1 1) 2)
-  refine ⟨s,rfl,?_,?_,?_⟩
-  · intro i
-    apply Nat.le_trans _ ha
-    change rankedSlotPrime 1 1 (.inr i) ≤ slotBasePrimeCap
-    exact (by decide +kernel : ∀ i : SlotFallback 1, rankedSlotPrime 1 1 (.inr i) ≤ slotBasePrimeCap) i
-  · intro i j
-    apply Nat.le_trans _ hb
-    change rankedSlotPrime 1 1 (.inl (i,some j)) ≤ slotBasePrimeCap
-    exact (by decide +kernel : ∀ (i : WangSlot 1 1) (j : Fin 3),
-      rankedSlotPrime 1 1 (.inl (i,some j)) ≤ slotBasePrimeCap) i j
-  · intro i
-    apply Nat.le_trans _ hc
-    change rankedSlotPrime 1 1 (.inl (i,none)) ≤ slotBasePrimeCap^2
-    exact (by decide +kernel : ∀ i : WangSlot 1 1,
-      rankedSlotPrime 1 1 (.inl (i,none)) ≤ slotBasePrimeCap^2) i
+
+private theorem smallFallback_le : ∀ i : SlotFallback 1,
+    rankedSlotPrime 1 1 (.inr i) ≤ slotBasePrimeCap := by decide +kernel
+
+private theorem smallMarker_le : ∀ (i : WangSlot 1 1) (j : Fin 3),
+    rankedSlotPrime 1 1 (.inl (i,some j)) ≤ slotBasePrimeCap := by decide +kernel
+
+private theorem smallLow_le : ∀ i : WangSlot 1 1,
+    rankedSlotPrime 1 1 (.inl (i,none)) ≤ slotBasePrimeCap^2 := by decide +kernel
+
+private theorem exists_of_small_primes {k : ℕ} (s : SlotParameters k 1)
+    (he : s.prime = rankedSlotPrime k 1)
+    (hf : ∀ i, rankedSlotPrime k 1 (.inr i) ≤ slotBasePrimeCap)
+    (hm : ∀ i j, rankedSlotPrime k 1 (.inl (i,some j)) ≤ slotBasePrimeCap)
+    (hl : ∀ i, rankedSlotPrime k 1 (.inl (i,none)) ≤ slotBasePrimeCap^2) :
+    ∃ t : SlotParameters k 1, t.prime = rankedSlotPrime k 1 ∧
+      (∀ i, t.fallback i ≤ fallbackCap 1) ∧
+      (∀ i j, t.marker i j ≤ markerCap k 1) ∧
+      (∀ i, t.low i ≤ lowCap k 1) := by
+  have ha : slotBasePrimeCap ≤ fallbackCap 1 := threshold_le_slotSearchCap ..
+  rw [← he] at hf hm hl
+  exact ⟨s,he,fun i => (hf i).trans ha,
+    fun i j => (hm i j).trans (ha.trans (fallbackCap_le_markerCap k 1)),
+    fun i => (hl i).trans (baseSquare_le_lowCap k)⟩
+
+private theorem exists_ranked_small :
+    ∃ s : SlotParameters 1 1, s.prime = rankedSlotPrime 1 1 ∧
+      (∀ i, s.fallback i ≤ fallbackCap 1) ∧
+      (∀ i j, s.marker i j ≤ markerCap 1 1) ∧
+      (∀ i, s.low i ≤ lowCap 1 1) :=
+  exists_of_small_primes smallParameters rfl smallFallback_le smallMarker_le smallLow_le
 
 private def twoDigitBlockCounts (i : WangSlot 2 1) (j : Option (Fin 3)) : ℕ × ℕ :=
-  let rows := ![![(12,1), (3,10), (5,8), (10,3)],
-    ![(3,4), (2,5), (4,3), (8,1)],
-    ![(5,6), (4,7), (6,5), (7,4)],
-    ![(12,1), (2,9), (1,8), (10,1)]]
+  let rows := ![![(2,3), (9,2), (10,1), (4,1)],
+    ![(1,4), (2,3), (16,1), (3,2)],
+    ![(5,8), (3,10), (10,3), (12,1)],
+    ![(6,13), (1,12), (2,7), (18,1)]]
   rows (slotRank 2 1 i) (j.elim 0 Fin.succ)
 
 private def twoDigitPrimes : List ℕ :=
-  [3191, 251, 257, 307, 2549, 419, 547, 733, 3931, 401, 449, 491, 3793, 359, 439, 983, 227, 467, 281, 421]
+  [1039, 281, 509, 827, 1297, 397, 449, 569, 3191, 251, 307, 467, 4703, 373, 607, 617, 53, 311, 227, 257]
 
 private def twoDigitPrimeIndex : SlotPrime 2 1 → ℕ
   | .inl (i,j) => 4*(slotRank 2 1 i).val+j.elim 0 (fun x => x.val+1)
@@ -619,57 +622,45 @@ private theorem exists_ranked_two :
       (∀ i, s.low i ≤ lowCap 2 1) :=
   ⟨twoDigitParameters,rfl,twoDigitFallback_le,twoDigitMarker_le,twoDigitLow_le⟩
 
-private def shortDigitCounts (k i j : ℕ) : ℕ × ℕ :=
-  let rows : List (List (ℕ × ℕ)) := if k=3 then
-    [[(5,8), (10,3), (12,1), (4,3)],
-     [(8,11), (7,6), (18,1), (15,2)],
+private def shortDigitCounts (i j : ℕ) : ℕ × ℕ :=
+  let rows : List (List (ℕ × ℕ)) :=
+    [[(3,4), (14,1), (5,2), (8,1)],
+     [(10,3), (3,4), (5,2), (14,1)],
+     [(15,2), (2,3), (3,2), (12,1)],
+     [(2,5), (3,2), (14,1), (8,1)],
+     [(33,2), (14,3), (3,4), (9,2)],
+     [(10,7), (20,3), (21,2), (1,2)],
+     [(6,13), (51,2), (40,3), (34,3)],
+     [(6,11), (46,1), (20,3), (7,4)],
+     [(26,3), (9,2), (24,1), (1,2)],
+     [(8,9), (3,4), (34,1), (13,2)],
+     [(5,8), (10,3), (12,1), (4,3)],
      [(6,13), (1,12), (2,7), (18,1)],
-     [(1,10), (6,5), (9,2), (2,3)],
-     [(2,17), (1,12), (16,3), (5,8)],
-     [(10,13), (5,12), (3,10), (22,1)]]
-  else
-    [[(4,9), (6,1), (5,2), (2,5)],
-    [(4,41), (14,3), (7,8), (1,10)],
-    [(4,65), (8,21), (5,18), (11,12)],
-    [(11,4), (2,11), (1,6), (3,4)],
-    [(5,46), (10,9), (16,3), (18,1)],
-    [(6,79), (11,24), (30,1), (4,25)],
-    [(10,3), (3,4), (14,1), (9,2)],
-    [(22,1), (14,3), (6,5), (8,3)],
-    [(8,11), (36,1), (28,3), (5,8)],
-    [(5,8), (24,1), (2,5), (11,2)],
-    [(13,6), (12,5), (2,5), (4,3)],
-    [(40,1), (6,11), (2,9), (5,6)]]
+     [(5,14), (14,5), (16,3), (18,1)],
+     [(4,25), (7,16), (12,11), (15,8)],
+     [(16,1), (3,8), (8,3), (10,1)],
+     [(13,10), (2,9), (4,7), (7,4)],
+     [(2,29), (19,6), (32,1), (9,8)],
+     [(3,28), (2,13), (32,1), (13,6)],
+     [(8,21), (2,9), (25,2), (28,1)],
+     [(23,6), (2,9), (13,4), (4,5)]]
   rows.getD i [] |>.getD j (0,0)
 
-private def shortPrimeList (k : ℕ) : List ℕ :=
-  (shortDigitTable k).flatMap (fun row => row.1 :: row.2) ++
-    (if k=3 then [227, 257, 251, 281] else [811,257,227,653])
+private def shortPrimeList : List ℕ :=
+  shortDigitPrimes.flatMap (fun row => row.1 :: row.2) ++ [53, 251, 227, 257]
 
-private def shortDigitRowCount (k : ℕ) : ℕ := if k=3 then 6 else 12
-
-private theorem shortPrimeList_length (k : ℕ) :
-    (shortPrimeList k).length = 4*shortDigitRowCount k+4 := by
-  by_cases h : k=3 <;> simp only [shortPrimeList,shortDigitTable,shortDigitRowCount,h,ite_true,ite_false] <;> decide
-
-private theorem shortPrimeList_nodup (k : ℕ) : (shortPrimeList k).Nodup := by
-  by_cases h : k=3 <;> simp only [shortPrimeList,shortDigitTable,h,ite_true,ite_false] <;> decide
-
-private theorem shortDigitIndex_lt {k i : ℕ} (hk : k≤6) (hi : i<2*k*1) :
-    shortDigitIndex k i < shortDigitRowCount k := by
-  by_cases h : k=3
-  · subst k
-    simpa [shortDigitIndex,shortDigitRowCount] using hi
-  · simp only [shortDigitIndex,shortDigitRowCount,h,false_or,ite_false]
-    split <;> omega
+private theorem shortDigitIndex_lt {k i : ℕ} (hk : k≤10) (hi : i<2*k*1) :
+    shortDigitIndex k i < 20 := by
+  unfold shortDigitIndex
+  split <;> omega
 
 private def shortPrimeIndex (k : ℕ) : SlotPrime k 1 → ℕ
   | .inl (i,j) => 4*shortDigitIndex k (slotRank k 1 i).val+j.elim 0 (fun j => j.val+1)
-  | .inr i => 4*shortDigitRowCount k+(fallbackRank 1 i).val
+  | .inr i => 4*20+(fallbackRank 1 i).val
 
-private theorem shortPrimeIndex_lt {k : ℕ} (hk : k ≤ 6) (i : SlotPrime k 1) :
-    shortPrimeIndex k i < (shortPrimeList k).length := by
-  rw [shortPrimeList_length]
+private theorem shortPrimeIndex_lt {k : ℕ} (hk : k ≤ 10) (i : SlotPrime k 1) :
+    shortPrimeIndex k i < shortPrimeList.length := by
+  rw [show shortPrimeList.length=84 by decide +kernel]
   rcases i with ⟨i,j⟩ | i
   · have hr := (slotRank k 1 i).isLt
     have hs := shortDigitIndex_lt hk hr
@@ -684,7 +675,7 @@ private theorem shortPrimeIndex_lt {k : ℕ} (hk : k ≤ 6) (i : SlotPrime k 1) 
     simp only [shortPrimeIndex]
     omega
 
-private theorem shortPrimeIndex_injective {k : ℕ} (hk : k ≤ 6) :
+private theorem shortPrimeIndex_injective {k : ℕ} (hk : k ≤ 10) :
     Function.Injective (shortPrimeIndex k) := by
   have hr (i : WangSlot k 1) : (slotRank k 1 i).val < 2*k*1 := (slotRank k 1 i).isLt
   have hd (i : WangSlot k 1) := shortDigitIndex_lt hk (hr i)
@@ -722,62 +713,114 @@ private theorem shortPrimeIndex_injective {k : ℕ} (hk : k ≤ 6) :
     omega
   · exact congrArg Sum.inr ((fallbackRank 1).injective (Fin.ext (by omega)))
 
+set_option Elab.async false
+
+private theorem shortPrime_spec (i : ℕ) (hi : i < shortPrimeList.length) :
+    (shortPrimeList.getD i 0).Prime ∧ (shortPrimeList.getD i 0).Coprime baseOrder := by
+  have hp : ∀ j : Fin 84, let p := shortPrimeList.getD j.val 0
+                          2 ≤ p ∧ p.minFac = p := by decide +kernel
+  have hco : shortPrimeList.prod.Coprime baseOrder := by decide +kernel
+  refine ⟨Nat.prime_def_minFac.mpr (hp ⟨i,hi⟩),hco.coprime_dvd_left (List.dvd_prod ?_)⟩
+  rw [List.getD_eq_getElem _ _ hi]
+  exact List.getElem_mem hi
+
 private def ShortDigitCertificate (k : ℕ) : Prop :=
-  (∀ i : SlotPrime k 1, let p := rankedSlotPrime k 1 i
-    (2 ≤ p ∧ p.minFac = p) ∧ p.Coprime baseOrder) ∧
-  (∀ i : SlotPrime k 1, rankedSlotPrime k 1 i = (shortPrimeList k).getD (shortPrimeIndex k i) 0) ∧
+  (∀ i : SlotPrime k 1, rankedSlotPrime k 1 i = shortPrimeList.getD (shortPrimeIndex k i) 0) ∧
   (∀ i : WangSlot k 1, rankedSlotPrime k 1 (.inl (i,none)) ≤ slotBasePrimeCap^2) ∧
   (∀ (i : WangSlot k 1) (j : Fin 3), rankedSlotPrime k 1 (.inl (i,some j)) ≤ slotBasePrimeCap) ∧
   ∀ (i : WangSlot k 1) (j : Option (Fin 3)),
     let p := rankedSlotPrime k 1
-    let uv := shortDigitCounts k (shortDigitIndex k (slotRank k 1 i).val)
+    let uv := shortDigitCounts (shortDigitIndex k (slotRank k 1 i).val)
       (j.elim 0 (fun j => j.val+1))
     let a := p (.inr (i.1,i.2.2,false))
     let b := j.elim (p (.inr (i.1,i.2.2,true))) (fun j => p (.inl (i,some j)))
     0 < uv.1 ∧ 0 < uv.2 ∧ p (.inl (i,none)) = uv.1*a+uv.2*b
 
 set_option maxRecDepth 40000 in
-set_option maxHeartbeats 10000000 in
-private theorem shortDigitCertificate {k : ℕ} (hk : 3 ≤ k) (hk' : k ≤ 6) :
-    ShortDigitCertificate k := by
+private theorem shortDigitCertificate3 : ShortDigitCertificate 3 := by
   unfold ShortDigitCertificate
-  interval_cases k <;> refine ⟨?_,?_,?_,?_,?_⟩ <;> decide +kernel
+  refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
 
-private theorem exists_ranked_short {k : ℕ} (hk : 3 ≤ k) (hk' : k ≤ 6) :
+set_option maxRecDepth 40000 in
+private theorem shortDigitCertificate4 : ShortDigitCertificate 4 := by
+  unfold ShortDigitCertificate
+  refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
+
+set_option maxRecDepth 40000 in
+private theorem shortDigitCertificate5 : ShortDigitCertificate 5 := by
+  unfold ShortDigitCertificate
+  refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
+
+set_option maxRecDepth 40000 in
+private theorem shortDigitCertificate6 : ShortDigitCertificate 6 := by
+  unfold ShortDigitCertificate
+  refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
+
+set_option maxRecDepth 40000 in
+private theorem shortDigitCertificate7 : ShortDigitCertificate 7 := by
+  unfold ShortDigitCertificate
+  refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
+
+set_option maxRecDepth 40000 in
+private theorem shortDigitCertificate8 : ShortDigitCertificate 8 := by
+  unfold ShortDigitCertificate
+  refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
+
+set_option maxRecDepth 40000 in
+private theorem shortDigitCertificate9 : ShortDigitCertificate 9 := by
+  unfold ShortDigitCertificate
+  refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
+
+set_option maxRecDepth 40000 in
+private theorem shortDigitCertificate10 : ShortDigitCertificate 10 := by
+  unfold ShortDigitCertificate
+  refine ⟨?_,?_,?_,?_⟩ <;> decide +kernel
+
+private theorem shortDigitCertificate {k : ℕ} (hk : 3 ≤ k) (hk' : k ≤ 10) :
+    ShortDigitCertificate k := by
+  interval_cases k
+  · exact shortDigitCertificate3
+  · exact shortDigitCertificate4
+  · exact shortDigitCertificate5
+  · exact shortDigitCertificate6
+  · exact shortDigitCertificate7
+  · exact shortDigitCertificate8
+  · exact shortDigitCertificate9
+  · exact shortDigitCertificate10
+
+private theorem exists_ranked_short {k : ℕ} (hk : 3 ≤ k) (hk' : k ≤ 10) :
     ∃ s : SlotParameters k 1, s.prime = rankedSlotPrime k 1 ∧
       (∀ i, s.fallback i ≤ fallbackCap 1) ∧
       (∀ i j, s.marker i j ≤ markerCap k 1) ∧
       (∀ i, s.low i ≤ lowCap k 1) := by
-  obtain ⟨hp,heq,hl,hm,hb⟩ := shortDigitCertificate hk hk'
+  obtain ⟨heq,hl,hm,hb⟩ := shortDigitCertificate hk hk'
+  have hp (i : SlotPrime k 1) :
+      (rankedSlotPrime k 1 i).Prime ∧ (rankedSlotPrime k 1 i).Coprime baseOrder := by
+    rw [heq]
+    exact shortPrime_spec _ (shortPrimeIndex_lt hk' i)
   let s : SlotParameters k 1 := {
     prime := rankedSlotPrime k 1
-    prime_isPrime := fun i => Nat.prime_def_minFac.mpr (hp i).1
+    prime_isPrime := fun i => (hp i).1
     prime_injective := by
       intro i j h
       rw [heq i,heq j,List.getD_eq_getElem _ _ (shortPrimeIndex_lt hk' i),
         List.getD_eq_getElem _ _ (shortPrimeIndex_lt hk' j)] at h
-      exact shortPrimeIndex_injective hk' ((List.Nodup.getElem_inj_iff (shortPrimeList_nodup k)).mp h)
+      exact shortPrimeIndex_injective hk' ((List.Nodup.getElem_inj_iff (by decide +kernel : shortPrimeList.Nodup)).mp h)
     coprime_arithmetic := fun i => by rw [ArithmeticMarkers.CommonEight.order_eq]; exact (hp i).2
     block_budget := fun i j => by
-      let uv := shortDigitCounts k (shortDigitIndex k (slotRank k 1 i).val)
+      let uv := shortDigitCounts (shortDigitIndex k (slotRank k 1 i).val)
         (j.elim 0 (fun j => j.val+1))
       refine Or.inr (Or.inr ⟨uv.1,uv.2,?_⟩)
       cases j <;> exact hb i _
   }
-  have ha : slotBasePrimeCap ≤ fallbackCap 1 := threshold_le_slotSearchCap slotBasePrimeCap 4
-  have hc : slotBasePrimeCap^2 ≤ lowCap k 1 := by
-    rw [lowCap,ite_eq_right (by decide : ¬24 ≤ (1:ℕ)),separateLowCap,pow_two]
-    exact (Nat.mul_le_mul ha (ha.trans (threshold_le_slotSearchCap ..))).trans
-      (threshold_le_slotSearchCap ..)
+  have ha : slotBasePrimeCap ≤ fallbackCap 1 := threshold_le_slotSearchCap ..
+  have hc := baseSquare_le_lowCap k
   have hf (i : SlotFallback 1) : s.fallback i ≤ fallbackCap 1 := by
     change rankedFallbackAt k 1 (fallbackRank 1 i) ≤ _
     rw [rankedFallbackAt,if_neg (by omega : ¬ (k=2 ∧ (1:ℕ)=1))]
-    by_cases h : k=3
-    · subst k
-      exact ((by decide +kernel : ∀ j : Fin 4, threeDigitFallback j ≤ 2048)
-        (fallbackRank 1 i)).trans ha
-    · rw [if_neg (by omega : ¬(k=3 ∧ (1:ℕ)=1)),if_neg (by omega : ¬((1:ℕ)=1 ∧ 7≤k))]
-      exact (slotFallbackAt_le (fallbackRank 1 i).isLt).2
+    rw [if_pos (show (1:ℕ)=1 ∧ 3≤k from ⟨rfl,hk⟩)]
+    exact ((by decide +kernel : ∀ j : Fin 4, ternaryFallback j ≤ 2048)
+      (fallbackRank 1 i)).trans ha
   exact ⟨s,rfl,hf,
     fun i j => (hm i j).trans (ha.trans (fallbackCap_le_markerCap k 1)),
     fun i => (hl i).trans hc⟩
@@ -793,7 +836,7 @@ theorem exists_ranked_parameters (k m : ℕ) :
   by_cases hsmall₂ : k = 2 ∧ m = 1
   · obtain ⟨rfl,rfl⟩ := hsmall₂
     exact exists_ranked_two
-  by_cases hshort : m = 1 ∧ 3 ≤ k ∧ k ≤ 6
+  by_cases hshort : m = 1 ∧ 3 ≤ k ∧ k ≤ 10
   · obtain ⟨rfl,hk,hk'⟩ := hshort
     exact exists_ranked_short hk hk'
   by_cases hm : 24 ≤ m

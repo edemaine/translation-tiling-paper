@@ -94,7 +94,7 @@ theorem baseline_full :
     apply fullFibres_flatMap
     intro j _
     have hr : (CommonVerticalSeed.low t)^2 ∣ quotientOrder := by
-      change 53^2 ∣ quotientOrder
+      change 47^2 ∣ quotientOrder
       rw [← boardSeeds.low_eq]
       exact (row_divisors boardSeeds.row).1
     have ha : CommonVerticalSeed.a t ∣ quotientOrder := (boardSeeds.firstDivisor t).trans (row_divisors (seedRow t)).2.1

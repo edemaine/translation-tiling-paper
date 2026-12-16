@@ -128,7 +128,7 @@ private theorem length_flatMap_le {α β : Type*} (xs : List α) (f : α → Lis
   exact (listSumMap_le h).trans_eq (by simp)
 
 private theorem numericalSlotTests_length_of_guards (T : LeanWang.TileSet) (N k m w saving : ℕ)
-    (hg : (numericalGuardMasks T N k m w).length + saving ≤ 2313+72*((slotRadix m w)^k)^2) :
+    (hg : (numericalGuardMasks T N k m w).length + saving ≤ 2509+72*((slotRadix m w)^k)^2) :
     (numericalSlotTests T N k m w).length+1+saving ≤ slotDeckCap k m ((slotRadix m w)^k) := by
   let B := 21+2*k*m+4*m
   have ha : (numericalAnchorMasks N k m).length ≤ 20*(2*k*m+4*m) := by
@@ -193,7 +193,7 @@ private theorem numericalSlotTests_length_of_guards (T : LeanWang.TileSet) (N k 
 theorem numericalSlotTests_length (T : LeanWang.TileSet) (N k m w : ℕ) :
     (numericalSlotTests T N k m w).length+1 ≤ slotDeckCap k m ((slotRadix m w)^k) := by
   simpa only [Nat.add_zero] using numericalSlotTests_length_of_guards T N k m w 0
-    (by simpa only [Nat.add_zero] using numericalGuardMasks_length T N k m w)
+    (by have := numericalGuardMasks_length T N k m w; omega)
 
 theorem numericalSlotTests_length_tight (T : LeanWang.TileSet) (N k m w : ℕ) :
     (numericalSlotTests T N k m w).length+1 ≤ slotDeckCap k m ((slotRadix m w)^k)-1133 := by
@@ -229,13 +229,23 @@ theorem numericalSlotTests_length_small (T : LeanWang.TileSet) (N k : ℕ) (hk :
   omega
 
 theorem numericalSlotTests_length_four (T : LeanWang.TileSet) (N : ℕ) (hn : T.length = 4) :
-    (numericalSlotTests T N 2 1 1).length+1 ≤ slotDeckCap 2 1 9 - 2069 := by
-  have h₀ := (Nat.add_le_add_right (numericalGuardMasks_length_le_raw T N 2 1 1) 936).trans
+    (numericalSlotTests T N 2 1 1).length+1 ≤ 3293 := by
+  have h₀ := (numericalGuardMasks_length_le_raw T N 2 1 1).trans
     (rawGuardedMasks_length_four T hn)
-  have h := numericalSlotTests_length_of_guards T N 2 1 1 2069 (by
-    change (numericalGuardMasks T N 2 1 1).length+2069 ≤ 2313+72*9^2
+  have h := numericalSlotTests_length_of_guards T N 2 1 1 6065 (by
+    change (numericalGuardMasks T N 2 1 1).length+6065 ≤ 2509+72*9^2
     omega)
-  change (numericalSlotTests T N 2 1 1).length+1+2069 ≤ slotDeckCap 2 1 9 at h
+  change (numericalSlotTests T N 2 1 1).length+1+6065 ≤ 9358 at h
+  omega
+
+theorem numericalSlotTests_length_ten (T : LeanWang.TileSet) (N : ℕ) (hn : T.length = 10) :
+    (numericalSlotTests T N 3 1 1).length+1 ≤ 9791 := by
+  have h₀ := (numericalGuardMasks_length_le_raw T N 3 1 1).trans
+    (rawGuardedMasks_length_ten T hn)
+  have h := numericalSlotTests_length_of_guards T N 3 1 1 46481 (by
+    change (numericalGuardMasks T N 3 1 1).length+46481 ≤ 2509+72*27^2
+    omega)
+  change (numericalSlotTests T N 3 1 1).length+1+46481 ≤ 56272 at h
   omega
 
 section

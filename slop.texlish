@@ -3539,7 +3539,7 @@ mod-$5$ and mod-$7$ Sudoku boards. Each physical column has six symbol
 markers, and the mod-$5$ board reads four of them. This gives $48$
 symbol markers in total. Each board still addresses its low coordinates
 independently. The fixed cyclic order after dividing out the seed
-factor of $35$ is at most $2^{718}$, including the factor $32{,}437$
+factor of $35$ is at most $2^{712}$, including the factor $32{,}437$
 removed by the preceding quotient. The sampled columns let each mixed Wang test read at most
 one board at each physical column, so the shared markers can be read
 independently once the other low addresses are fixed.
@@ -3549,11 +3549,33 @@ and \leanfile{FiniteCompiler/Effective/CommonPackedPatternCorrect.lean}.
 The two seeds constrain column zero to disjoint sets of symbols. At the
 first seed we also exclude $(2a,3a,4a)$ on columns $2,3,4$ for every
 nonzero $a$ on each board. Together these tests force every column to be
-nonconstant. Both tests share a cyclic coordinate of order $53^2$. The low digit
-has two block decompositions, $53=6\cdot2+41=2\cdot3+47$, and each test
-reads its own pair of useful residues. The offsets in each activation mask
-preserve the other test's useful residues, and the active test determines
-the high-digit permutation. The seeds need only the height modulo $35$, so all the
+nonconstant. The seeds share a cyclic coordinate of order $47^2$ and a
+marker of order $41$. Their private markers have orders $2$ and $3$,
+respectively, giving the two block decompositions
+$47=3\cdot2+41=2\cdot3+41$. The seeds are active on disjoint sets of
+phases, so the active seed can set both the shared marker and the
+high-digit permutation.
+
+To recover the shift even when the other seed is active, we label the
+two copies of shift $(0,0)$ by $(0,0),(1,1)$ and the two copies of
+$(1,1)$ by $(0,1),(1,0)$. All other shifts label themselves.
+For shift $(x,y)$ with label $(u,v)$, we use $(u-x,v-y)$ as the
+rotation offsets. The phase and private marker recover $u$. Depending
+on the block, the shared marker either gives $y$ directly or gives
+$v$ together with the high digit. Both $(u,y)$ and $(u,v)$ uniquely
+identify the shift and its copy.
+See \leanfile{FiniteCompiler/Effective/CommonSeedSquare.lean} and
+\leanfile{FiniteCompiler/Effective/CommonSeedCross.lean}.
+
+The cycle tests need only the private marker. If it were independent
+of the low digit at every phase, its histogram counts would be $47N_x$,
+where $N_x$ counts the phases with private marker $x$. The vanishing
+mixed difference makes the joint histogram a sum of a row function and
+a column function, so its row sums $47N_x$ are congruent modulo $41$.
+As $0\leq N_x\leq35$, all $N_x$ would be equal, yet neither $2$ nor $3$
+divides $35$. See \leanfile{FiniteCompiler/Effective/CommonSeedHistogram.lean}.
+
+The seeds need only the height modulo $35$, so all the
 ordinary slot masks are full preimages under a further projection whose
 fibers have size $35$. This divides the number of points in each mask
 by another factor of $35$ before stacking.
@@ -3572,7 +3594,7 @@ has at most one nonzero low residue. This bounds the number of planar
 ports by a constant times the sum of the low moduli. A one-tile
 alphabet needs zero digits in the same construction. With at most
 $2876$ tests and a stacking prime of at most $82{,}920{,}961$, the
-construction uses at most $2^{747}$ unit cubes.
+construction uses at most $2^{741}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3621,10 +3643,16 @@ $\lg(K+4)\leq \tfrac12\lg(n+2)+4\lg\lg(n+2)+13$,
 so the leading coefficient drops to $9/\lg 15$.
 
 For fewer than $2^{1024}$ Wang tiles, we use the eight-column arithmetic
-frame with ternary words. We bound the volumes directly for word lengths
-up to six, with smaller prime tables for two and three digits. Counting
-the $1180$ arithmetic guard masks directly also lets us use smaller
-stacking grids in this range. Starting at seven digits, we choose each
+frame with ternary words. For $D=3^k$ words of length $k$, we test Wang
+constraints only on the first $n$ words. We exclude each unused word
+on each slope with four tests, one for each possible mod-$5$ symbol
+in the first column. Including the $1180$ arithmetic guard masks gives
+at most $1180+72n^2+8(D-n)$ masks, allowing smaller stacking grids.
+See \leanfile{FiniteCompiler/Effective/CommonPackedPatternCorrect.lean}.
+
+We bound volumes directly through six digits. We use a separate prime
+table for two digits and, for three through ten digits, the first $k$
+rows for each slope in a common table. Starting at eleven digits, we choose each
 low prime above $251$ times the largest selected marker prime and
 combine certified prime counts with the sparse rail volume estimate.
 For $2^{1024}\leq n<2^{2^{51}}$, we use split indices with eight slots in
@@ -3633,12 +3661,12 @@ the fallback-prime cap $4128$.
 For $n\geq 2^{2^{51}}$, the general split-index estimates apply.
 The uniform bound for $n\geq2$ is
 $$
-  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+101}\cdot 2^{710}.
+  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+95}\cdot 2^{709}.
 $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/CommonEightBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{747}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{741}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

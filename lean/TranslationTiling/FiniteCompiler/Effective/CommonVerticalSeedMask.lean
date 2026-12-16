@@ -1,6 +1,6 @@
 import TranslationTiling.FiniteCompiler.Effective.CommonVerticalSeedModel
 import TranslationTiling.FiniteCompiler.Effective.SharedBatchDeck
-import TranslationTiling.FiniteCompiler.SharedSeedSoundness
+import TranslationTiling.FiniteCompiler.Effective.CommonSeedHistogram
 
 namespace TranslationTiling.FiniteCompiler.ArithmeticMarkers.CommonVerticalSeed
 open Compiler Compiler.Effective SharedCoordinates
@@ -57,12 +57,12 @@ private theorem mem_batch (L : Layout I) [NeZero (order L)]
   rw [hval,Nat.mod_eq_of_lt (ZMod.val_lt v.1),Nat.mod_eq_of_lt (ZMod.val_lt v.2)]
   tauto
 
-/-- The seed tests share the low and high digits and read separate useful factors. -/
+/-- The seed tests share both digits and a marker, with separate small useful factors. -/
 structure Rows (L : Layout I) where
   row : I
-  low_eq : L.lowSize row = 53
+  low_eq : L.lowSize row = 47
   first_eq : L.firstSize row = 2*3
-  second_eq : L.secondSize row = 41*47
+  second_eq : L.secondSize row = 41
   otherLows : List ℕ
   other_mem : ∀ r, r ∈ otherLows ↔ ∃ j, j ≠ row ∧ L.lowSize j = r
 
@@ -102,7 +102,6 @@ def firstDivisor (t : Fin 2) : a t ∣ L.firstSize S.row := by
 
 def secondDivisor (t : Fin 2) : b t ∣ L.secondSize S.row := by
   rw [S.second_eq]
-  fin_cases t <;> decide
 
 def usefulRead (t : Fin 2) :
     (ZMod (L.firstSize S.row) × ZMod (L.secondSize S.row)) →+ Pair t :=
@@ -121,15 +120,15 @@ theorem observe_decode (t : Fin 2) (n : ℕ) : S.observe t (SharedCoordinates.de
 private def firstCRT : ZMod (L.firstSize S.row) ≃+* ZMod 2 × ZMod 3 :=
   (ZMod.ringEquivCongr S.first_eq).trans (ZMod.chineseRemainder (by decide))
 
-private def secondCRT : ZMod (L.secondSize S.row) ≃+* ZMod 41 × ZMod 47 :=
-  (ZMod.ringEquivCongr S.second_eq).trans (ZMod.chineseRemainder (by decide))
+private def secondCRT : ZMod (L.secondSize S.row) ≃+* ZMod 41 :=
+  ZMod.ringEquivCongr S.second_eq
 
 def pack (u : Pair 0) (v : Pair 1) :
     ZMod (L.firstSize S.row) × ZMod (L.secondSize S.row) :=
-  (S.firstCRT.symm (u.1,v.1),S.secondCRT.symm (u.2,v.2))
+  (S.firstCRT.symm (u.1,v.1),S.secondCRT.symm u.2)
 
 private theorem usefulRead_apply_zero (z : ZMod (L.firstSize S.row) × ZMod (L.secondSize S.row)) :
-    S.usefulRead 0 z = ((S.firstCRT z.1).1,(S.secondCRT z.2).1) := by
+    S.usefulRead 0 z = ((S.firstCRT z.1).1,S.secondCRT z.2) := by
   letI : NeZero (L.firstSize S.row) := ⟨by rw [S.first_eq]; decide⟩
   letI : NeZero (L.secondSize S.row) := ⟨by rw [S.second_eq]; decide⟩
   rcases z with ⟨x,y⟩
@@ -140,7 +139,7 @@ private theorem usefulRead_apply_zero (z : ZMod (L.firstSize S.row) × ZMod (L.s
   rw [map_natCast,map_natCast,map_natCast,map_natCast] <;> rfl
 
 private theorem usefulRead_apply_one (z : ZMod (L.firstSize S.row) × ZMod (L.secondSize S.row)) :
-    S.usefulRead 1 z = ((S.firstCRT z.1).2,(S.secondCRT z.2).2) := by
+    S.usefulRead 1 z = ((S.firstCRT z.1).2,S.secondCRT z.2) := by
   letI : NeZero (L.firstSize S.row) := ⟨by rw [S.first_eq]; decide⟩
   letI : NeZero (L.secondSize S.row) := ⟨by rw [S.second_eq]; decide⟩
   rcases z with ⟨x,y⟩
@@ -156,7 +155,7 @@ private theorem usefulRead_apply_one (z : ZMod (L.firstSize S.row) × ZMod (L.se
   simp [pack]
 
 @[simp] theorem usefulRead_pack_one (u : Pair 0) (v : Pair 1) :
-    S.usefulRead 1 (S.pack u v) = v := by
+    S.usefulRead 1 (S.pack u v) = (v.1,u.2) := by
   rw [S.usefulRead_apply_one]
   simp [pack]
 
@@ -164,7 +163,7 @@ private theorem usefulRead_surj (t : Fin 2) : Function.Surjective (S.usefulRead 
   intro v
   fin_cases t
   · exact ⟨S.pack v 0, S.usefulRead_pack_zero v 0⟩
-  · exact ⟨S.pack 0 v, S.usefulRead_pack_one 0 v⟩
+  · exact ⟨S.pack (0,v.2) v, S.usefulRead_pack_one _ v⟩
 
 def src (t : Fin 2) (x : SharedCoordinates.Base L) (j : Index t) :=
   SharedCoordinates.activationSource L S.row (offset t j) ((offset t j).1 : SharedCoordinates.Low L S.row) x
@@ -251,7 +250,9 @@ def seedPair (x : SharedCoordinates.Base L) :=
 
 theorem seedPair_read (t : Fin 2) (x : SharedCoordinates.Base L) :
     S.usefulRead t (S.seedPair x) = useful t x.1.2 (S.lowEquiv t (x.2 S.row)) := by
-  fin_cases t <;> simp [seedPair,lowEquiv,low]
+  fin_cases t
+  · exact S.usefulRead_pack_zero _ _
+  · exact S.usefulRead_pack_one _ _
 
 def seedHigh (x : SharedCoordinates.Base L) :=
   (S.lowEquiv 0).symm (high 0 x.1 (S.lowEquiv 0 (x.2 S.row)))
@@ -289,23 +290,28 @@ theorem active_somewhere [NeZero (order L)] (crt : ZMod (order L) ≃+* SharedCo
     (t : Fin 2) (o : SharedCoordinates.Outputs L)
     (f : ZMod 35 → SharedCoordinates.Low L S.row → Pair t)
     (hf : ∀ x, S.usefulRead t (o.privateOutput x S.row) = f x.1.2 (x.2 S.row))
-    (h : S.holds t o) : ∃ x : Plane, DigitActive (f x.2) ⊤ := by
+    (h : S.holds t o) : ∃ x : Plane, DigitActive (fun u => (f x.2 u).1) ⊤ := by
   by_contra! hn
   let x : SharedCoordinates.Base L := 0
-  let Q (s : ZMod 35) := f (-s) 0
-  have hq (j : Index t) : S.usefulRead t (o.privateOutput (S.src t x j) S.row) = Q j.2 := by
-    rw [hf]
-    let y := S.src t x j
-    have he : ((y.1.2:ℤ):ZMod 35) = -j.2 := by
+  let q (l : ZMod 47) (s : ZMod 35) := f (-s) ((S.lowEquiv t).symm (-l))
+  apply varying (a:=a t) (by fin_cases t <;> decide) (by fin_cases t <;> decide)
+    q _ _ ((S.raw_iff crt t o).mp h x)
+  · intro l s
+    have he := (not_digitActive_iff _ _).mp (hn (0,(-s).val))
+      ((S.lowEquiv t).symm (-l)) ((S.lowEquiv t).symm (-0)) (AddSubgroup.mem_top _)
+    simpa only [q,Int.cast_natCast,ZMod.natCast_zmod_val] using he
+  · intro j
+    have he : (((S.src t x j).1.2:ℤ):ZMod 35) = -j.2 := by
       change ((0-(j.2.val:ℤ):ℤ):ZMod 35) = _
       simp
-    have hzero := (not_digitActive_iff _ _).mp (hn y.1) (y.2 S.row) 0 (AddSubgroup.mem_top _)
-    exact hzero.trans (congrArg (fun z => f z 0) he)
-  apply sharedSeed_not_bijective_of_inactive_of_mass (K := ZMod (low t)) (S := ZMod 35)
-    (ZMod.card _) (by fin_cases t <;> decide) (by fin_cases t <;> decide) _ Q _
-    (fun j => congrArg (fun p => p + (shifts t).e j.1.2) (hq j)) ((S.raw_iff crt t o).mp h x)
-  rintro ⟨u,v,he⟩
-  fin_cases t <;> norm_num [a,b] at he <;> omega
+    have hl : (S.src t x j).2 S.row = (S.lowEquiv t).symm (-j.1.1) := by
+      apply (S.lowEquiv t).injective
+      rw [RingEquiv.apply_symm_apply,src_self]
+      change S.lowEquiv t 0 - _ = _
+      rw [map_zero,zero_sub]
+    change S.usefulRead t (o.privateOutput (S.src t x j) S.row) + _ = _
+    rw [hf,he,hl]
+    rfl
 
 end Rows
 end

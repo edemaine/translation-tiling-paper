@@ -82,6 +82,38 @@ theorem mask_of_query (a b : Fin D) (z : QueryPhase) :
     · have hh : i = 16 ∨ i = 17 := by omega
       rcases hh with rfl | rfl <;> rfl
 
+theorem mask_of_padding (g : Fin 2) (u : Units5) (a : Fin D) :
+    testMask C (padPattern C g u a) =
+      ((List.ofFn (rawSelection (d:=1) (padLetter u) (fun _ => none)
+        (fun _ => none))).take 16) ++ padSuffix g.val a.val := by
+  rw [padPattern,mask_of_pattern]
+  apply List.ext_getElem
+  · fin_cases g <;> simp [padSuffix]
+  · intro i hi hj
+    have hel : i < 18 := by simpa using hi
+    let idx : Fin 18 := ⟨i,hel⟩
+    simp only [List.getElem_ofFn]
+    by_cases h : i < 16
+    · have h' : i < (List.take 16 (List.ofFn (rawSelection (d:=1) (padLetter u)
+          (fun _ => none) (fun _ => none)))).length := by simpa using h
+      simp only [List.getElem_append_left h', List.getElem_take, List.getElem_ofFn]
+      change _ = rawSelection _ _ _ idx
+      unfold rawSelection
+      have hrole : ¬ ∃ j : Fin 2, roleEquiv.symm idx = .inr (.inr j) := by
+        rintro ⟨j,hj'⟩
+        have hv := congrArg (fun r => (roleEquiv r).val) hj'
+        simp only [Equiv.apply_symm_apply,idx] at hv
+        change i = 8+(8+j.val) at hv
+        omega
+      cases hv : roleEquiv.symm idx with
+      | inl i => rfl
+      | inr r =>
+        cases r with
+        | inl j => rfl
+        | inr j => exact (hrole ⟨j,hv⟩).elim
+    · have hh : i = 16 ∨ i = 17 := by omega
+      rcases hh with rfl | rfl <;> fin_cases g <;> rfl
+
 private theorem code_decode_getD (hn : 0 < T.length) (hcap : T.length ≤ D) (j : Fin D) :
     ((code T D hn hcap).decode j).val = T.getD j.val (T.getD 0 ⟨0,0,0,0⟩) := by
   unfold code
@@ -103,24 +135,38 @@ theorem rawMask_membership (hn : 0 < T.length) (hcap : T.length ≤ D) (m : RawM
     fin_cases j <;> simp [rawBadQuery,badQuery,Sudoku.PairBoard.QueryMatch,c,
       Fin.ext_iff,Subtype.ext_iff]
   change _ ↔ ∃ p ∈ patterns c, testMask c p = m
-  simp only [rawGuardedMasks,arithmeticMasks,guardTemplates,patterns,List.mem_append,List.mem_map,
+  have hu : used c = T.length := by
+    apply if_pos
+    intro t
+    exact List.idxOf_lt_length_of_mem t.property
+  simp only [rawGuardedMasks,rawQueries,padding,padTemplates,min_eq_left hcap,
+    arithmeticMasks,guardTemplates,patterns,List.mem_append,List.mem_map,
     List.mem_flatMap,Finset.mem_toList,Finset.mem_filter,Finset.mem_univ,true_and,
-    List.mem_filter,List.mem_range,decide_eq_true_eq]
+    List.mem_filter,List.mem_range,decide_eq_true_eq,queryUsed,hu,or_assoc]
   constructor
-  · rintro ((⟨j,hj,rfl⟩|⟨j,hj,rfl⟩)|⟨_,⟨z,rfl⟩,a,ha,b,⟨hb,h⟩,rfl⟩)
-    · exact ⟨_,Or.inl (Or.inl ⟨j,hj,rfl⟩),mask_of_pattern c _ _ _⟩
-    · exact ⟨_,Or.inl (Or.inr ⟨j,hj,rfl⟩),mask_of_pattern c _ _ _⟩
-    · exact ⟨_,Or.inr ⟨(z.1,z.2.1,z.2.2,⟨a,ha⟩,⟨b,hb⟩),(hbad z ⟨a,ha⟩ ⟨b,hb⟩).mp h,rfl⟩,
-        mask_of_query c ⟨a,ha⟩ ⟨b,hb⟩ z⟩
-  · rintro ⟨p, (⟨j,hj,rfl⟩|⟨j,hj,rfl⟩)|⟨⟨j,u,v,a,b⟩,h,rfl⟩,rfl⟩
-    · exact Or.inl (Or.inl ⟨j,hj,(mask_of_pattern c (digits 5 j) (fun _ => none) (fun _ => none)).symm⟩)
-    · exact Or.inl (Or.inr ⟨j,hj,(mask_of_pattern c (fun _ => none) (digits 7 j) (fun _ => none)).symm⟩)
+  · rintro (⟨j,hj,rfl⟩|⟨j,hj,rfl⟩|⟨_,⟨z,rfl⟩,a,ha,b,⟨hb,h⟩,rfl⟩|⟨_,⟨⟨g,u⟩,rfl⟩,j,hj,rfl⟩)
+    · exact ⟨_,Or.inl ⟨j,hj,rfl⟩,mask_of_pattern c _ _ _⟩
+    · exact ⟨_,Or.inr (Or.inl ⟨j,hj,rfl⟩),mask_of_pattern c _ _ _⟩
+    · let x : Fin D := ⟨a,ha.trans_le hcap⟩
+      let y : Fin D := ⟨b,hb.trans_le hcap⟩
+      exact ⟨_,Or.inr (Or.inr (Or.inl ⟨(z.1,z.2.1,z.2.2,x,y),
+        ⟨ha,hb,(hbad z x y).mp h⟩,rfl⟩)),mask_of_query c x y z⟩
+    · let a : Fin D := ⟨T.length+j,by omega⟩
+      exact ⟨_,Or.inr (Or.inr (Or.inr ⟨(g,u,a),Nat.le_add_right _ _,rfl⟩)),mask_of_padding c g u a⟩
+  · rintro ⟨p, (⟨j,hj,rfl⟩|⟨j,hj,rfl⟩|⟨⟨j,u,v,a,b⟩,⟨ha,hb,h⟩,rfl⟩|⟨⟨g,u,a⟩,ha,rfl⟩),rfl⟩
+    · exact Or.inl ⟨j,hj,(mask_of_pattern c (digits 5 j) (fun _ => none) (fun _ => none)).symm⟩
+    · exact Or.inr (Or.inl ⟨j,hj,(mask_of_pattern c (fun _ => none) (digits 7 j) (fun _ => none)).symm⟩)
     · let z : QueryPhase := (j,u,v)
-      exact Or.inr ⟨_,⟨z,rfl⟩,a.val,a.isLt,b.val,⟨b.isLt,(hbad z a b).mpr h⟩,
-        (mask_of_query c a b z).symm⟩
+      exact Or.inr (Or.inr (Or.inl ⟨_,⟨z,rfl⟩,a.val,ha,b.val,⟨hb,(hbad z a b).mpr h⟩,
+        (mask_of_query c a b z).symm⟩))
+    · change T.length≤a.val at ha
+      right; right; right
+      refine ⟨_,⟨(g,u),rfl⟩,a.val-T.length,by omega,?_⟩
+      rw [Nat.add_sub_of_le ha]
+      exact (mask_of_padding c g u a).symm
 
-theorem rawGuardedMasks_length (T : LeanWang.TileSet) (D : ℕ) :
-    (rawGuardedMasks T D).length ≤ 1180+72*D^2 := by
+theorem rawQueries_length (T : LeanWang.TileSet) (D : ℕ) :
+    (rawQueries T D).length ≤ 1180+72*D^2 := by
   have hA : arithmeticMasks.length = 1180 := by
     simp only [arithmeticMasks,List.length_append,List.length_map]
     decide +kernel
@@ -129,7 +175,7 @@ theorem rawGuardedMasks_length (T : LeanWang.TileSet) (D : ℕ) :
       QueryPhase,Fintype.card_prod,Fintype.card_fin]
     rw [Fintype.card_congr pEquiv,Fintype.card_congr qEquiv]
     norm_num
-  unfold rawGuardedMasks
+  unfold rawQueries
   simp only [List.length_append,hA]
   have hinner (j : ℕ) (s : RawMask) :
       ((List.range D).map fun a =>
@@ -166,15 +212,15 @@ private def queryGuardBudget (D : ℕ) (accept : ℕ → ℕ → ℕ → Bool) :
     ((List.range D).map fun a =>
       ((List.range D).filter (accept j a)).length).sum).sum
 
-private theorem rawGuardedMasks_length_of (T : LeanWang.TileSet) (D : ℕ)
+private theorem rawQueries_length_of (T : LeanWang.TileSet) (D : ℕ)
     (accept : ℕ → ℕ → ℕ → Bool)
     (h : ∀ j a b, rawBadQuery j (T.getD a (T.getD 0 ⟨0,0,0,0⟩))
         (T.getD b (T.getD 0 ⟨0,0,0,0⟩)) → accept j a b = true) :
-    (rawGuardedMasks T D).length ≤ 1180 + queryGuardBudget D accept := by
+    (rawQueries T D).length ≤ 1180 + queryGuardBudget D accept := by
   have hA : arithmeticMasks.length = 1180 := by
     simp only [arithmeticMasks,List.length_append,List.length_map]
     decide +kernel
-  unfold rawGuardedMasks queryGuardBudget
+  unfold rawQueries queryGuardBudget
   rw [List.length_append,hA,List.length_flatMap]
   apply Nat.add_le_add_left
   apply listSumMap_le
@@ -205,10 +251,10 @@ private theorem queryGuardBudget_eq (D : ℕ) (accept : ℕ → ℕ → ℕ → 
   rw [Fintype.sum_prod_type]
   simp only [Finset.sum_const,Finset.card_univ,Fintype.card_prod,hp,hq,nsmul_eq_mul,Nat.reduceMul,Nat.cast_ofNat]
 
-theorem rawGuardedMasks_length_small (T : LeanWang.TileSet) {D : ℕ}
-    (hD : D = 3 ∨ D = 9) : (rawGuardedMasks T D).length + 24*D ≤ 1180+72*D^2 := by
+theorem rawQueries_length_small (T : LeanWang.TileSet) {D : ℕ}
+    (hD : D = 3 ∨ D = 9) : (rawQueries T D).length + 24*D ≤ 1180+72*D^2 := by
   let accept (j a b : ℕ) := decide (j ≠ 0 ∨ a ≠ b)
-  have hb := rawGuardedMasks_length_of T D accept (by
+  have hb := rawQueries_length_of T D accept (by
     intro j a b h
     simp only [accept,decide_eq_true_eq]
     by_contra! h'
@@ -220,10 +266,10 @@ theorem rawGuardedMasks_length_small (T : LeanWang.TileSet) {D : ℕ}
   · exact (Nat.add_le_add_right hb _).trans (by decide +kernel)
   · exact (Nat.add_le_add_right hb _).trans (by decide +kernel)
 
-theorem rawGuardedMasks_length_singleton (T : LeanWang.TileSet) :
-    (rawGuardedMasks T 1).length ≤ 1180+48 := by
+theorem rawQueries_length_singleton (T : LeanWang.TileSet) :
+    (rawQueries T 1).length ≤ 1180+48 := by
   let accept (j a b : ℕ) := decide (j ≠ 0 ∨ a ≠ b)
-  have hb := rawGuardedMasks_length_of T 1 accept (by
+  have hb := rawQueries_length_of T 1 accept (by
     intro j a b h
     simp only [accept,decide_eq_true_eq]
     by_contra! h'
@@ -233,30 +279,66 @@ theorem rawGuardedMasks_length_singleton (T : LeanWang.TileSet) :
   simp only [Fin.sum_univ_three] at hb
   exact hb.trans (by decide +kernel)
 
-/-- With four input tiles, the five unused words and word zero all decode to
-the first tile. Their thirty off-diagonal pairs also pass every equality test. -/
+
+private theorem padding_length (n D : ℕ) : (padding n D).length = 8*(D-n) := by
+  have hp : padTemplates.length = 8 := by
+    simp only [padTemplates,List.length_map,Finset.length_toList,Finset.card_univ,
+      Fintype.card_prod,Fintype.card_fin]
+    rw [Fintype.card_congr pEquiv]
+    decide
+  simp [padding,List.length_flatMap,hp]
+  omega
+
+theorem rawGuardedMasks_length (T : LeanWang.TileSet) (D : ℕ) :
+    (rawGuardedMasks T D).length ≤ 1180+72*D^2 := by
+  rw [rawGuardedMasks,List.length_append,padding_length]
+  have h := rawQueries_length T (min T.length D)
+  have hl := min_le_right T.length D
+  have he : D = min T.length D + (D-min T.length D) := by omega
+  have hx : D^2 = (min T.length D + (D-min T.length D))^2 := congrArg (·^2) he
+  have hd := Nat.le_self_pow (show 2≠0 by decide) (D-min T.length D)
+  rw [add_pow_two] at hx
+  omega
+
+
+theorem rawGuardedMasks_length_small (T : LeanWang.TileSet) {D : ℕ}
+    (hD : D = 3 ∨ D = 9) : (rawGuardedMasks T D).length + 24*D ≤ 1180+72*D^2 := by
+  rw [rawGuardedMasks,List.length_append,padding_length]
+  rcases le_or_gt D T.length with h | h
+  · rw [min_eq_right h,Nat.sub_self,mul_zero,add_zero]
+    exact rawQueries_length_small T hD
+  rw [min_eq_left h.le]
+  have hb := rawQueries_length T T.length
+  have hl := Nat.pow_le_pow_left (show T.length ≤ D-1 by omega) 2
+  rcases hD with rfl|rfl <;> norm_num at hl ⊢ <;> omega
+
+theorem rawGuardedMasks_length_singleton (T : LeanWang.TileSet) :
+    (rawGuardedMasks T 1).length ≤ 1180+48 := by
+  rw [rawGuardedMasks,List.length_append,padding_length]
+  rcases le_or_gt 1 T.length with h | h
+  · rw [min_eq_right h,Nat.sub_self,mul_zero,add_zero]
+    exact rawQueries_length_singleton T
+  rw [show min T.length 1=0 by omega]
+  exact (Nat.add_le_add_right (rawQueries_length T 0) _).trans (by decide)
+
 theorem rawGuardedMasks_length_four (T : LeanWang.TileSet) (hn : T.length = 4) :
-    (rawGuardedMasks T 9).length + 936 ≤ 1180+72*9^2 := by
-  let accept (j a b : ℕ) :=
-    decide (j ≠ 0 ∨ (a ≠ b ∧ ¬ ((a = 0 ∨ 4 ≤ a) ∧ (b = 0 ∨ 4 ≤ b))))
-  let first := T.getD 0 ⟨0,0,0,0⟩
-  have pad (i : ℕ) (hi : i = 0 ∨ 4 ≤ i) : T.getD i first = first := by
-    rcases hi with rfl | h
-    · cases T <;> rfl
-    · exact List.getD_eq_default _ _ (by omega)
-  have hb := rawGuardedMasks_length_of T 9 accept (by
+    (rawGuardedMasks T 9).length ≤ 2276 := by
+  rw [rawGuardedMasks,List.length_append,padding_length,hn]
+  let accept (j a b : ℕ) := decide (j ≠ 0 ∨ a ≠ b)
+  have hb := rawQueries_length_of T 4 accept (by
     intro j a b h
-    change rawBadQuery j (T.getD a first) (T.getD b first) at h
     simp only [accept,decide_eq_true_eq]
-    by_cases hj : j = 0
-    · right
-      subst j
-      have hne : T.getD a first ≠ T.getD b first := by simpa [rawBadQuery] using h
-      exact ⟨fun hab => hne (by rw [hab]),fun he => hne ((pad a he.1).trans (pad b he.2).symm)⟩
-    · exact Or.inl hj)
+    by_contra! h'
+    rcases h' with ⟨rfl,rfl⟩
+    exact h (by simp [rawBadQuery]))
   rw [queryGuardBudget_eq] at hb
   simp only [Fin.sum_univ_three] at hb
   exact (Nat.add_le_add_right hb _).trans (by decide +kernel)
+
+theorem rawGuardedMasks_length_ten (T : LeanWang.TileSet) (hn : T.length = 10) :
+    (rawGuardedMasks T 27).length ≤ 8516 := by
+  rw [rawGuardedMasks,List.length_append,padding_length,hn]
+  exact (Nat.add_le_add_right (rawQueries_length T 10) _).trans (by decide)
 
 end
 end TranslationTiling.FiniteCompiler.Packed.CommonEight

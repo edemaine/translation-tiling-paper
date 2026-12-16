@@ -41,7 +41,7 @@ def guardTemplates : List (ℕ × RawMask) :=
 
 open Packed (rawBadQuery rawBadQuery_primrec)
 
-def rawGuardedMasks (T : LeanWang.TileSet) (D : ℕ) : List RawMask :=
+def rawQueries (T : LeanWang.TileSet) (D : ℕ) : List RawMask :=
   let fill := T.getD 0 ⟨0,0,0,0⟩
   arithmeticMasks ++ guardTemplates.flatMap fun (j,s) =>
     (List.range D).flatMap fun a =>
@@ -58,9 +58,9 @@ def rawGuardedMasks (T : LeanWang.TileSet) (D : ℕ) : List RawMask :=
 private abbrev MaskContext := (LeanWang.TileSet × ℕ) × (ℕ × RawMask)
 private abbrev MaskRow := MaskContext × ℕ
 
-theorem rawGuardedMasks_primrec :
-    Primrec (fun z : LeanWang.TileSet × ℕ => rawGuardedMasks z.1 z.2) := by
-  unfold rawGuardedMasks
+theorem rawQueries_primrec :
+    Primrec (fun z : LeanWang.TileSet × ℕ => rawQueries z.1 z.2) := by
+  unfold rawQueries
   apply appendList (Primrec.const arithmeticMasks)
   apply flatMapList (Primrec.const guardTemplates)
   change Primrec (fun z : MaskContext =>
@@ -79,6 +79,53 @@ theorem rawGuardedMasks_primrec :
   apply mapList (filterList (show Primrec (fun z : MaskRow => List.range z.1.1.2) by fun_prop) htest)
   fun_prop
 
+
+
+def padTemplates : List (ℕ × RawMask) :=
+  (Finset.univ : Finset (Fin 2 × Units5)).toList.map fun z =>
+    (z.1.val, (List.ofFn (rawSelection (d:=1) (EightSmall.padLetter z.2)
+      (fun _ => none) (fun _ => none))).take 16)
+
+def padSuffix (g a : ℕ) : RawMask :=
+  if g=0 then [some a,none] else [none,some a]
+
+def padding (n D : ℕ) : List RawMask :=
+  padTemplates.flatMap fun z =>
+    (List.range (D-n)).map fun j => z.2 ++ padSuffix z.1 (n+j)
+
+def rawGuardedMasks (T : LeanWang.TileSet) (D : ℕ) :=
+  rawQueries T (min T.length D) ++ padding (min T.length D) D
+
+private theorem padSuffix_primrec :
+    Primrec (fun z : ℕ × ℕ => padSuffix z.1 z.2) := by
+  unfold padSuffix
+  exact Primrec.ite (Primrec.eq.comp Primrec.fst (Primrec.const 0))
+    (consList (Primrec.option_some.comp Primrec.snd) (Primrec.const [none]))
+    (consList (Primrec.const none)
+      (consList (Primrec.option_some.comp Primrec.snd) (Primrec.const [])))
+
+private theorem padding_primrec : Primrec (fun z : ℕ × ℕ => padding z.1 z.2) := by
+  unfold padding
+  apply flatMapList (Primrec.const padTemplates)
+  apply mapList (show Primrec (fun z : (ℕ × ℕ) × (ℕ × RawMask) =>
+    List.range (z.1.2-z.1.1)) by fun_prop)
+  apply appendList (show Primrec (fun z : ((ℕ × ℕ) × (ℕ × RawMask)) × ℕ => z.1.2.2) by fun_prop)
+  exact padSuffix_primrec.comp (by fun_prop : Primrec (fun z : ((ℕ × ℕ) × (ℕ × RawMask)) × ℕ =>
+    (z.1.2.1,z.1.1.1+z.2)))
+
+private theorem combineMasks_primrec (f : LeanWang.TileSet → ℕ → List RawMask)
+    (g : ℕ → ℕ → List RawMask)
+    (hf : Primrec (fun z : LeanWang.TileSet × ℕ => f z.1 z.2))
+    (hg : Primrec (fun z : ℕ × ℕ => g z.1 z.2)) :
+    Primrec (fun z : LeanWang.TileSet × ℕ =>
+      f z.1 (min z.1.length z.2) ++ g (min z.1.length z.2) z.2) := by
+  have h : Primrec (fun z : LeanWang.TileSet × ℕ => min z.1.length z.2) :=
+    Primrec.nat_min.comp (Primrec.list_length.comp Primrec.fst) Primrec.snd
+  exact appendList (hf.comp (Primrec.fst.pair h)) (hg.comp (h.pair Primrec.snd))
+
+theorem rawGuardedMasks_primrec :
+    Primrec (fun z : LeanWang.TileSet × ℕ => rawGuardedMasks z.1 z.2) :=
+  combineMasks_primrec rawQueries padding rawQueries_primrec padding_primrec
 
 end
 end TranslationTiling.FiniteCompiler.Packed.CommonEight

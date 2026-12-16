@@ -30,7 +30,7 @@ private theorem ternary_range_log (windows : WindowCertificate) (T : LeanWang.Ti
   have hbound' : scaledCubeCount (compileSlotWith T k 1 1)≤volume k := by
     unfold volume
     calc
-      _ ≤ 294120*(2^718*lowBound k^(4*k)*markerProduct k*fallbackProduct)*
+      _ ≤ 294120*(2^712*lowBound k^(4*k)*markerProduct k*fallbackProduct)*
           coarseStack k := hbound
       _ = _ := by ac_rfl
   have hc : (compileSlotWith T k 1 1).length≤2^e :=

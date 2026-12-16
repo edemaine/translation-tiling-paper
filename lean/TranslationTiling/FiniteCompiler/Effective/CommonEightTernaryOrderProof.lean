@@ -1,5 +1,5 @@
 import TranslationTiling.FiniteCompiler.Effective.CommonSlotRankedLayout
-import TranslationTiling.FiniteCompiler.Effective.CommonEightPrimeWindows0
+import TranslationTiling.FiniteCompiler.Effective.CommonEightPrimeWindowCheck
 import TranslationTiling.FiniteCompiler.Effective.CommonEightTernaryChecks
 
 namespace TranslationTiling.FiniteCompiler.Packed.CommonEight
@@ -14,9 +14,6 @@ attribute [local irreducible] slotSearchCap slotPrimeAt
 
 /-- Prime counts used to bound the ternary slot order. -/
 structure WindowCertificate : Prop where
-  markerCount0 : 48 ≤ (slotPrimeInterval 1024 1373).length
-  lowCount0 : 16 ≤ (slotPrimeInterval 344623 344819).length
-  lowCountSeven : 14 ≤ (slotPrimeInterval 328057 328249).length
   markerCount1 : 174 ≤ (slotPrimeInterval 1024 2339).length
   lowCount1 : 58 ≤ (slotPrimeInterval 587089 587749).length
   markerCount2 : 678 ≤ (slotPrimeInterval 1024 6571).length
@@ -34,27 +31,24 @@ private theorem interval_count_mono {t t' b b' : ℕ} (ht : t'≤t) (hb : b≤b'
   have h₂ := Nat.monotone_primeCounting ht
   omega
 
-private theorem low_eq {k : ℕ} (hk : 7≤k) (i : ℕ) :
+private theorem low_eq {k : ℕ} (hk : 11≤k) (i : ℕ) :
     rankedLowAt k 1 i=slotPrimeAt (251*lastTernaryMarker k) (2*k) i := by
   simp only [rankedLowAt,separateLowThreshold,show k≠1 by omega, show k≠2 by omega,
-    show ¬k≤6 by omega,show ¬24≤(1:ℕ) by decide, false_and,and_false,
+    show ¬k≤10 by omega,show ¬24≤(1:ℕ) by decide, false_and,and_false,
     true_and,ite_false,ite_true,Nat.mul_one,hk]
 
-private theorem marker_eq {k : ℕ} (hk : 7≤k) (i j : ℕ) :
+private theorem marker_eq {k : ℕ} (hk : 11≤k) (i j : ℕ) :
     rankedMarkerAt k 1 i j=slotPrimeAt 1024 (6*k) (j+3*i) := by
   simp only [rankedMarkerAt,separateMarkerThreshold,show k≠1 by omega, show k≠2 by omega,
-    show ¬k≤6 by omega,show ¬24≤(1:ℕ) by decide, false_and,and_false,
+    show ¬k≤10 by omega,show ¬24≤(1:ℕ) by decide, false_and,and_false,
     true_and,ite_false,ite_true,Nat.mul_one]
 
-private theorem marker_le (windows : WindowCertificate) {k i j : ℕ} (hk : 7≤k) (hK : k≤647) (hi : i<2*k) (hj : j<3) :
+private theorem marker_le (windows : WindowCertificate) {k i j : ℕ} (hk : 11≤k) (hK : k≤647) (hi : i<2*k) (hj : j<3) :
     rankedMarkerAt k 1 i j≤markerBound k := by
   rw [marker_eq hk]
   apply slotPrimeAt_le_window (by omega)
   unfold markerBound
-  by_cases h₀ : k≤8
-  · rw [if_pos h₀]
-    exact (show 6*k≤48 by omega).trans windows.markerCount0
-  rw [if_neg h₀]
+  rw [if_neg (by omega : ¬k≤10)]
   by_cases h₁ : k≤29
   · rw [if_pos h₁]
     exact (show 6*k≤174 by omega).trans windows.markerCount1
@@ -69,26 +63,7 @@ private theorem marker_le (windows : WindowCertificate) {k i j : ℕ} (hk : 7≤
   rw [if_neg h₃]
   exact (show 6*k≤3882 by omega).trans windows.markerCount4
 
-private theorem markerSevenAt {j : ℕ} (hj : j<42) :
-    slotPrimeAt 1024 42 j≤firstMarkers.getD j 0 := by
-  have hj' : j<firstMarkers.length := hj
-  apply slotPrimeAt_le_of_distinct hj (firstMarkers.take (j+1))
-    ((firstMarkers_increasing.imp (fun h => h.ne) : firstMarkers.Nodup).sublist
-      (List.take_sublist ..))
-  · simp [List.length_take,hj']
-  · intro p hp
-    obtain ⟨i,hi,he⟩ := List.mem_iff_getElem.mp hp
-    rw [List.getElem_take] at he
-    have hi' : i<firstMarkers.length := by simp only [List.length_take] at hi; omega
-    have hij : i≤j := by simp only [List.length_take] at hi; omega
-    have hpr := firstMarkers_prime p (List.mem_of_mem_take hp)
-    refine ⟨hpr.1,hpr.2,?_⟩
-    rw [List.getD_eq_getElem _ _ hj',←he]
-    rcases hij.eq_or_lt with rfl|hl
-    · exact le_rfl
-    · exact (List.pairwise_iff_getElem.mp firstMarkers_increasing i j hi' hj' hl).le
-
-private theorem low_le (windows : WindowCertificate) {k i : ℕ} (hk : 7≤k) (hK : k≤647) (hi : i<2*k) :
+private theorem low_le (windows : WindowCertificate) {k i : ℕ} (hk : 11≤k) (hK : k≤647) (hi : i<2*k) :
     rankedLowAt k 1 i≤lowBound k := by
   rw [low_eq hk]
   apply slotPrimeAt_le_window hi
@@ -98,18 +73,7 @@ private theorem low_le (windows : WindowCertificate) {k i : ℕ} (hk : 7≤k) (h
     have h := marker_le windows hk hK (i:=2*k-1) (j:=2) (by omega) (by decide)
     rw [marker_eq hk,show 2+3*(2*k-1)=6*k-1 by omega] at h
     exact h
-  by_cases h₀ : k=7
-  · rw [if_pos h₀]
-    have hb : lastTernaryMarker k≤1307 := by
-      subst k
-      exact markerSevenAt (j:=41) (by decide)
-    exact (show 2*k≤14 by omega).trans
-      (windows.lowCountSeven.trans (interval_count_mono (Nat.mul_le_mul_left 251 hb) le_rfl))
-  rw [if_neg h₀]
-  by_cases h₁ : k≤8
-  · rw [if_pos h₁]
-    exact (show 2*k≤16 by omega).trans
-      (windows.lowCount0.trans (interval_count_mono (Nat.mul_le_mul_left 251 (by simpa only [markerBound,if_pos h₁] using hlast)) le_rfl))
+  have h₁ : ¬k≤10 := by omega
   rw [if_neg h₁]
   by_cases h₂ : k≤29
   · rw [if_pos h₂]
@@ -129,39 +93,26 @@ private theorem low_le (windows : WindowCertificate) {k i : ℕ} (hk : 7≤k) (h
   exact (show 2*k≤1294 by omega).trans
     (windows.lowCount4.trans (interval_count_mono (Nat.mul_le_mul_left 251 (by simpa only [markerBound,if_neg h₁,if_neg h₂,if_neg h₃,if_neg h₄] using hlast)) le_rfl))
 
-private theorem markerProd_le (windows : WindowCertificate) {k : ℕ} (hk : 7≤k) (hK : k≤647) :
+private theorem markerProd_le (windows : WindowCertificate) {k : ℕ} (hk : 11≤k) (hK : k≤647) :
     ((List.range (2*k)).map (fun i =>
       rankedMarkerAt k 1 i 0*rankedMarkerAt k 1 i 1*rankedMarkerAt k 1 i 2)).prod≤markerProduct k := by
-  by_cases he : k=7
-  · subst k
-    have hb : markerProduct 7 =
-        ((List.range 14).map (fun i => firstMarkers.getD (3*i) 0 *
-          firstMarkers.getD (1+3*i) 0 * firstMarkers.getD (2+3*i) 0)).prod := by decide +kernel
-    rw [hb]
-    apply List.prod_map_le_prod_map₀ _ _ (fun _ _ => Nat.zero_le _)
-    intro i hi
+  rw [markerProduct,show 6*k=3*(2*k) by omega,pow_mul]
+  let f := fun i => rankedMarkerAt k 1 i 0*rankedMarkerAt k 1 i 1*rankedMarkerAt k 1 i 2
+  let b := markerBound k^3
+  have h (i : ℕ) (hi : i∈List.range (2*k)) : f i≤b := by
     have hi' := List.mem_range.mp hi
-    simp only [marker_eq (k:=7) le_rfl,zero_add]
+    unfold f b
+    rw [show markerBound k^3=markerBound k*markerBound k*markerBound k by ring]
     exact Nat.mul_le_mul
-      (Nat.mul_le_mul (markerSevenAt (by omega)) (markerSevenAt (by omega)))
-      (markerSevenAt (by omega))
-  · rw [markerProduct,if_neg he,show 6*k=3*(2*k) by omega,pow_mul]
-    let f := fun i => rankedMarkerAt k 1 i 0*rankedMarkerAt k 1 i 1*rankedMarkerAt k 1 i 2
-    let b := markerBound k^3
-    have h (i : ℕ) (hi : i∈List.range (2*k)) : f i≤b := by
-      have hi' := List.mem_range.mp hi
-      unfold f b
-      rw [show markerBound k^3=markerBound k*markerBound k*markerBound k by ring]
-      exact Nat.mul_le_mul
-        (Nat.mul_le_mul (marker_le windows hk hK hi' (j:=0) (by decide))
-          (marker_le windows hk hK hi' (j:=1) (by decide)))
-        (marker_le windows hk hK hi' (j:=2) (by decide))
-    calc
-      _ ≤ ((List.range (2*k)).map (fun _ => b)).prod :=
-        List.prod_map_le_prod_map₀ f _ (fun _ _ => Nat.zero_le _) h
-      _ = _ := by simp [List.prod_replicate,b]
+      (Nat.mul_le_mul (marker_le windows hk hK hi' (j:=0) (by decide))
+        (marker_le windows hk hK hi' (j:=1) (by decide)))
+      (marker_le windows hk hK hi' (j:=2) (by decide))
+  calc
+    _ ≤ ((List.range (2*k)).map (fun _ => b)).prod :=
+      List.prod_map_le_prod_map₀ f _ (fun _ _ => Nat.zero_le _) h
+    _ = _ := by simp [List.prod_replicate,b]
 
-private theorem lowProd_le (windows : WindowCertificate) {k : ℕ} (hk : 7≤k) (hK : k≤647) :
+private theorem lowProd_le (windows : WindowCertificate) {k : ℕ} (hk : 11≤k) (hK : k≤647) :
     ((List.range (2*k)).map (rankedLowAt k 1)).prod≤lowBound k^(2*k) := by
   calc
     _ ≤ ((List.range (2*k)).map (fun _ => lowBound k)).prod :=
@@ -169,7 +120,7 @@ private theorem lowProd_le (windows : WindowCertificate) {k : ℕ} (hk : 7≤k) 
         (fun i hi => low_le windows hk hK (List.mem_range.mp hi))
     _ = _ := by simp [List.prod_replicate]
 
-private theorem lowProd_ge {k : ℕ} (hk : 7≤k) :
+private theorem lowProd_ge {k : ℕ} (hk : 11≤k) :
     2^(22*k)≤((List.range (2*k)).map (rankedLowAt k 1)).prod := by
   rw [show 22*k=11*(2*k) by omega,pow_mul]
   calc
@@ -185,9 +136,13 @@ private theorem lowProd_ge {k : ℕ} (hk : 7≤k) :
         (slotPrimeAt_spec (List.mem_range.mp hi)).2.1.le
 
 /-- The fixed arithmetic frame, low period, and ranked prime bounds. -/
-theorem ternaryOrders_of_range (windows : WindowCertificate) {k : ℕ} (hk : 7≤k) (hK : k≤647) :
-    (rankedSlotOrders k 1).1/35≤2^718*lowBound k^(4*k)*markerProduct k*fallbackProduct ∧
+theorem ternaryOrders_of_range (windows : WindowCertificate) {k : ℕ} (hk₀ : 7≤k) (hK : k≤647) :
+    (rankedSlotOrders k 1).1/35≤2^712*lowBound k^(4*k)*markerProduct k*fallbackProduct ∧
     2^(147+22*k)≤(rankedSlotOrders k 1).2 := by
+  by_cases hk : 11≤k
+  swap
+  · have h : k≤10 := by omega
+    interval_cases k <;> decide +kernel
   let L := ((List.range (2*k)).map (rankedLowAt k 1)).prod
   let M := ((List.range (2*k)).map (fun i =>
     rankedMarkerAt k 1 i 0*rankedMarkerAt k 1 i 1*rankedMarkerAt k 1 i 2)).prod
@@ -195,7 +150,7 @@ theorem ternaryOrders_of_range (windows : WindowCertificate) {k : ℕ} (hk : 7�
   have hf : ((List.range (4*1)).map (rankedFallbackAt k 1)).prod = fallbackProduct := by
     have he : rankedFallbackAt k 1 = ternaryFallback := by
       funext i
-      simp [rankedFallbackAt,show k≠2 by omega,show k≠3 by omega,hk]
+      simp [rankedFallbackAt,show k≠2 by omega,show 3≤k by omega]
     rw [he]
     decide +kernel
   have hF : ArithmeticMarkers.CommonEight.fullOrder = 35*F := by
@@ -211,9 +166,9 @@ theorem ternaryOrders_of_range (windows : WindowCertificate) {k : ℕ} (hk : 7�
   · simp only [rankedSlotOrders,Nat.mul_one,hf]
     change ArithmeticMarkers.CommonEight.fullOrder*(L^2*M*fallbackProduct)/35≤_
     rw [hF,mul_assoc,Nat.mul_div_cancel_left _ (by decide)]
-    have h₀ : F≤2^718 := ArithmeticMarkers.CommonEight.fixed_bounds.2
+    have h₀ : F≤2^712 := ArithmeticMarkers.CommonEight.fixed_bounds.2
     calc
-      _ ≤ 2^718*(lowBound k^(4*k)*markerProduct k*fallbackProduct) :=
+      _ ≤ 2^712*(lowBound k^(4*k)*markerProduct k*fallbackProduct) :=
         Nat.mul_le_mul h₀ (Nat.mul_le_mul (Nat.mul_le_mul hL (markerProd_le windows hk hK))
           (le_refl fallbackProduct))
       _ = _ := by ac_rfl

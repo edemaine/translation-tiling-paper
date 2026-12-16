@@ -81,7 +81,7 @@ def ordinaryRow (i : Ordinary) : Row := ⟨i.val, i.isLt.trans (by decide)⟩
 def seedRow (_ : Fin 2) : Row := 16
 
 def lowSize (i : Row) : ℕ :=
-  if h : i.val < 16 then low ⟨i.val,h⟩ else if i.val = 16 then 53 else 1
+  if h : i.val < 16 then low ⟨i.val,h⟩ else if i.val = 16 then 47 else 1
 
 def firstSize (i : Row) : ℕ :=
   if h : i.val < 16 then
@@ -93,7 +93,7 @@ def secondSize (i : Row) : ℕ :=
   if h : i.val < 16 then
     let j : Ordinary := ⟨i.val,h⟩
     if owner j = j then ((blocks j).map Prod.fst).prod else 1
-  else if i.val = 16 then 41*47 else 1
+  else if i.val = 16 then 41 else 1
 
 theorem low_pos (i : Row) : 0 < lowSize i :=
   (by decide +kernel : ∀ i : Row, 0 < lowSize i) i
@@ -150,7 +150,7 @@ theorem order_eq : order layout = fullOrder := by
 /-- Removing the two unused prime factors and the kernel of the common seed observation. -/
 def quotientOrder := fullOrder / (35*199*163)
 
-theorem fixed_bounds : 2^147 ≤ period ∧ fullOrder / 35 ≤ 2^718 := by decide +kernel
+theorem fixed_bounds : 2^147 ≤ period ∧ fullOrder / 35 ≤ 2^712 := by decide +kernel
 
 theorem quotient_factor : fullOrder = quotientOrder * (35*199*163) := by decide +kernel
 

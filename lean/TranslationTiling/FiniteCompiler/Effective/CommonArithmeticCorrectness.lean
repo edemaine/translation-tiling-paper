@@ -89,32 +89,32 @@ theorem board_label_active (pick : Picker) (i : Ordinary) (a : CycleLabel (ordin
   exact boardWithSeed_letters seedBoard pick i x u _
 
 private def seedReadEquiv (t : Fin 2) :
-    baseFrame.CycleObserved (seedRow t) (seedCycleLabel t) ≃+* CommonVerticalSeed.Pair t :=
+    baseFrame.CycleObserved (seedRow t) (seedCycleLabel t) ≃+* ZMod (CommonVerticalSeed.a t) × ZMod 1 :=
   (ZMod.ringEquivCongr (congrArg Prod.fst (baseFrame.cycleModuli_seed t))).prodCongr
     (ZMod.ringEquivCongr (congrArg Prod.snd (baseFrame.cycleModuli_seed t)))
 
 private theorem seed_read_eq (t : Fin 2) (v : Factor layout) :
     seedReadEquiv t (baseFrame.cycleRead (seedRow t) (seedCycleLabel t) v) =
-        boardSeeds.observe t v := by
+        ((boardSeeds.observe t v).1,0) := by
   obtain ⟨n,_,hn⟩ := decode_bounded_surjective layout crt v
   rw [← hn,baseFrame.cycleRead_decode,boardSeeds.observe_decode]
-  exact map_natCast (seedReadEquiv t) n
+  exact (map_natCast (seedReadEquiv t) n).trans (Prod.ext rfl (Subsingleton.elim ..))
 
 theorem seed_active_iff (o : Board) (t : Fin 2) (x : Plane)
     (u : ∀ j, SharedCoordinates.Low layout j) :
     DigitActive (baseFrame.rowFunction o x u (seedRow t) (seedCycleLabel t)) ⊤ ↔
-      DigitActive (fun l => boardSeeds.usefulRead t
-        (o.privateOutput (x,Function.update u (seedRow t) l) (seedRow t))) ⊤ := by
+      DigitActive (fun l => (boardSeeds.usefulRead t
+        (o.privateOutput (x,Function.update u (seedRow t) l) (seedRow t))).1) ⊤ := by
   let e := seedReadEquiv t
   have he (l : SharedCoordinates.Low layout (seedRow t)) :
       e (baseFrame.rowFunction o x u (seedRow t) (seedCycleLabel t) l) =
-        boardSeeds.usefulRead t (o.privateOutput (x,Function.update u (seedRow t) l) (seedRow t)) :=
+        ((boardSeeds.usefulRead t (o.privateOutput (x,Function.update u (seedRow t) l) (seedRow t))).1,0) :=
     seed_read_eq t _
   constructor
   · rintro ⟨p,q,h,hne⟩
-    exact ⟨p,q,h,fun hp => hne (e.injective ((he p).trans (hp.trans (he q).symm)))⟩
+    exact ⟨p,q,h,fun hp => hne (e.injective ((he p).trans ((congrArg (fun v => (v,(0 : ZMod 1))) hp).trans (he q).symm)))⟩
   · rintro ⟨p,q,h,hne⟩
-    exact ⟨p,q,h,fun hp => hne ((he p).symm.trans ((congrArg e hp).trans (he q)))⟩
+    exact ⟨p,q,h,fun hp => hne (congrArg (fun v : ZMod (CommonVerticalSeed.a t) × ZMod 1 => v.1) ((he p).symm.trans ((congrArg e hp).trans (he q))))⟩
 
 theorem board_seed_active (pick : Picker) (t : Fin 2)
     (x : Plane) (u : ∀ j, SharedCoordinates.Low layout j) :
@@ -123,12 +123,12 @@ theorem board_seed_active (pick : Picker) (t : Fin 2)
   rw [seed_active_iff,← CommonVerticalSeed.useful_active]
   let e := boardSeeds.lowEquiv t
   have hp (l : SharedCoordinates.Low layout (seedRow t)) :
-      boardSeeds.usefulRead t ((board pick).privateOutput (x,Function.update u (seedRow t) l) (seedRow t)) =
-        CommonVerticalSeed.useful t x.2 (e l) := by
+      (boardSeeds.usefulRead t ((board pick).privateOutput (x,Function.update u (seedRow t) l) (seedRow t))).1 =
+        (CommonVerticalSeed.useful t x.2 (e l)).1 := by
     rw [board,boardWithSeed_seed]
-    change boardSeeds.usefulRead t (boardSeeds.model.privateOutput _ boardSeeds.row) = _
+    change (boardSeeds.usefulRead t (boardSeeds.model.privateOutput _ boardSeeds.row)).1 = _
     rw [boardSeeds.model_private,boardSeeds.seedPair_read]
-    change CommonVerticalSeed.useful t x.2 (e (Function.update u (seedRow t) l (seedRow t))) = _
+    change (CommonVerticalSeed.useful t x.2 (e (Function.update u (seedRow t) l (seedRow t)))).1 = _
     rw [Function.update_self]
   constructor
   · rintro ⟨p,q,_,hn⟩

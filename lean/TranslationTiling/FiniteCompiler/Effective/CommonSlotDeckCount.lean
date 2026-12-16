@@ -38,8 +38,20 @@ private theorem patterns_length (D : ℕ) (a : Code T D) :
     ring
   unfold EightSmall.patterns
   simp only [List.length_append,List.length_map,Finset.length_toList,hs]
-  exact Nat.add_le_add (by decide) ((Finset.card_filter_le _ _).trans_eq
-    (Finset.card_univ.trans hq))
+  apply Nat.add_le_add (by decide)
+  -- Assign each padding test a distinct omitted diagonal query.
+  have h := Finset.card_filter_add_card_filter_not (s := Finset.univ) (queryUsed a)
+  apply le_trans _ (h.trans (Finset.card_univ.trans hq)).le
+  apply Nat.add_le_add_left
+  let f : Fin 2 × Units5 × Fin D → QueryIndex D :=
+    fun z => (z.1.castSucc, z.2.1, qEquiv.symm 0, z.2.2, z.2.2)
+  apply Finset.card_le_card_of_injOn f
+  · intro z hz
+    have hz' := (Finset.mem_filter.mp hz).2
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,fun h => (Nat.not_lt_of_ge hz') h.1⟩
+  · rintro ⟨g,u,i⟩ _ ⟨g',u',i'⟩ _ he
+    simp only [f,Prod.mk.injEq,Fin.ext_iff,Fin.val_castSucc] at he ⊢
+    exact ⟨he.1,he.2.1,he.2.2.2.1⟩
 
 theorem slotDeck_length (hwm : w ≤ m) :
     (s.slotDeck c hwm).length ≤ slotDeckCap k m ((slotRadix m w)^k) := by
