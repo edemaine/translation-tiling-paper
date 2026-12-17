@@ -166,8 +166,8 @@ theorem rawMask_membership (hn : 0 < T.length) (hcap : T.length ≤ D) (m : RawM
       exact (mask_of_padding c g u a).symm
 
 theorem rawQueries_length (T : LeanWang.TileSet) (D : ℕ) :
-    (rawQueries T D).length ≤ 829+72*D^2 := by
-  have hA : arithmeticMasks.length = 829 := by
+    (rawQueries T D).length ≤ 812+72*D^2 := by
+  have hA : arithmeticMasks.length = 812 := by
     simp only [arithmeticMasks,List.length_append,List.length_map]
     decide +kernel
   have hG : guardTemplates.length = 72 := by
@@ -205,7 +205,7 @@ theorem rawQueries_length (T : LeanWang.TileSet) (D : ℕ) :
         rw [List.map_const,List.sum_replicate,hG]
         rfl
   rw [List.length_flatMap]
-  exact Nat.add_le_add_left houter 829
+  exact Nat.add_le_add_left houter 812
 
 private def queryGuardBudget (D : ℕ) (accept : ℕ → ℕ → ℕ → Bool) : ℕ :=
   (guardTemplates.map fun (j, _) =>
@@ -216,8 +216,8 @@ private theorem rawQueries_length_of (T : LeanWang.TileSet) (D : ℕ)
     (accept : ℕ → ℕ → ℕ → Bool)
     (h : ∀ j a b, rawBadQuery j (T.getD a (T.getD 0 ⟨0,0,0,0⟩))
         (T.getD b (T.getD 0 ⟨0,0,0,0⟩)) → accept j a b = true) :
-    (rawQueries T D).length ≤ 829 + queryGuardBudget D accept := by
-  have hA : arithmeticMasks.length = 829 := by
+    (rawQueries T D).length ≤ 812 + queryGuardBudget D accept := by
+  have hA : arithmeticMasks.length = 812 := by
     simp only [arithmeticMasks,List.length_append,List.length_map]
     decide +kernel
   unfold rawQueries queryGuardBudget
@@ -252,7 +252,7 @@ private theorem queryGuardBudget_eq (D : ℕ) (accept : ℕ → ℕ → ℕ → 
   simp only [Finset.sum_const,Finset.card_univ,Fintype.card_prod,hp,hq,nsmul_eq_mul,Nat.reduceMul,Nat.cast_ofNat]
 
 theorem rawQueries_length_small (T : LeanWang.TileSet) {D : ℕ}
-    (hD : D = 3 ∨ D = 9) : (rawQueries T D).length + 24*D ≤ 829+72*D^2 := by
+    (hD : D = 3 ∨ D = 9) : (rawQueries T D).length + 24*D ≤ 812+72*D^2 := by
   let accept (j a b : ℕ) := decide (j ≠ 0 ∨ a ≠ b)
   have hb := rawQueries_length_of T D accept (by
     intro j a b h
@@ -267,7 +267,7 @@ theorem rawQueries_length_small (T : LeanWang.TileSet) {D : ℕ}
   · exact (Nat.add_le_add_right hb _).trans (by decide +kernel)
 
 theorem rawQueries_length_singleton (T : LeanWang.TileSet) :
-    (rawQueries T 1).length ≤ 829+48 := by
+    (rawQueries T 1).length ≤ 812+48 := by
   let accept (j a b : ℕ) := decide (j ≠ 0 ∨ a ≠ b)
   have hb := rawQueries_length_of T 1 accept (by
     intro j a b h
@@ -290,7 +290,7 @@ private theorem padding_length (n D : ℕ) : (padding n D).length = 8*(D-n) := b
   omega
 
 theorem rawGuardedMasks_length (T : LeanWang.TileSet) (D : ℕ) :
-    (rawGuardedMasks T D).length ≤ 829+72*D^2 := by
+    (rawGuardedMasks T D).length ≤ 812+72*D^2 := by
   rw [rawGuardedMasks,List.length_append,padding_length]
   have h := rawQueries_length T (min T.length D)
   have hl := min_le_right T.length D
@@ -302,7 +302,7 @@ theorem rawGuardedMasks_length (T : LeanWang.TileSet) (D : ℕ) :
 
 
 theorem rawGuardedMasks_length_small (T : LeanWang.TileSet) {D : ℕ}
-    (hD : D = 3 ∨ D = 9) : (rawGuardedMasks T D).length + 24*D ≤ 829+72*D^2 := by
+    (hD : D = 3 ∨ D = 9) : (rawGuardedMasks T D).length + 24*D ≤ 812+72*D^2 := by
   rw [rawGuardedMasks,List.length_append,padding_length]
   rcases le_or_gt D T.length with h | h
   · rw [min_eq_right h,Nat.sub_self,mul_zero,add_zero]
@@ -313,7 +313,7 @@ theorem rawGuardedMasks_length_small (T : LeanWang.TileSet) {D : ℕ}
   rcases hD with rfl|rfl <;> norm_num at hl ⊢ <;> omega
 
 theorem rawGuardedMasks_length_singleton (T : LeanWang.TileSet) :
-    (rawGuardedMasks T 1).length ≤ 829+48 := by
+    (rawGuardedMasks T 1).length ≤ 812+48 := by
   rw [rawGuardedMasks,List.length_append,padding_length]
   rcases le_or_gt 1 T.length with h | h
   · rw [min_eq_right h,Nat.sub_self,mul_zero,add_zero]

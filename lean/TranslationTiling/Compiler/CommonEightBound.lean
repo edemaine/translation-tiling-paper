@@ -33,9 +33,9 @@ theorem compileCommonEight_computable : Computable compileCommonEight :=
   compileCommon_computable.comp nonemptyInput_primrec.to_comp
 
 def commonEightPublicBound (n : ℕ) : ℝ :=
-  if n≤1 then 2^604 else
+  if n≤1 then 2^558 else
     (n+2)^(2.303623*(Real.logb 2 (Real.logb 2 (n+2))+
-      Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+88)*(2:ℝ)^581
+      Real.logb 2 (Real.logb 2 (Real.logb 2 (n+2))))+88)*(2:ℝ)^537
 
 private theorem length_le_of_log {n : ℕ} (hn : 2≤n) {P : Tile 3} (hne : P≠[])
     (h : Real.logb 2 (P.length:ℝ)≤eightGrowth n) : (P.length:ℝ)≤commonEightPublicBound n := by

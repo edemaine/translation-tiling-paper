@@ -32,7 +32,7 @@ private theorem row_card : Fintype.card (SlotRow k m) = 14+2*k*m+4*m := by
 
 private theorem patterns_length (D : ℕ) (a : Code T D) :
     (EightSmall.patterns a).length ≤ 2313+72*D^2 := by
-  have hs : Sudoku.EightPartialWord.codes5.length + Sudoku.EightPartialWord.codes7.length = 829 :=
+  have hs : Sudoku.EightPartialWord.codes5.length + Sudoku.EightPartialWord.codes7.length = 812 :=
     by decide +kernel
   have hq : Fintype.card (EightSmall.QueryIndex D) = 72*D^2 := by
     simp only [EightSmall.QueryIndex,Fintype.card_prod,Fintype.card_fin]

@@ -3534,17 +3534,41 @@ invariance tests. The quotient divides the size estimate by
 $199\cdot163=32{,}437$. See
 \leanfile{FiniteCompiler/Effective/QuotientCompilerDeck.lean}.
 
-The ordinary slot compiler uses six columns on each Sudoku board.
-We use columns $0,2,3,9,5,7$ on the mod-$5$ board and $0,1,2,5,7,9$
-on the mod-$7$ board. The first four columns on each board have
-distinct residues modulo its prime.
-The boards share five physical columns. Each mixed Wang test reads
-at most one board per physical column, so on each shared column the
-mod-$5$ board can reuse four of the mod-$7$ board's six symbol markers.
-This leaves $6\cdot6+4=40$ markers in total. The boards address their
-low coordinates independently. After dividing out the seed factor
-of $35$, the fixed cyclic order is at most $2^{562}$, including the
+The two Sudoku boards in the ordinary slot compiler share all six
+physical columns. We order them as $0,2,3,9,5,7$ modulo $5$ and
+$0,2,3,5,7,9$ modulo $7$, so the first four columns on each board
+have distinct residues modulo its prime. Each mixed Wang test reads
+only one board per physical column. Thus the mod-$5$ board can reuse
+four of the mod-$7$ board's six symbol markers in every column,
+giving $6\cdot6=36$ markers in total. The boards address their low
+coordinates independently. After dividing out the seed factor of
+$35$, the fixed cyclic order is at most $2^{519}$, including the
 factor $32{,}437$ removed by the preceding quotient.
+
+To see why three samples per board suffice, write $f(s)=1+d(s-2)$
+for the query from column $2$ to column $0$. On each board we test
+the last nonzero base-$r$ digit of $f(s)$ multiplied by a common
+nonzero factor $c$ chosen independently for that board.
+The two sets of sample columns are disjoint for each slope.
+\[
+  \begin{array}{c|cc}
+    d & r=5 & r=7\\ \hline
+     0 & 0,2,3 & 5,7,9\\
+    -2 & 0,2,5 & 3,7,9\\
+    -3 & 2,3,5 & 0,7,9
+  \end{array}
+\]
+When $r\nmid f(0)$, the three samples are units at distinct residues.
+A primitive affine prediction $as+b$ vanishes at most once modulo $r$,
+so two agreements determine $as+b=cf(s)$ modulo $r$.
+
+When $f(0)=r$, the tests at $0$ and $r$ require different digits
+$c$ and $c(1+d)$. Thus $r\mid b$, since otherwise both digits
+would equal $b$ modulo $r$. Primitivity makes $a$ a unit, so the
+third sample at $s\equiv2\pmod r$ gives $2a=c$, hence $a=cd$
+modulo $r$. If $r^2\mid b$, the digit at $r$ would be $a=cd$,
+a contradiction. Thus the source and target have valuations zero
+and one, respectively. See \leanfile{SudokuArithmetic/EightQuery.lean}.
 
 To recover more lines when decoding a tiling, restrict both Sudoku
 boards and both Wang functions to heights $6m$. The integral points
@@ -3563,13 +3587,13 @@ $(6(v-u)d,6(u+(v-u)e))$.
 
 On the mod-$5$ board the seeds require the entries in column zero
 to lie in $\{1\}$ and $\{2,3\}$, respectively. On the mod-$7$ board
-the corresponding sets are $\{2,4,6\}$ and $\{1\}$. At both seeds
+the corresponding sets are $\{2,3,4\}$ and $\{1\}$. At both seeds
 we exclude the triples $(as)_{s\in T}$ for every nonzero $a$, with
-$T=(2,3,9)$ on the mod-$5$ board and $T=(1,2,5)$ on the mod-$7$ board.
+$T=(2,3,9)$ on the mod-$5$ board and $T=(2,3,5)$ on the mod-$7$ board.
 This gives $13$ forbidden single entries and $20$ forbidden triples.
 For ease of enumeration, the compiler lists $40$ seed tests,
 including repetitions.
-The canonical construction uses heights $16,11,6$ modulo $35$ for
+The canonical construction uses heights $16,11,31$ modulo $35$ for
 the first seed and $22,8$ for the second. At these heights the
 intercept is nonzero in both fields, so at most one of the three
 predictions can vanish and at most one can agree with $as$.
@@ -3579,8 +3603,8 @@ and \leanfile{FiniteCompiler/Effective/CommonVerticalSeedGuards.lean}.
 For each prime $r$, a kernel-checked SAT certificate uses the seeds
 and line rules on a patch of $19$ rows to force agreement on the
 central five rows with an affine form $As+Bm+C$ wherever it is
-nonzero, with $B\ne0$. Only the mod-$5$ certificate needs the
-two-digit rule on horizontal lines. A second certificate replaces
+nonzero, with $B\ne0$. Both seed certificates use the two-digit
+rule on horizontal lines. A second certificate for each prime replaces
 the seed conditions by comparisons on the column pairs $(0,r)$ and
 $(2,2+r)$. On the first four of the five rows, the predictions
 at paired columns in rows $i,j$ differ by $B(j-i)$. Thus four rows
@@ -3619,6 +3643,12 @@ a column function, so its row sums $47N_x$ are congruent modulo $41$.
 As $0\leq N_x\leq35$, all $N_x$ would be equal, yet neither $2$ nor $3$
 divides $35$. See \leanfile{FiniteCompiler/Effective/CommonSeedHistogram.lean}.
 
+For each seed, we lift at most $47\cdot3\cdot41$ inputs to distinct
+horizontal positions by adding successive multiples of the modulus
+$47\cdot6\cdot41$ to their residues. Thus the horizontal displacement
+is less than $(47\cdot3\cdot41)(47\cdot6\cdot41)<2^{28}$.
+See \leanfile{FiniteCompiler/Effective/CommonVerticalSeedModel.lean}.
+
 The seeds need only the height modulo $35$, so all the
 ordinary slot masks are full preimages under a further projection whose
 fibers have size $35$. This divides the number of points in each mask
@@ -3638,7 +3668,7 @@ has at most one nonzero low residue. This bounds the number of planar
 ports by a constant times the sum of the low moduli. A one-tile
 alphabet needs zero digits in the same construction. With at most
 $2313$ tests and a stacking prime of at most $54{,}503{,}563$, the
-construction uses at most $2^{604}$ unit cubes.
+construction uses at most $2^{558}$ unit cubes.
 
 For a common alphabet budget $K\geq 2^{2^{48}}$ on the two Wang slopes,
 we encode fifteen states per Wang slot using two Chinese remainder
@@ -3691,8 +3721,8 @@ frame with ternary words. For $D=3^k$ words of length $k$, we test Wang
 constraints only on the first $n$ words. We exclude each unused word
 on each slope with four tests, one for each possible mod-$5$ symbol
 in the first column. The mod-$5$ and mod-$7$ arithmetic tests use
-$159$ and $670$ masks, respectively, giving at most
-$829+72n^2+8(D-n)$ guard masks in total.
+$159$ and $653$ masks, respectively, giving at most
+$812+72n^2+8(D-n)$ guard masks in total.
 See \leanfile{FiniteCompiler/Effective/CommonPackedPatternCorrect.lean}.
 
 We bound volumes directly through six digits. We use a separate prime
@@ -3712,12 +3742,12 @@ fallback-prime cap $4128$.
 For $n\geq 2^{2^{51}}$, the general split-index estimates apply.
 The uniform bound for $n\geq2$ is
 $$
-  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+88}\cdot 2^{581}.
+  B(n)=(n+2)^{2.303623(\lg\lg(n+2)+\lg\lg\lg(n+2))+88}\cdot 2^{537}.
 $$
 Lean verifies the recoding in \leanfile{Compiler/SplitIdRecoding.lean}
 and the bound and computability of the reduction in
 \leanfile{Compiler/CommonEightBound.lean}. The Lean abstract uses
-$B(n)$ for $n\geq2$ and $2^{604}$ for $n\leq1$.
+$B(n)$ for $n\geq2$ and $2^{558}$ for $n\leq1$.
 
 ### The Remaining Cost of Cyclicity
 

@@ -252,7 +252,7 @@ private theorem sparse_emptyWord_bound (T : LeanWang.TileSet)
     let L := numericalKernel N R :: numericalSlotTests T N 0 0 0
     let X := slotStackTestCap slotBasePrimeCap L.length
     let z : GuardedAssemblyBySlopeData := (((N,slotBasePrimeCap,X),R,slotAssemblyRadii 0 0 0),L)
-    sparseAssemblyVolume z (N/R)≤2^604 := by
+    sparseAssemblyVolume z (N/R)≤2^558 := by
   classical
   let N := ArithmeticMarkers.CommonEight.fullOrder
   let R := ArithmeticMarkers.CommonEight.period
@@ -330,25 +330,25 @@ private theorem sparse_emptyWord_bound (T : LeanWang.TileSet)
   have hH : H = ArithmeticMarkers.CommonEight.radii := by
     simp only [H,slotAssemblyRadii,Nat.zero_min,pow_zero]
     decide
-  have hR : R = 1264832627798688167402056098755191 := by decide +kernel
+  have hR : R = 644114005543780346787705815738971 := by decide +kernel
   have hMass : N/R/(35*discardedOrder) =
-    344116354496987990113427530277428543527970119663753672409952034776637960434496841957889480102728842843631543581954234419193442448730 := by
+    45315391182026921630187832516978967401312031590391883633730740634078139909566408516525554715356149101369403816660034570 := by
     decide +kernel
-  have hSize : 55*(∑ i, r i)+7=292607 := by
+  have hSize : 55*(∑ i, r i)+7=279627 := by
     rw [← List.sum_ofFn]
     decide +kernel
   rw [hH,hMass,hR,hSize]
   change sparseVolumeCap
-    [11444328610226919, 13701946468809620, 186232454813693336, 42377849700684, 35, 14906733465215013, 35, 13104013349324529, 35, 12178159488210858, 35, 35, 35, 35, 35, 35, 35]
-    1264832627798688167402056098755191
-    344116354496987990113427530277428543527970119663753672409952034776637960434496841957889480102728842843631543581954234419193442448730
-    54503563 292607 ≤ 2^604
+    [1238906491077029, 35, 53325767401546109, 114763173261574860, 35, 7464544210594035, 35, 5983582978951130, 35, 4857210626679396, 35, 35, 35, 35, 35, 35, 35]
+    644114005543780346787705815738971
+    45315391182026921630187832516978967401312031590391883633730740634078139909566408516525554715356149101369403816660034570
+    54503563 279627 ≤ 2^558
   decide +kernel
 
 theorem compileSlotWith_emptyWord (T : LeanWang.TileSet) (hn : T.length = 1) :
     let U := compileSlotWith T 0 0 0
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ 2^604 := by
+      U.length ≤ 2^558 := by
   obtain ⟨hne,hcon,hiff,hvol⟩ := compileSlotWith_volume T (k := 0) (m := 0) (w := 0)
     (by omega) (by decide) (by simp [hn])
   refine ⟨hne,hcon,hiff,?_⟩

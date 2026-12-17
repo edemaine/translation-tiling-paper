@@ -163,25 +163,29 @@ theorem start (hp : p=5 ∨ p=7) (W : Board p) (hW : LineRule W)
       simpa only [ZMod.natCast_zmod_val,ZMod.natCast_mod,Nat.cast_mul] using
         congrArg (fun x : Nat => (x:ZMod p)) hm
   · unfold horizontal at hc
-    split at hc
-    next h5 =>
-      subst p
-      obtain ⟨y,hy,hc⟩ := List.mem_flatMap.mp hc
-      obtain ⟨pat,hpat,rfl⟩ := List.mem_map.mp hc
-      have hh := EightPartialWord.avoids_of_safe (by decide : Nat.Prime 5)
-        EightPartialWord.cover5_safe _ (ha (-9+y)) pat hpat
-      unfold EightPartialWord.Matches at hh
-      push Not at hh
-      obtain ⟨iv,hiv,hne⟩ := hh
-      have hbd := EightPartialWord.pattern_bounds (by decide : Nat.Prime 5)
-        EightPartialWord.codes5 pat (List.mem_append_left _ hpat) iv hiv
-      apply (satisfies_iff _ _).mpr
-      refine ⟨_,List.mem_map.mpr ⟨iv,hiv,rfl⟩,?_⟩
-      intro h
-      apply hne
-      simpa only [EightPartialWord.values,dite_eq_left hbd.1] using
-        (read iv.1 y iv.2 hbd.1 (List.mem_range.mp hy) hbd.2.2).mp h
-    next => contradiction
+    let codes := if p=5 then EightPartialWord.codes5 else EightPartialWord.codes7
+    have hprime : p.Prime := by rcases hp with rfl|rfl <;> decide
+    have hcover : (if p=5 then EightPartialWord.cover5 else EightPartialWord.cover7) =
+        codes.map (EightPartialWord.decode p) := by rcases hp with rfl|rfl <;> rfl
+    have hsafe : (codes.map (EightPartialWord.decode p)).all
+        (fun pat => (EightPartialWord.legal p).all (EightPartialWord.clashes pat)) = true := by
+      rcases hp with rfl|rfl
+      · exact EightPartialWord.cover5_safe
+      · exact EightPartialWord.cover7_safe
+    rw [hcover] at hc
+    obtain ⟨y,hy,hc⟩ := List.mem_flatMap.mp hc
+    obtain ⟨pat,hpat,rfl⟩ := List.mem_map.mp hc
+    have hh := EightPartialWord.avoids_of_safe hprime hsafe _ (ha (-9+y)) pat hpat
+    unfold EightPartialWord.Matches at hh
+    push Not at hh
+    obtain ⟨iv,hiv,hne⟩ := hh
+    have hbd := EightPartialWord.pattern_bounds hprime codes pat (List.mem_append_left _ hpat) iv hiv
+    apply (satisfies_iff _ _).mpr
+    refine ⟨_,List.mem_map.mpr ⟨iv,hiv,rfl⟩,?_⟩
+    intro h
+    apply hne
+    simpa only [EightPartialWord.values,dite_eq_left hbd.1] using
+      (read iv.1 y iv.2 hbd.1 (List.mem_range.mp hy) hbd.2.2).mp h
 
 end
 end TranslationTiling.Sudoku.EightPatch

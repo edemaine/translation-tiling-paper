@@ -673,11 +673,11 @@ theorem compileSplitIdMid_log_le (T : TileSet) (hb : 10≤axisInputLog T.length)
     (hcert : ∀ b i : ℕ, 10≤b → b≤50 → i<64 →
       let L := intervalStart b i
       let K := intervalMaxDigits b i
-      4000000*r K≤4000000*581+L*(4000000*88+2303623*(Nat.log 2 (L^4)+Nat.log 2 (b^4))))
+      4000000*r K≤4000000*537+L*(4000000*88+2303623*(Nat.log 2 (L^4)+Nat.log 2 (b^4))))
     (hhi : axisInputLog T.length≤50) :
     let u := Real.logb 2 ((T.length:ℝ)+2)
     Real.logb 2 (scaledCubeCount (compileSplitIdMid T):ℝ) ≤
-      (2.303623*(Real.logb 2 u+Real.logb 2 (Real.logb 2 u))+88)*u+581 := by
+      (2.303623*(Real.logb 2 u+Real.logb 2 (Real.logb 2 u))+88)*u+537 := by
   let n := T.length
   let b := axisInputLog n
   let u := Real.logb 2 ((n:ℝ)+2)
@@ -702,7 +702,7 @@ theorem compileSplitIdMid_log_le (T : TileSet) (hb : 10≤axisInputLog T.length)
       (lg_mono (show 0<(n:ℝ) by positivity) (by linarith))))
   have hblg : Real.logb 2 (b:ℝ)≤Real.logb 2 g := lg_mono (by positivity) hbg
   have hcert' := hcert b i hb hhi hi
-  have hcertℝ : (4000000:ℝ)*r K≤4000000*581+(L:ℝ)*(4000000*88+2303623*
+  have hcertℝ : (4000000:ℝ)*r K≤4000000*537+(L:ℝ)*(4000000*88+2303623*
       ((Nat.log 2 (L^4):ℝ)+Nat.log 2 (b^4))) := by exact_mod_cast hcert'
   have hLL : (Nat.log 2 (L^4):ℝ)≤4*g :=
     (lg_natLog_pow_lower L hL).trans (mul_le_mul_of_nonneg_left hLg (by norm_num))
@@ -712,7 +712,7 @@ theorem compileSplitIdMid_log_le (T : TileSet) (hb : 10≤axisInputLog T.length)
     have hg : 10≤g := (show (10:ℝ)≤b by exact_mod_cast hb).trans hbg
     have hlg := Real.logb_nonneg (by norm_num : (1:ℝ)<2) (show 1≤g by linarith)
     linarith
-  have hE : (r K:ℝ)≤(2.303623*(g+Real.logb 2 g)+88)*u+581 := by
+  have hE : (r K:ℝ)≤(2.303623*(g+Real.logb 2 g)+88)*u+537 := by
     have h₁ := mul_le_mul_of_nonneg_left (show
       4000000*88+2303623*((Nat.log 2 (L^4):ℝ)+Nat.log 2 (b^4)) ≤
         4000000*(2.303623*(g+Real.logb 2 g)+88) by linarith) (show 0≤(L:ℝ) by positivity)

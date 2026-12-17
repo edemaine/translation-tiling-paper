@@ -1,3 +1,4 @@
+import TranslationTiling.SudokuArithmetic.EightPartialWordCertificate7
 import TranslationTiling.SudokuArithmetic.EightPartialWordCertificate5
 import TranslationTiling.SudokuArithmetic.NinePatchCertificate
 
@@ -7,13 +8,11 @@ open Lean Elab Meta
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
 
-/-- Horizontal rows retain the full two-digit rule. Only the mod-5
-initial classification uses these extra clauses. -/
+/-- Horizontal rows on both boards retain the full two-digit rule. -/
 def horizontal (p : Nat) : Sat.Fmla :=
-  if p=5 then (List.range 19).flatMap fun y =>
-    EightPartialWord.cover5.map fun pat =>
+  (List.range 19).flatMap fun y =>
+    (if p=5 then EightPartialWord.cover5 else EightPartialWord.cover7).map fun pat =>
       pat.map fun iv => .neg (cell p iv.1 y iv.2)
-  else []
 
 def initial (p : Nat) := seedTests p ++ horizontal p
 

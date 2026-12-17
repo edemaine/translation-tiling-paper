@@ -39,7 +39,7 @@ theorem first_residues (t : Fin 2) (j : Input t) :
   exact h
 
 theorem offset_bounds (t : Fin 2) (j : Index t) :
-    (offset t j).1.natAbs ≤ 2^53 ∧ (offset t j).2.natAbs < 35 := by
+    (offset t j).1.natAbs ≤ 2^28 ∧ (offset t j).2.natAbs < 35 := by
   constructor
   · have hcard : Fintype.card (Input t) = low t*(a t*b t) := by
       rw [Fintype.card_prod,ZMod.card,card_shiftIndex (by fin_cases t <;> decide)
@@ -54,12 +54,12 @@ theorem offset_bounds (t : Fin 2) (j : Index t) :
 
 abbrev Labels := LabelledResidue 5 1
 
-/-- Reserve three lower-half heights, two upper-half heights, and five free orbits of six. -/
+/-- Reserve three heights for the first seed, two for the second, and five free orbits of six. -/
 def height : Labels → ZMod 35
-  | .inl y => ([16,11,6] : List (ZMod 35)).getD y.val 0
+  | .inl y => ([16,11,31] : List (ZMod 35)).getD y.val 0
   | .inr (.inl (_,y)) => ([22,8] : List (ZMod 35)).getD y.val 0
   | .inr (.inr (c,y,z)) =>
-    ([0, 1, 2, 3, 4, 5, 7, 9, 10, 12, 13, 14, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34] :
+    ([0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34] :
       List (ZMod 35)).getD (6*c.val+3*y.val+z.val) 0
 
 def labels : ZMod 35 ≃ Labels :=

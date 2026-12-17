@@ -15,11 +15,18 @@ def root (r : ℕ) (j : Fin 3) : Prop := queryValue j 0 = r
 
 instance (r : ℕ) (j : Fin 3) : Decidable (root r j) := by unfold root; infer_instance
 
+/-- At a root, the target column reads the digit of r itself. The column
+r reads the digit of r times the successor of the slope. -/
+def queryDigit (r : ℕ) (j : Fin 3) (s : ℕ) : ℤ :=
+  if root r j ∧ s=0 then 1 else queryValue j s
+
+/-- The repeated index in a root query keeps the sample type uniform.
+The third distinct sample is supplied by the separate test at r. -/
 def querySample (r : ℕ) (j i : Fin 3) : Column r :=
   atColumn r (if r = 5 then
-    (![![0,2,3], ![3,7,9], ![0,2,3]] : Fin 3 → Fin 3 → ℕ) j i
+    (![![0,2,3], ![2,2,0], ![2,3,5]] : Fin 3 → Fin 3 → ℕ) j i
   else
-    (![![1,5,7], ![0,1,2], ![1,5,9]] : Fin 3 → Fin 3 → ℕ) j i)
+    (![![5,7,9], ![3,7,9], ![9,9,0]] : Fin 3 → Fin 3 → ℕ) j i)
 
 def queriedColumn (r : ℕ) (j : Fin 3) (i : Column r) : Prop :=
   (∃ b, querySample r j b = i) ∨ (root r j ∧ i = atColumn r r)
@@ -33,20 +40,21 @@ theorem mixed_query_disjoint : ∀ (j : Fin 3) (i k : Fin 6),
     position 5 i ≠ position 7 k := by decide +kernel
 
 private theorem query_sample_units {r : ℕ} (hrs : r=5 ∨ r=7) :
-    ∀ j i : Fin 3, ¬ (r:ℤ) ∣ queryValue j (position r (querySample r j i)) := by
+    ∀ j i : Fin 3, ¬ (r:ℤ) ∣ queryDigit r j (position r (querySample r j i)) := by
   rcases hrs with rfl | rfl <;> decide +kernel
 
 private theorem query_sample_check {r : ℕ} (hrs : r=5 ∨ r=7) :
     ∀ (j : Fin 3) (a b c : ZMod r), (a≠0 ∨ b≠0) → c≠0 →
       (∀ i : Fin 3, a * position r (querySample r j i) + b ≠ 0 →
         a * position r (querySample r j i) + b =
-          c * (queryValue j (position r (querySample r j i)) : ZMod r)) →
+          c * (queryDigit r j (position r (querySample r j i)) : ZMod r)) →
+      (root r j → b≠0 → b = c*((querySlope j+1 : ℤ) : ZMod r)) →
       a = c*(querySlope j : ZMod r) ∧ b = c*(queryValue j 0 : ZMod r) := by
   rcases hrs with rfl | rfl <;> decide +kernel
 
 def Guard (r : ℕ) (j : Fin 3) (c : (ZMod r)ˣ) (V : Column r → (ZMod r)ˣ) : Prop :=
   (∀ i : Fin 3, (V (querySample r j i)).val =
-    c.val * (queryValue j (position r (querySample r j i)) : ZMod r)) ∧
+    c.val * (queryDigit r j (position r (querySample r j i)) : ZMod r)) ∧
   (root r j → (V (atColumn r r)).val = c.val * ((querySlope j + 1 : ℤ) : ZMod r))
 
 def Canonical (r : ℕ) (hp : r.Prime) (V : Column r → ℤ → (ZMod r)ˣ)
@@ -74,7 +82,19 @@ theorem canonical_guard (r : ℕ) (hr : r.Prime) (hrs : r=5 ∨ r=7)
     Guard r j (phase r hr B hV.1 M) (fun n => V n (M*queryValue j (position r n))) := by
   constructor
   · intro i
-    obtain ⟨hz,hval,hdig⟩ := digit_mul_unit r hr hM (query_sample_units hrs j i)
+    dsimp only
+    by_cases h : root r j ∧ position r (querySample r j i) = 0
+    · rw [queryDigit,ite_eq_left h,h.2,Nat.cast_zero,show queryValue j 0 = r from h.1,mul_comm M]
+      have hr0 : (r : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr hr.ne_zero
+      rw [hV.2 _ _ (mul_ne_zero hr0 hM) (by
+        letI : Fact r.Prime := ⟨hr⟩
+        rw [padicValInt.mul hr0 hM,padicValInt_self,add_comm]
+        exact h1 h.1)]
+      rw [show (r:ℤ)*M = (r:ℤ)^1*M by rw [pow_one],lastDigit_mul_prime_pow]
+      simp [phase]
+    have hu := query_sample_units hrs j i
+    rw [queryDigit,ite_eq_right h] at hu ⊢
+    obtain ⟨hz,hval,hdig⟩ := digit_mul_unit r hr hM hu
     rw [hV.2 _ _ hz (hval ▸ h0),hdig]
     simp only [phase,Units.val_mk0,mul_assoc]
   · intro hrel
@@ -100,18 +120,26 @@ def SelectedAgreement (r : ℕ) (S : Column r → Prop) (V : Column r → (ZMod 
 theorem guard_coefficients (r : ℕ) (hr : r.Prime) (hrs : r=5 ∨ r=7) (j : Fin 3)
     (c : (ZMod r)ˣ) (V : Column r → (ZMod r)ˣ) (hg : Guard r j c V)
     (a b : ℤ) (hab : ¬ (r:ℤ)∣a ∨ ¬ (r:ℤ)∣b) {S : Column r → Prop}
-    (hs : ∀ i, S (querySample r j i)) (ht : SelectedAgreement r S V a b) :
+    (hs : ∀ i, S (querySample r j i)) (hx : root r j → S (atColumn r r))
+    (ht : SelectedAgreement r S V a b) :
     (a:ZMod r)=c.val*(querySlope j:ZMod r) ∧ (b:ZMod r)=c.val*(queryValue j 0 : ZMod r) := by
   letI : Fact r.Prime := ⟨hr⟩
   apply query_sample_check hrs j _ _ c.val
     (by simpa only [ne_eq,ZMod.intCast_zmod_eq_zero_iff_dvd] using hab) (Units.ne_zero _)
-  intro i hi
-  let x := position r (querySample r j i)
-  have hne : ((a*x+b:ℤ):ZMod r)≠0 := by push_cast; exact hi
-  have hn : ¬ (r:ℤ)∣a*x+b := fun h => hne ((ZMod.intCast_zmod_eq_zero_iff_dvd _ r).mpr h)
-  have hv := ht (querySample r j i) (hs i) 0 (lowValuation_zero_of_cast_ne _ _ hne) (Nat.zero_le _)
-  rw [hg.1 i] at hv
-  simpa only [x,lowDigit,if_neg hn,Int.cast_add,Int.cast_mul,Int.cast_natCast] using hv.symm
+  · intro i hi
+    let x := position r (querySample r j i)
+    have hne : ((a*x+b:ℤ):ZMod r)≠0 := by push_cast; exact hi
+    have hn : ¬ (r:ℤ)∣a*x+b := fun h => hne ((ZMod.intCast_zmod_eq_zero_iff_dvd _ r).mpr h)
+    have hv := ht (querySample r j i) (hs i) 0 (lowValuation_zero_of_cast_ne _ _ hne) (Nat.zero_le _)
+    rw [hg.1 i] at hv
+    simpa only [x,lowDigit,ite_eq_right hn,Int.cast_add,Int.cast_mul,Int.cast_natCast] using hv.symm
+  · intro hroot hb
+    have hne : ((a*position r (atColumn r r)+b:ℤ):ZMod r)≠0 := by
+      simpa [root_position hrs] using hb
+    have hn := mt (ZMod.intCast_zmod_eq_zero_iff_dvd _ r).mpr hne
+    have hv := ht _ (hx hroot) 0 (lowValuation_zero_of_cast_ne _ _ hne) (Nat.zero_le _)
+    rw [hg.2 hroot,lowDigit,ite_eq_right hn] at hv
+    simpa [root_position hrs] using hv.symm
 
 private theorem guard_root (r : ℕ) (hr : r.Prime) (hrs : r=5 ∨ r=7) (j : Fin 3)
     (c : (ZMod r)ˣ) (V : Column r → (ZMod r)ˣ) (hg : Guard r j c V)
@@ -167,7 +195,7 @@ theorem guard_valuations (r : ℕ) (hr : r.Prime) (hrs : r=5 ∨ r=7) (j : Fin 3
     lowValuation r (2*a+b)=some 0 ∧
     lowValuation r b=some (queriedValuation r j) ∧ queriedValuation r j≤threshold r a := by
   letI : Fact r.Prime := ⟨hr⟩
-  obtain ⟨ha,hb⟩ := guard_coefficients r hr hrs j c V hg a b hab hs ht
+  obtain ⟨ha,hb⟩ := guard_coefficients r hr hrs j c V hg a b hab hs hx ht
   have hsource : ((2*a+b : ℤ) : ZMod r) = c.val := by
     push_cast
     rw [ha,hb]

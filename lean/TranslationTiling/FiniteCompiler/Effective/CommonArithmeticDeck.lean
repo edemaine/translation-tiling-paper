@@ -124,7 +124,7 @@ def baselineWith (seed : Fin 2 → CyclicTile) :=
     (List.finRange 2).map seed
 
 theorem baselineWith_length (seed : Fin 2 → CyclicTile) : (baselineWith seed).length ≤ 422 := by
-  have hl : lowMasks.length = 172 := by decide +kernel
+  have hl : lowMasks.length = 170 := by decide +kernel
   simp only [baselineWith,dependenceMasks,List.length_append,List.length_map,List.length_finRange,hl]
   decide
 

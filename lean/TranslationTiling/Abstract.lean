@@ -70,13 +70,13 @@ theorem tiling_undecidable (d : ℕ) (hd : 3 ≤ d) :
   ¬ ComputablePred fun P : Prototile d => Connected P ∧ Tiles P :=
   AbstractBridge.connected_undecidable d hd
 
-/-- For at most one Wang tile, the cube bound is `2^604`. For `n ≥ 2`
-it is `(n + 2)^(2.303623 * (lg lg (n + 2) + lg lg lg (n + 2)) + 88) * 2^581`,
+/-- For at most one Wang tile, the cube bound is `2^558`. For `n ≥ 2`
+it is `(n + 2)^(2.303623 * (lg lg (n + 2) + lg lg lg (n + 2)) + 88) * 2^537`,
 where `lg` is the base-two logarithm (`Real.logb 2` in Lean). -/
 noncomputable def cubeBound (n : ℕ) : ℝ :=
-  if n ≤ 1 then 2^604 else
+  if n ≤ 1 then 2^558 else
     (n + 2) ^ (2.303623 * (Real.logb 2 (Real.logb 2 (n + 2)) +
-      Real.logb 2 (Real.logb 2 (Real.logb 2 (n + 2)))) + 88) * (2 : ℝ) ^ 581
+      Real.logb 2 (Real.logb 2 (Real.logb 2 (n + 2)))) + 88) * (2 : ℝ) ^ 537
 
 /-- **Theorem.** For each fixed `d ≥ 3`, a computable reduction maps Wang tiling
 to translational tiling by a nonempty connected polycube with at most

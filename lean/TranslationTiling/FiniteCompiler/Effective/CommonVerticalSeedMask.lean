@@ -84,7 +84,7 @@ theorem raw_primrec (t : Fin 2) : Primrec (fun x : ℕ × List ℕ => raw x.1 x.
   fun_prop
 
 theorem raw_bounds (N : ℕ) (rs : List ℕ) (t : Fin 2) (p : NumericalPoint) (hp : p ∈ raw N rs t) :
-    p.1.1.natAbs ≤ 2^53 ∧ p.1.2.natAbs < 35 := by
+    p.1.1.natAbs ≤ 2^28 ∧ p.1.2.natAbs < 35 := by
   obtain ⟨u,hu,ht⟩ := List.mem_flatMap.mp hp
   obtain ⟨j,_,rfl⟩ := List.mem_map.mp hu
   obtain ⟨n,_,rfl⟩ := List.mem_map.mp ht

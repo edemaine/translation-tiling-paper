@@ -15,7 +15,7 @@ def atColumn (r n : ℕ) : Fin 6 :=
   if r=5 then
     if n=2 then 1 else if n=3 then 2 else if n=9 then 3 else if n=5 then 4 else if n=7 then 5 else 0
   else
-    if n=1 then 1 else if n=2 then 2 else if n=5 then 3 else if n=7 then 4 else if n=9 then 5 else 0
+    if n=2 then 1 else if n=3 then 2 else if n=5 then 3 else if n=7 then 4 else if n=9 then 5 else 0
 
 /-- One arithmetic component on the retained column set. -/
 def ArithmeticLineRule (r : ℕ) (V : (Column r) → ℤ → (ZMod r)ˣ) : Prop :=

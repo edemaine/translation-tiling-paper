@@ -221,7 +221,7 @@ theorem digits_matches (r : ℕ) [Fact r.Prime] (m : ℕ) (V : Fin 6 → (ZMod r
 
 def queryValue (r : ℕ) (j : Fin 3) (c : (ZMod r)ˣ) (i : Fin 6) : Option (ZMod r) :=
   if ∃ b : Fin 3, Sudoku.EightArithmetic.querySample r j b=i then
-    some (c.val*(Sudoku.EightArithmetic.queryValue j (Sudoku.EightArithmetic.position r i) : ZMod r))
+    some (c.val*(Sudoku.EightArithmetic.queryDigit r j (Sudoku.EightArithmetic.position r i) : ZMod r))
   else if i=Sudoku.EightArithmetic.atColumn r r ∧ root r j then
     some (c.val*((querySlope j+1 : ℤ) : ZMod r))
   else none
@@ -246,7 +246,7 @@ theorem queryLabels_some (r : ℕ) [Fact r.Prime] (j : Fin 3)
 
 private theorem query_base_unit {r : ℕ} (hr : r=5 ∨ r=7) :
     ∀ k : Fin 3, ∀ i : Fin 3,
-    (Sudoku.EightArithmetic.queryValue k (Sudoku.EightArithmetic.position r (Sudoku.EightArithmetic.querySample r k i)) : ZMod r) ≠ 0 := by
+    (Sudoku.EightArithmetic.queryDigit r k (Sudoku.EightArithmetic.position r (Sudoku.EightArithmetic.querySample r k i)) : ZMod r) ≠ 0 := by
   rcases hr with rfl|rfl <;> decide +kernel
 
 private theorem query_root_unit {r : ℕ} (hr : r=5 ∨ r=7) :
@@ -263,7 +263,7 @@ theorem guard_labels (r : ℕ) [Fact r.Prime] (hr : r=5 ∨ r=7) (j : Fin 3)
     constructor
     · intro i
       let k := Sudoku.EightArithmetic.querySample r j i
-      let a := c.val*(Sudoku.EightArithmetic.queryValue j (Sudoku.EightArithmetic.position r k) : ZMod r)
+      let a := c.val*(Sudoku.EightArithmetic.queryDigit r j (Sudoku.EightArithmetic.position r k) : ZMod r)
       have ha : a≠0 := mul_ne_zero (Units.ne_zero _) (query_base_unit hr j i)
       have he : queryLabels r j c k=some (Units.mk0 a ha) := by
         apply (queryLabels_some r j c _ _).mpr
@@ -344,7 +344,7 @@ theorem query_has_arithmetic (i : QueryIndex d) :
   left
   let n := Sudoku.EightArithmetic.querySample 5 i.1 0
   let a := i.2.1.val *
-    (Sudoku.EightArithmetic.queryValue i.1 (Sudoku.EightArithmetic.position 5 n) : ZMod 5)
+    (Sudoku.EightArithmetic.queryDigit 5 i.1 (Sudoku.EightArithmetic.position 5 n) : ZMod 5)
   have ha : a ≠ 0 := mul_ne_zero (Units.ne_zero _) (query_base_unit (Or.inl rfl) i.1 0)
   have h : queryLabels 5 i.1 i.2.1 n = some (Units.mk0 a ha) := by
     apply (queryLabels_some 5 i.1 i.2.1 _ _).mpr
