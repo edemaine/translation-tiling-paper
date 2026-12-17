@@ -3480,7 +3480,7 @@ See \leanfile{Proofs/GridDifferenceBound.lean}.
 
 The test parameter $X$ is at least the square root of the prime cap.
 The ordinary slot deck includes at most $2313$ fixed guard-pattern tests,
-$20$ seed tests, and one kernel test, in addition to the arithmetic
+$40$ seed tests, and one kernel test, in addition to the arithmetic
 baseline and the slot-dependent terms.
 
 With the cubic lattice lift, short local hops connect the cubes in
