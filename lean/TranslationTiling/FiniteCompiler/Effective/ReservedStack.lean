@@ -20,6 +20,7 @@ theorem reservedPrimeThreshold_le (X P : ℕ) :
 
 /-- Grid primes for the short certified stack sizes. -/
 def stackGridPrime (q : ℕ) : ℕ :=
+  if q=54503563 then 2333 else
   if q=108939599 then 3299 else
   if q=958950149 then 9791 else
   if q=30413680819 then 55147 else
@@ -31,6 +32,8 @@ def stackGridPrime (q : ℕ) : ℕ :=
 
 private theorem stackGridPrime_spec (q : ℕ) : 3≤stackGridPrime q ∧ (stackGridPrime q).Prime := by
   unfold stackGridPrime
+  split
+  · exact ⟨by decide,Nat.prime_def_minFac.mpr (by decide +kernel)⟩
   split
   · exact ⟨by decide,Nat.prime_def_minFac.mpr (by decide +kernel)⟩
   split

@@ -13,9 +13,9 @@ attribute [local reducible] baseFrame Frame.current Frame.anchor ordinaryRow
 
 def boardWithSeed (seed : Board) (pick : Picker) : Board where
   fixed := seed.fixed
-  privateOutput x i := if i.val < 14 then
+  privateOutput x i := if i.val < 12 then
     (baseFrame.groupCode pick i x,baseFrame.groupCode pick i x) else seed.privateOutput x i
-  high x i := if h : i.val < 14 then
+  high x i := if h : i.val < 12 then
     let j : Ordinary := ⟨i.val,h⟩
     ZMod.ringEquivCongr (congrArg layout.lowSize (show ordinaryRow j = i from Fin.ext rfl))
       (baseFrame.rowHigh pick j x)
@@ -23,12 +23,12 @@ def boardWithSeed (seed : Board) (pick : Picker) : Board where
 
 @[simp] theorem boardWithSeed_seed (seed : Board) (pick : Picker) (t : Fin 2) (x : BoardBase) :
     (boardWithSeed seed pick).privateOutput x (seedRow t) = seed.privateOutput x (seedRow t) := by
-  have hn : ¬(seedRow t).val < 14 := by change ¬(14 : ℕ) < 14; decide
+  have hn : ¬(seedRow t).val < 12 := by change ¬(12 : ℕ) < 12; decide
   simp only [boardWithSeed,hn,ite_false]
 
 @[simp] theorem boardWithSeed_seed_high (seed : Board) (pick : Picker) (t : Fin 2) (x : BoardBase) :
     (boardWithSeed seed pick).high x (seedRow t) = seed.high x (seedRow t) := by
-  have hn : ¬(seedRow t).val < 14 := by change ¬(14 : ℕ) < 14; decide
+  have hn : ¬(seedRow t).val < 12 := by change ¬(12 : ℕ) < 12; decide
   simp [boardWithSeed,hn]
 
 theorem boardWithSeed_observe (seed : Board) (pick : Picker) (i : Ordinary) (x : BoardBase) :
@@ -36,14 +36,14 @@ theorem boardWithSeed_observe (seed : Board) (pick : Picker) (i : Ordinary) (x :
       baseFrame.modelValues pick i x := by
   funext j
   change baseFrame.usefulRead i ((boardWithSeed seed pick).privateOutput x (ordinaryRow (owner i))) j = _
-  have hi : (ordinaryRow (owner i)).val < 14 := (owner i).isLt
+  have hi : (ordinaryRow (owner i)).val < 12 := (owner i).isLt
   simp only [boardWithSeed,if_pos hi]
   exact baseFrame.usefulRead_diag i _ j
 
 theorem boardWithSeed_high (seed : Board) (pick : Picker) (i : Ordinary) (x : BoardBase) :
     (boardWithSeed seed pick).high x (ordinaryRow i) = baseFrame.rowHigh pick i x := by
   dsimp only [boardWithSeed]
-  rw [dif_pos (show (ordinaryRow i).val < 14 from i.isLt)]
+  rw [dif_pos (show (ordinaryRow i).val < 12 from i.isLt)]
   exact ZMod.ringEquivCongr_refl_apply _
 
 theorem boardWithSeed_activation (seed : Board) (pick : Picker) (i : Ordinary) :
@@ -84,7 +84,7 @@ theorem boardWithSeed_owned_congr (seed : Board) (pick : Picker) (i : Ordinary) 
   apply (baseFrame.owned_eq_at _ _ (storage_ordinary i) _ _).mpr
   change (boardWithSeed seed pick).privateOutput x (ordinaryRow (owner i)) =
     (boardWithSeed seed pick).privateOutput y (ordinaryRow (owner i))
-  have hi : (ordinaryRow (owner i)).val < 14 := (owner i).isLt
+  have hi : (ordinaryRow (owner i)).val < 12 := (owner i).isLt
   simp only [boardWithSeed,if_pos hi,hp]
 
 /-- The ordinary part adds no assumptions on the seed coordinates. -/
@@ -98,8 +98,8 @@ theorem boardWithSeed_dependence (seed : Board) (pick : Picker)
     rw [baseFrame.owned_eq_at _ _ (storage_seed t)]
     change (boardWithSeed seed pick).privateOutput x (seedRow t) = (boardWithSeed seed pick).privateOutput y (seedRow t) ↔ _
     rw [boardWithSeed_seed,boardWithSeed_seed]
-  have hindex (j : Row) : j.val < 14 ∨ (∃ t : Fin 2, j = seedRow t) ∨ j = 15 :=
-    (by decide +kernel : ∀ j : Row, j.val < 14 ∨ (∃ t : Fin 2, j = seedRow t) ∨ j = 15) j
+  have hindex (j : Row) : j.val < 12 ∨ (∃ t : Fin 2, j = seedRow t) ∨ j = 13 :=
+    (by decide +kernel : ∀ j : Row, j.val < 12 ∨ (∃ t : Fin 2, j = seedRow t) ∨ j = 13) j
   constructor
   · intro i j hj x
     obtain hi|⟨t,rfl⟩|rfl := hindex i

@@ -69,21 +69,21 @@ theorem slotState_meets {m w : ℕ} (hw : w ≤ m) (v : SlotWords.Word m w 3)
   have hv := v.1.property
   omega
 
-def arithmeticRow (i : Fin 14) : ArithmeticMarkers.CommonEight.Row :=
-  ⟨i.val,by have := i.isLt; change i.val < 16; omega⟩
+def arithmeticRow (i : Fin 12) : ArithmeticMarkers.CommonEight.Row :=
+  ⟨i.val,by have := i.isLt; change i.val < 14; omega⟩
 
-def arithmeticColumn (i : Fin 14) : Fin 16 := ⟨i.val,by have := i.isLt; omega⟩
+def arithmeticColumn (i : Fin 12) : Fin 14 := ⟨i.val,by have := i.isLt; omega⟩
 
-def wangColumn (g : Bool) : Fin 16 := atC (if g then 1 else 0)
+def wangColumn (g : Bool) : Fin 14 := atC (if g then 1 else 0)
 
-theorem arithmeticColumn_val (i : Fin 14) : (arithmeticColumn i).val = i.val := rfl
+theorem arithmeticColumn_val (i : Fin 12) : (arithmeticColumn i).val = i.val := rfl
 
-theorem wangColumn_val (g : Bool) : (wangColumn g).val = if g then 15 else 14 := by
+theorem wangColumn_val (g : Bool) : (wangColumn g).val = if g then 13 else 12 := by
   cases g <;> decide +kernel
 
-theorem arithmetic_arity (D : ℕ) (i : Fin 14) :
+theorem arithmetic_arity (D : ℕ) (i : Fin 12) :
     ArithmeticMarkers.CommonEight.cycleArity (arithmeticRow i) = EightSmall.arity D (arithmeticColumn i) := by
-  have hbase : ∀ i : Fin 14,
+  have hbase : ∀ i : Fin 12,
       ArithmeticMarkers.CommonEight.cycleArity (arithmeticRow i) = EightSmall.arity 1 (arithmeticColumn i) :=
     by decide +kernel
   rw [hbase]
@@ -95,14 +95,14 @@ theorem arithmetic_arity (D : ℕ) (i : Fin 14) :
   · have he : atC j = arithmeticColumn i := by
       change roleEquiv (.inr (.inr j)) = _
       rw [← h,Equiv.apply_symm_apply]
-    have hc : ∀ j : Fin 2, 14 ≤ (atC j).val := by decide +kernel
+    have hc : ∀ j : Fin 2, 12 ≤ (atC j).val := by decide +kernel
     have := hc j
     rw [he,arithmeticColumn_val] at this
     omega
 
-theorem arithmetic_slope (i : Fin 14) :
+theorem arithmetic_slope (i : Fin 12) :
     (ArithmeticMarkers.CommonEight.slope i : ℤ) = EightSmall.slope (arithmeticColumn i) :=
-  (by decide +kernel : ∀ j : Fin 14,
+  (by decide +kernel : ∀ j : Fin 12,
     (ArithmeticMarkers.CommonEight.slope j : ℤ) = EightSmall.slope (arithmeticColumn j)) i
 
 theorem wang_slope (g : Bool) : EightSmall.slope (wangColumn g) = if g then 0 else 2 := by

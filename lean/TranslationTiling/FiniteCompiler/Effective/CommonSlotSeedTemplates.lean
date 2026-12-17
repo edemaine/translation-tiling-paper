@@ -17,9 +17,9 @@ set_option maxRecDepth 5000
 
 def seedSize : Guard → ℕ := Sum.elim size size
 
-def seedColumn : (g : Guard) → Fin (seedSize g) → Fin 14
+def seedColumn : (g : Guard) → Fin (seedSize g) → Fin 12
   | .inl h, j => ⟨sampleIndex h j,by have := sampleIndex_lt h j; omega⟩
-  | .inr h, j => ⟨7+sampleIndex h j,by have := sampleIndex_lt h j; omega⟩
+  | .inr h, j => ⟨6+sampleIndex h j,by have := sampleIndex_lt h j; omega⟩
 
 def seedValue : (g : Guard) → Fin (seedSize g) → ℕ
   | .inl h, j => (pEquiv (letter (Or.inl rfl) h j)).val
@@ -35,20 +35,20 @@ def seedLetter (g : Guard) (j : Fin (seedSize g)) :
   cases g with
   | inl h =>
     have hl := sampleIndex_lt h j
-    have he : ∀ i : Fin 14, i.val < 7 → ∀ D, EightSmall.arity D (arithmeticColumn i) = 4 := by
+    have he : ∀ i : Fin 12, i.val < 6 → ∀ D, EightSmall.arity D (arithmeticColumn i) = 4 := by
       intro i hi D
       rw [← arithmetic_arity]
       simp [ArithmeticMarkers.CommonEight.cycleArity,arithmeticRow,hi]
     change _ < EightSmall.arity ((slotRadix m w)^k) (arithmeticColumn _)
-    rw [he _ (by change sampleIndex h j < 7; omega)]
+    rw [he _ (by change sampleIndex h j < 6; omega)]
     exact (pEquiv _).isLt
   | inr h =>
-    have he : ∀ i : Fin 14, 7 ≤ i.val → ∀ D, EightSmall.arity D (arithmeticColumn i) = 6 := by
+    have he : ∀ i : Fin 12, 6 ≤ i.val → ∀ D, EightSmall.arity D (arithmeticColumn i) = 6 := by
       intro i hi D
       rw [← arithmetic_arity]
       simp [ArithmeticMarkers.CommonEight.cycleArity,arithmeticRow,Nat.not_lt.mpr hi,i.isLt]
     change _ < EightSmall.arity ((slotRadix m w)^k) (arithmeticColumn _)
-    rw [he _ (by change 7 ≤ 7 + _; omega)]
+    rw [he _ (by change 6 ≤ 6 + _; omega)]
     exact (qEquiv _).isLt
 
 def seedRows (g : Guard) : Option (Fin (seedSize g)) → SlotRow k m
@@ -73,9 +73,9 @@ private theorem seedStorage_injective (g : Guard) :
     cases b
     · generalize seedTag (.inr (false,v)) = t
       exact (by decide +kernel : ∀ t : Fin 2, Function.Injective (fun b : Option (Fin 1) =>
-        ArithmeticMarkers.CommonEight.storage (b.elim (ArithmeticMarkers.CommonEight.seedRow t) (fun _ => arithmeticRow 7)))) t
+        ArithmeticMarkers.CommonEight.storage (b.elim (ArithmeticMarkers.CommonEight.seedRow t) (fun _ => arithmeticRow 6)))) t
     · exact (by decide +kernel : Function.Injective (fun b : Option (Fin 3) =>
-        ArithmeticMarkers.CommonEight.storage (b.elim (ArithmeticMarkers.CommonEight.seedRow 0) (fun j => arithmeticRow ⟨7+(j.val+1),by omega⟩))))
+        ArithmeticMarkers.CommonEight.storage (b.elim (ArithmeticMarkers.CommonEight.seedRow 0) (fun j => arithmeticRow ⟨6+(j.val+1),by omega⟩))))
 
 theorem seedOwners_distinct (g : Guard) : Function.Injective (@cycleOwner k m ∘ seedRows g) := by
   intro a b h
@@ -91,9 +91,9 @@ def seedLabels (g : Guard) :
   | some j => arithmeticLetterEquiv c _ (seedLetter c g j)
 
 /-- The first assignment queries the seed and the others query the arithmetic board. -/
-def seedAssignments (g : Guard) := (14,(seedTag g).val) :: assignments g
+def seedAssignments (g : Guard) := (12,(seedTag g).val) :: assignments g
 
-def verticalSeedTests := templates.map fun (t,xs) => (14,t.val) :: xs
+def verticalSeedTests := templates.map fun (t,xs) => (12,t.val) :: xs
 
 theorem verticalSeedTests_mem (xs : List (ℕ × ℕ)) :
     xs ∈ verticalSeedTests ↔ ∃ g : Guard, seedAssignments g = xs := by
@@ -111,14 +111,14 @@ theorem seedAssignments_nodup (g : Guard) : ((seedAssignments g).map Prod.fst).N
   simp only [List.map_map,List.mem_map,List.mem_finRange,true_and,not_exists]
   intro j he
   have := (seedColumn g j).isLt
-  change (seedColumn g j).val = 14 at he
+  change (seedColumn g j).val = 12 at he
   omega
 
 theorem verticalSeedTests_index {xs : List (ℕ × ℕ)} (hs : xs ∈ verticalSeedTests)
-    {p : ℕ × ℕ} (hp : p ∈ xs) : p.1 < 16 := by
+    {p : ℕ × ℕ} (hp : p ∈ xs) : p.1 < 14 := by
   obtain ⟨g,rfl⟩ := (verticalSeedTests_mem _).mp hs
   rcases List.mem_cons.mp hp with rfl | ha
-  · change 14 < 16; decide
+  · change 12 < 14; decide
   · rw [seedAssignments_eq] at ha
     obtain ⟨j,_,rfl⟩ := List.mem_map.mp ha
     exact (seedColumn g j).isLt.trans (by decide)
@@ -132,8 +132,8 @@ theorem seed_matches_word (W : WordArray (system c)) (x : Plane) (g : Guard) :
   apply forall_congr'
   intro j
   have h := (seedColumn g j).isLt
-  rw [digitAt,dite_eq_left (show (seedColumn g j).val < 16 by omega)]
-  have hc : (⟨(seedColumn g j).val,by omega⟩ : Fin 16) = arithmeticColumn (seedColumn g j) :=
+  rw [digitAt,dite_eq_left (show (seedColumn g j).val < 14 by omega)]
+  have hc : (⟨(seedColumn g j).val,by omega⟩ : Fin 14) = arithmeticColumn (seedColumn g j) :=
     Fin.ext rfl
   rw [hc]
   exact ⟨fun he => Fin.ext he.symm,fun he => (congrArg Fin.val he).symm⟩

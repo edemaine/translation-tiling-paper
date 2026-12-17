@@ -8,7 +8,7 @@ noncomputable section
 def Matches (W : ℕ → ℕ) (p : Pattern) : Prop := ∀ iv ∈ p, W iv.1 = iv.2
 
 theorem mem_coordinates_iff {r : ℕ} {digit : ℕ → ℕ} {i v : ℕ} :
-    (i,v) ∈ coordinates r digit ↔ i < 7 ∧ digit i ≠ 0 ∧ v = digit i := by
+    (i,v) ∈ coordinates r digit ↔ i < 6 ∧ digit i ≠ 0 ∧ v = digit i := by
   unfold coordinates
   simp only [List.mem_filterMap,List.mem_range]
   constructor
@@ -42,14 +42,14 @@ private theorem satisfies_iff (v : Sat.Valuation) (c : List Sat.Literal) :
 
 theorem covers_of_unsat {r : ℕ} {cs : List Pattern}
     (hu : Sat.Fmla.proof (formula r cs) []) (W : ℕ → ℕ)
-    (hW : ∀ i<7, 0<W i ∧ W i<r)
-    (hvalid : ∀ p∈cs++legal r, ∀ (iv : ℕ × ℕ), iv ∈ p → iv.1 < 7 ∧ 0 < iv.2 ∧ iv.2 < r)
+    (hW : ∀ i<6, 0<W i ∧ W i<r)
+    (hvalid : ∀ p∈cs++legal r, ∀ (iv : ℕ × ℕ), iv ∈ p → iv.1 < 6 ∧ 0 < iv.2 ∧ iv.2 < r)
     (havoid : ∀ p∈cs, ¬ Matches W p) :
     ∃ p∈legal r, Matches W p := by
   classical
   by_contra hn
-  let val : Sat.Valuation := fun k => ∃ i<7, k=cell r i (W i)
-  have hread (i v : ℕ) (hi : i<7) (hv : 0<v) (hvr : v<r) :
+  let val : Sat.Valuation := fun k => ∃ i<6, k=cell r i (W i)
+  have hread (i v : ℕ) (hi : i<6) (hv : 0<v) (hvr : v<r) :
       val (cell r i v) ↔ W i=v := by
     constructor
     · rintro ⟨j,hj,he⟩
@@ -110,11 +110,11 @@ theorem incompatible_of_clashes {W : ℕ → ℕ} {p q : Pattern}
   simp only [Bool.and_eq_true,beq_iff_eq,bne_iff_ne] at h
   exact h.2 ((hp _ hi).symm.trans ((congrArg W h.1).trans (hq _ hj)))
 
-def values (r : ℕ) (V : Fin 7 → (ZMod r)ˣ) (i : ℕ) : ℕ :=
-  if hi : i<7 then (V ⟨i,hi⟩).val.val else 0
+def values (r : ℕ) (V : Fin 6 → (ZMod r)ˣ) (i : ℕ) : ℕ :=
+  if hi : i<6 then (V ⟨i,hi⟩).val.val else 0
 
-theorem values_pos_lt {r : ℕ} (hr : r.Prime) (V : Fin 7 → (ZMod r)ˣ)
-    (i : ℕ) (hi : i<7) : 0 < values r V i ∧ values r V i < r := by
+theorem values_pos_lt {r : ℕ} (hr : r.Prime) (V : Fin 6 → (ZMod r)ˣ)
+    (i : ℕ) (hi : i<6) : 0 < values r V i ∧ values r V i < r := by
   letI : Fact r.Prime := ⟨hr⟩
   letI : NeZero r := ⟨hr.ne_zero⟩
   rw [values,dif_pos hi]
@@ -123,7 +123,7 @@ theorem values_pos_lt {r : ℕ} (hr : r.Prime) (V : Fin 7 → (ZMod r)ˣ)
 
 theorem pattern_bounds {r : ℕ} (hr : r.Prime) (codes : List ℕ) :
     ∀ p ∈ codes.map (decode r) ++ legal r, ∀ (iv : ℕ × ℕ), iv ∈ p →
-      iv.1 < 7 ∧ 0 < iv.2 ∧ iv.2 < r := by
+      iv.1 < 6 ∧ 0 < iv.2 ∧ iv.2 < r := by
   letI : NeZero r := ⟨hr.ne_zero⟩
   intro p hp iv hiv
   rcases List.mem_append.mp hp with h|h
@@ -150,12 +150,12 @@ private theorem arithmetic_digit_ne_zero {r : ℕ} (hr : r.Prime) {z : ℤ} {u :
   have h' := ZMod.val_injective r (h.trans ZMod.val_zero.symm)
   exact Units.ne_zero _ ((lastDigit_eq_lowDigit r hr z u hu).trans h')
 
-def IsArithmetic (r : ℕ) (V : Fin 7 → (ZMod r)ˣ) : Prop :=
+def IsArithmetic (r : ℕ) (V : Fin 6 → (ZMod r)ˣ) : Prop :=
   ∃ a b : ℤ, (¬ (r:ℤ) ∣ a ∨ ¬ (r:ℤ) ∣ b) ∧
     ∀ i u, lowValuation r (a*EightPatch.position r i.val+b)=some u → u≤threshold r a →
       (V i).val=lowDigit r (a*EightPatch.position r i.val+b)
 
-theorem arithmetic_of_match {r : ℕ} (hr : r.Prime) (V : Fin 7 → (ZMod r)ˣ)
+theorem arithmetic_of_match {r : ℕ} (hr : r.Prime) (V : Fin 6 → (ZMod r)ˣ)
     {p : Pattern} (hp : p∈legal r) (hm : Matches (values r V) p) :
     IsArithmetic r V := by
   letI : Fact r.Prime := ⟨hr⟩
@@ -186,7 +186,7 @@ private theorem bounded_repr (r : ℕ) (hr : r.Prime) (v : ℤ) :
     rw [Int.toNat_of_nonneg hn]
     exact ⟨v / (r:ℤ)^2,by dsimp [u]; have := Int.emod_add_mul_ediv v ((r:ℤ)^2); omega⟩
 
-theorem match_of_arithmetic {r : ℕ} (hr : r.Prime) (V : Fin 7 → (ZMod r)ˣ)
+theorem match_of_arithmetic {r : ℕ} (hr : r.Prime) (V : Fin 6 → (ZMod r)ˣ)
     (h : IsArithmetic r V) : ∃ p ∈ legal r, Matches (values r V) p := by
   obtain ⟨a,b,hab,hV⟩ := h
   obtain ⟨a',ha,hca⟩ := bounded_repr r hr a
@@ -198,7 +198,7 @@ theorem match_of_arithmetic {r : ℕ} (hr : r.Prime) (V : Fin 7 → (ZMod r)ˣ)
   refine ⟨_,mem_legal.mpr ⟨a',b',hres,rfl⟩,?_⟩
   rintro ⟨i,v⟩ hv
   obtain ⟨hi,hn,rfl⟩ := mem_coordinates_iff.mp hv
-  let k : Fin 7 := ⟨i,hi⟩
+  let k : Fin 6 := ⟨i,hi⟩
   have hc := hca.affine hcb (EightPatch.position r k.val)
   have hh : lowValuation r ((a':ℤ)*EightPatch.position r k.val+b') ≠ none := by
     intro hz
@@ -228,7 +228,7 @@ theorem match_of_arithmetic {r : ℕ} (hr : r.Prime) (V : Fin 7 → (ZMod r)ˣ)
 
 theorem avoids_of_safe {r : ℕ} {cs : List Pattern} (hr : r.Prime)
     (hsafe : cs.all (fun p => (legal r).all (clashes p)) = true)
-    (V : Fin 7 → (ZMod r)ˣ) (h : IsArithmetic r V) :
+    (V : Fin 6 → (ZMod r)ˣ) (h : IsArithmetic r V) :
     ∀ p∈cs, ¬ Matches (values r V) p := by
   obtain ⟨q,hq,hm⟩ := match_of_arithmetic hr V h
   intro p hp hp'
@@ -236,7 +236,7 @@ theorem avoids_of_safe {r : ℕ} {cs : List Pattern} (hr : r.Prime)
 
 theorem arithmetic_of_covers {r : ℕ} {codes : List ℕ} (hr : r.Prime)
     (hu : Sat.Fmla.proof (formula r (codes.map (decode r))) [])
-    (V : Fin 7 → (ZMod r)ˣ)
+    (V : Fin 6 → (ZMod r)ˣ)
     (h : ∀ p∈codes.map (decode r), ¬ Matches (values r V) p) :
     IsArithmetic r V := by
   obtain ⟨p,hp,hm⟩ := covers_of_unsat hu _ (values_pos_lt hr V) (pattern_bounds hr codes) h

@@ -150,16 +150,16 @@ theorem compileSlotWith_narrowVolume (T : LeanWang.TileSet) {k m w : ℕ}
 
 /-- In the width-one layout, the sparse frame can use the bound on its
 exceptional jumps instead of the full interval of vertical displacements. -/
-theorem compileSlotWith_sparseVolume (T : LeanWang.TileSet) {k : ℕ}
+theorem compileSlotWith_sparseVolumeScaled (T : LeanWang.TileSet) {k : ℕ} (d : ℕ) (hd : 1 ≤ d)
     (hn : 0<T.length) (hcap : T.length≤3^k)
     (hframe : sparseFrameOverhead
       (Rails.RectangularStrips.tightCountCap (fun j => (slotAssemblyRadii k 1 1).getD j 0))
-      (55*(numericalSlotLows k 1).sum+7) ≤ (rankedSlotOrders k 1).2) :
+      (55*(numericalSlotLows k 1).sum+7) ≤ d*(rankedSlotOrders k 1).2) :
     let nr := rankedSlotOrders k 1
     let P := assemblyPrimeCap 1 (slotPrimeCap k 1)
     let X := slotStackTestCap P (numericalSlotTests T nr.1 k 1 1).length.succ
     scaledCubeCount (compileSlotWith T k 1 1) ≤
-      294120*(nr.1/35)*reservedPrimeCapWith true X P := by
+      294120*d*(nr.1/35)*reservedPrimeCapWith true X P := by
   let nr := rankedSlotOrders k 1
   let P := assemblyPrimeCap 1 (slotPrimeCap k 1)
   let X := slotStackTestCap P (numericalSlotTests T nr.1 k 1 1).length.succ
@@ -208,10 +208,27 @@ theorem compileSlotWith_sparseVolume (T : LeanWang.TileSet) {k : ℕ}
   calc
     _ ≤ discardedOrder*sparseVolumeCap H nr.2 M q S :=
       Nat.mul_le_mul_left _ (sparseVolumeCap_mono le_rfl hj)
-    _ ≤ discardedOrder*(294120*(M*nr.2)*q) :=
+    _ ≤ discardedOrder*sparseVolumeCap H (d*nr.2) M q S := by
+      have hle : nr.2 ≤ d*nr.2 := Nat.le_mul_of_pos_left _ hd
+      unfold sparseVolumeCap Rails.SparsePalette.sparseFrameCap RectangularLattice.height
+      gcongr
+    _ ≤ discardedOrder*(294120*(M*(d*nr.2))*q) :=
       Nat.mul_le_mul_left _ (sparseVolumeCap_linear hframe)
-    _ = 294120*(discardedOrder*(M*nr.2))*q := by ring
+    _ = 294120*d*(discardedOrder*(M*nr.2))*q := by ring
     _ ≤ _ := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hM)
+
+theorem compileSlotWith_sparseVolume (T : LeanWang.TileSet) {k : ℕ}
+    (hn : 0<T.length) (hcap : T.length≤3^k)
+    (hframe : sparseFrameOverhead
+      (Rails.RectangularStrips.tightCountCap (fun j => (slotAssemblyRadii k 1 1).getD j 0))
+      (55*(numericalSlotLows k 1).sum+7) ≤ (rankedSlotOrders k 1).2) :
+    let nr := rankedSlotOrders k 1
+    let P := assemblyPrimeCap 1 (slotPrimeCap k 1)
+    let X := slotStackTestCap P (numericalSlotTests T nr.1 k 1 1).length.succ
+    scaledCubeCount (compileSlotWith T k 1 1) ≤
+      294120*(nr.1/35)*reservedPrimeCapWith true X P := by
+  simpa only [mul_one] using compileSlotWith_sparseVolumeScaled T (k:=k) 1 le_rfl hn hcap
+    (by simpa only [one_mul] using hframe)
 
 private theorem reservedThreshold_mono {X Y : ℕ} (P : ℕ) (hXY : X ≤ Y) :
     reservedThreshold X P ≤ reservedThreshold Y P := by
@@ -235,7 +252,7 @@ private theorem sparse_emptyWord_bound (T : LeanWang.TileSet)
     let L := numericalKernel N R :: numericalSlotTests T N 0 0 0
     let X := slotStackTestCap slotBasePrimeCap L.length
     let z : GuardedAssemblyBySlopeData := (((N,slotBasePrimeCap,X),R,slotAssemblyRadii 0 0 0),L)
-    sparseAssemblyVolume z (N/R)≤2^646 := by
+    sparseAssemblyVolume z (N/R)≤2^604 := by
   classical
   let N := ArithmeticMarkers.CommonEight.fullOrder
   let R := ArithmeticMarkers.CommonEight.period
@@ -291,13 +308,16 @@ private theorem sparse_emptyWord_bound (T : LeanWang.TileSet)
     have hsub := RectangularLattice.observedJumps_subset r hr hcop' (sparseStack (quotientArgs z)).2 hm
     rw [hprod] at hsub
     exact (Finset.card_le_card hsub).trans (Rails.SparseResidues.exceptional_card r hr)
-  have hXmax : X≤2876 := by
+  have hXmax : X≤2313 := by
     unfold X slotStackTestCap
-    have hsqrt : P.sqrt+1≤2876 :=
+    have hsqrt : P.sqrt+1≤2313 :=
       (Nat.add_le_add_right (Nat.sqrt_le_self P) 1).trans (by decide)
     exact max_le (by decide) (max_le hsqrt (numericalSlotTests_length_emptyWord T N))
-  have hprime : reservedPrimeCapWith true X P≤82920961 :=
-    reservedPrimeCap_four_small (hXmax.trans (by decide)) (by decide)
+  have hprime : reservedPrimeCapWith true X P≤54503563 :=
+    reservedPrimeCap_four_grid (by rw [Nat.prime_def_minFac]; decide +kernel)
+      (by decide) (hXmax.trans (by decide)) (by decide) (by
+        unfold Stacking.GridFits Stacking.reserveCount Stacking.gridWidth
+        decide +kernel)
   change sparseVolumeCap H R (N/R/(35*discardedOrder))
     (reservedPrimeCapWith true X P) (sparseJumps (quotientArgs z)).toFinset.card≤_
   have hmono : ∀ {p q j s}, p≤q → j≤s →
@@ -310,25 +330,25 @@ private theorem sparse_emptyWord_bound (T : LeanWang.TileSet)
   have hH : H = ArithmeticMarkers.CommonEight.radii := by
     simp only [H,slotAssemblyRadii,Nat.zero_min,pow_zero]
     decide
-  have hR : R = 730954980848155588838489510724909096293 := by decide +kernel
+  have hR : R = 1264832627798688167402056098755191 := by decide +kernel
   have hMass : N/R/(35*discardedOrder) =
-    13746906915639588090654311282527602607523504033491891797913475485751211334967117897786274525538892414360600313839817684435465161304590651323290 := by
+    344116354496987990113427530277428543527970119663753672409952034776637960434496841957889480102728842843631543581954234419193442448730 := by
     decide +kernel
-  have hSize : 55*(∑ i, r i)+7=376647 := by
-    rw [Subsingleton.elim Compiler.columnFintype (Fin.fintype 16),← List.sum_ofFn]
+  have hSize : 55*(∑ i, r i)+7=292607 := by
+    rw [← List.sum_ofFn]
     decide +kernel
   rw [hH,hMass,hR,hSize]
   change sparseVolumeCap
-    [9007199254740992, 35, 261152835278665959, 283888586841743448, 35, 228779815583961023, 50605278670497534, 25833496209367406, 35, 7836899384248179, 35, 35, 35, 35, 35, 35, 35]
-    730954980848155588838489510724909096293
-    13746906915639588090654311282527602607523504033491891797913475485751211334967117897786274525538892414360600313839817684435465161304590651323290
-    82920961 376647 ≤ 2^646
+    [11444328610226919, 13701946468809620, 186232454813693336, 42377849700684, 35, 14906733465215013, 35, 13104013349324529, 35, 12178159488210858, 35, 35, 35, 35, 35, 35, 35]
+    1264832627798688167402056098755191
+    344116354496987990113427530277428543527970119663753672409952034776637960434496841957889480102728842843631543581954234419193442448730
+    54503563 292607 ≤ 2^604
   decide +kernel
 
 theorem compileSlotWith_emptyWord (T : LeanWang.TileSet) (hn : T.length = 1) :
     let U := compileSlotWith T 0 0 0
     U ≠ [] ∧ FaceConnected U ∧ (LeanWang.TilesPlane T ↔ TranslationTiling.Tiles U) ∧
-      U.length ≤ 2^646 := by
+      U.length ≤ 2^604 := by
   obtain ⟨hne,hcon,hiff,hvol⟩ := compileSlotWith_volume T (k := 0) (m := 0) (w := 0)
     (by omega) (by decide) (by simp [hn])
   refine ⟨hne,hcon,hiff,?_⟩

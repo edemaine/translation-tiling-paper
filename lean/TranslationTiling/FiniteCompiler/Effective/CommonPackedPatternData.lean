@@ -37,7 +37,7 @@ abbrev QueryPhase := Fin 3 × Units5 × Units7
 def guardTemplates : List (ℕ × RawMask) :=
   (Finset.univ : Finset QueryPhase).toList.map fun z =>
     (z.1.val, (List.ofFn (rawSelection (d:=1) (queryLabels 5 z.1 z.2.1)
-      (queryLabels 7 z.1 z.2.2) (fun _ => none))).take 14)
+      (queryLabels 7 z.1 z.2.2) (fun _ => none))).take 12)
 
 open Packed (rawBadQuery rawBadQuery_primrec)
 
@@ -84,7 +84,7 @@ theorem rawQueries_primrec :
 def padTemplates : List (ℕ × RawMask) :=
   (Finset.univ : Finset (Fin 2 × Units5)).toList.map fun z =>
     (z.1.val, (List.ofFn (rawSelection (d:=1) (EightSmall.padLetter z.2)
-      (fun _ => none) (fun _ => none))).take 14)
+      (fun _ => none) (fun _ => none))).take 12)
 
 def padSuffix (g a : ℕ) : RawMask :=
   if g=0 then [some a,none] else [none,some a]

@@ -56,10 +56,10 @@ abbrev Labels := LabelledResidue 5 1
 
 /-- Reserve three lower-half heights, two upper-half heights, and five free orbits of six. -/
 def height : Labels → ZMod 35
-  | .inl y => ([1,2,16] : List (ZMod 35)).getD y.val 0
-  | .inr (.inl (_,y)) => ([4,13] : List (ZMod 35)).getD y.val 0
+  | .inl y => ([16,11,6] : List (ZMod 35)).getD y.val 0
+  | .inr (.inl (_,y)) => ([22,8] : List (ZMod 35)).getD y.val 0
   | .inr (.inr (c,y,z)) =>
-    ([0,3,5,6,7,8,9,10,11,12,14,15,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34] :
+    ([0, 1, 2, 3, 4, 5, 7, 9, 10, 12, 13, 14, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34] :
       List (ZMod 35)).getD (6*c.val+3*y.val+z.val) 0
 
 def labels : ZMod 35 ≃ Labels :=

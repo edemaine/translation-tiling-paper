@@ -22,7 +22,7 @@ local instance : NeZero M := ⟨by
 
 include hs
 
-private theorem rowDivisors {j : ℕ} (hj : j < 16+2*k*m+4*m) :
+private theorem rowDivisors {j : ℕ} (hj : j < 14+2*k*m+4*m) :
     (numericalSlotRow k m j).1^2 ∣ M ∧ (numericalSlotRow k m j).2.1 ∣ M ∧
       (numericalSlotRow k m j).2.2 ∣ M := by
   let i := (slotRowEquiv k m).symm ⟨j,hj⟩
@@ -35,7 +35,7 @@ private theorem rowDivisors {j : ℕ} (hj : j < 16+2*k*m+4*m) :
   exact ⟨(dvd_mul_right ..).trans ((dvd_mul_right ..).trans hd),
     (dvd_mul_left ..).trans ((dvd_mul_right ..).trans hd),(dvd_mul_left ..).trans hd⟩
 
-private theorem lowDivisor {j : ℕ} (hj : j < 16+2*k*m+4*m) :
+private theorem lowDivisor {j : ℕ} (hj : j < 14+2*k*m+4*m) :
     (numericalSlotRow k m j).1 ∣ M :=
   (dvd_pow_self _ (by decide : 2 ≠ 0)).trans (rowDivisors s hs hj).1
 
@@ -91,7 +91,7 @@ private theorem activationFull (g : Bool) (d : Fin k) (xs : List ℕ)
     obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hr
     obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hj
     have hl : wangCode k m g d i < 2*k*m := wangCode_lt g d ⟨i,hx i hi⟩
-    exact (rowDivisors s hs (by omega : 16+wangCode k m g d i < 16+2*k*m+4*m)).1
+    exact (rowDivisors s hs (by omega : 14+wangCode k m g d i < 14+2*k*m+4*m)).1
   · obtain ⟨r,hr,rfl⟩ := List.mem_map.mp hc
     obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hr
     exact lowDivisor s hs (List.mem_range.mp (List.mem_filter.mp hj).1)
@@ -109,8 +109,8 @@ private theorem activationFull (g : Bool) (d : Fin k) (xs : List ℕ)
     · exact markerDivisor s hs g d i ⟨a%4-1,by omega⟩
 
 private theorem cycleFull (xs : GuardedAssignments)
-    (hx : ∀ p ∈ xs, p.1 < 16 ∨ ∃ (g : Bool) (d : Fin k) (i : Fin m) (j : Fin 3),
-      p = (16+wangCode k m g d i,j.val)) :
+    (hx : ∀ p ∈ xs, p.1 < 14 ∨ ∃ (g : Bool) (d : Fin k) (i : Fin m) (j : Fin 3),
+      p = (14+wangCode k m g d i,j.val)) :
     ∀ F ∈ numericalSlotCycle N k m xs, FullFibres hQ F := by
   intro F hF
   unfold numericalSlotCycle at hF
@@ -129,25 +129,25 @@ private theorem cycleFull (xs : GuardedAssignments)
         (numericalCycleRead k m p.1 p.2).1 ∣ M ∧
         (numericalCycleRead k m p.1 p.2).2 ∣ M
       rcases hx p hpx with hp | ⟨g,d,j,v,hp⟩
-      · simp only [numericalCycleRead,show ¬ (16 ≤ p.1 ∧ p.1 < 16+2*k*m) by omega,ite_false,ite_true,hp]
+      · simp only [numericalCycleRead,show ¬ (14 ≤ p.1 ∧ p.1 < 14+2*k*m) by omega,ite_false,ite_true,hp]
         let i : ArithmeticMarkers.CommonEight.Row := ⟨p.1,hp⟩
         have hd := ArithmeticMarkers.CommonEight.numberedRead_dvd p.1 p.2 hp
         let ix := (ArithmeticMarkers.CommonEight.storage i).val
-        have hix : ix < 16 := (ArithmeticMarkers.CommonEight.storage i).isLt
-        have hv := (rowDivisors s hs (by omega : ix < 16+2*k*m+4*m)).2
+        have hix : ix < 14 := (ArithmeticMarkers.CommonEight.storage i).isLt
+        have hv := (rowDivisors s hs (by omega : ix < 14+2*k*m+4*m)).2
         simp only [numericalSlotRow,hix,ite_true] at hv
         exact ⟨hlow,hd.1.trans hv.1,hd.2.trans hv.2⟩
       · have hl := wangCode_lt g d j
-        simp only [hp,numericalCycleRead,show 16 ≤ 16+wangCode k m g d j ∧
-          16+wangCode k m g d j < 16+2*k*m by omega,Nat.add_sub_cancel_left]
+        simp only [hp,numericalCycleRead,show 14 ≤ 14+wangCode k m g d j ∧
+          14+wangCode k m g d j < 14+2*k*m by omega,Nat.add_sub_cancel_left]
         exact ⟨hlow,one_dvd _,markerDivisor s hs g d j v⟩
     · exact ⟨hlow,one_dvd _,one_dvd _⟩
 
 omit hs in
 private theorem guardRead_valid (p : RawMask) (w : ℕ) (x : ℕ × ℕ)
     (hx : x ∈ expandSlotMask k m w p) :
-    x.1 < 16 ∨ ∃ (g : Bool) (d : Fin k) (i : Fin m) (j : Fin 3),
-      x = (16+wangCode k m g d i,j.val) := by
+    x.1 < 14 ∨ ∃ (g : Bool) (d : Fin k) (i : Fin m) (j : Fin 3),
+      x = (14+wangCode k m g d i,j.val) := by
   simp only [expandSlotMask,List.mem_append,indexedLabels,List.mem_filterMap,List.mem_range,
     List.mem_flatMap] at hx
   rcases hx with ⟨i,hi,he⟩ | ⟨g,_,d,hd,i,hi,he⟩
@@ -156,8 +156,8 @@ private theorem guardRead_valid (p : RawMask) (w : ℕ) (x : ℕ × ℕ)
     obtain ⟨a,_,rfl⟩ := he'
     exact hi.trans (by decide)
   · right
-    let c : ℕ := if g then 15 else 14
-    change ((p.getD c none).bind _).map (16+wangCode k m g d i,·) = some x at he
+    let c : ℕ := if g then 13 else 12
+    change ((p.getD c none).bind _).map (14+wangCode k m g d i,·) = some x at he
     cases hz : p.getD c none with
     | none => simp only [hz,Option.bind_none,Option.map_none,reduceCtorEq] at he
     | some a =>
@@ -180,7 +180,7 @@ private theorem testsFull (T : LeanWang.TileSet) (w : ℕ) :
   rcases hF with ((((ha | hm) | hf) | hv) | hs') | hg
   · simp only [numericalAnchorMasks,List.mem_flatMap,List.mem_map,List.mem_range] at ha
     obtain ⟨i,hi,j,_,rfl⟩ := ha
-    have h := (rowDivisors s hs (by omega : i < 16+2*k*m+4*m)).2
+    have h := (rowDivisors s hs (by omega : i < 14+2*k*m+4*m)).2
     exact invarianceFull s hs h.1 h.2 _ _
   · simp only [numericalMarkerMasks,List.mem_flatMap,List.mem_range] at hm
     obtain ⟨g,_,d,hd,i,hi,j,hj,hm⟩ := hm

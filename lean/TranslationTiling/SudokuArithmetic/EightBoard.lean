@@ -30,6 +30,18 @@ theorem sixth_rule {T : LeanWang.TileSet} {W : ProjectedQueryBoard}
     (by simpa only [sixth,he] using hq)
   simpa only [sixth,show 2*(6*d)+6*e=6*(2*d+e) by ring] using h'
 
+def restrictRows (W : ProjectedQueryBoard) (u w : ℤ) : ProjectedQueryBoard :=
+  ⟨fun i m => W.p i (w*m+u), fun i m => W.q i (w*m+u),
+    fun m => W.out (w*m+u), fun m => W.inc (w*m+u)⟩
+
+theorem restrict_rule {T : LeanWang.TileSet} {W : ProjectedQueryBoard}
+    (h : ProjectedQueryRule T W) (u w : ℤ) : ProjectedQueryRule T (restrictRows W u w) := by
+  intro j c c' d e hp hq
+  have he (i : ℕ) : w*d*i+(w*e+u)=w*(d*i+e)+u := by ring
+  have h' := h j c c' (w*d) (w*e+u) (by simpa only [restrictRows,he] using hp)
+    (by simpa only [restrictRows,he] using hq)
+  simpa only [restrictRows,show 2*(w*d)+(w*e+u)=w*(2*d+e)+u by ring] using h'
+
 private def shear (W : ProjectedQueryBoard) (D E : ℤ) : ProjectedQueryBoard :=
   ⟨fun i m => W.p i (m+D*position 5 i+E),
     fun i m => W.q i (m+D*position 7 i+E),
@@ -45,7 +57,7 @@ private theorem shear_rule {T : LeanWang.TileSet} {W : ProjectedQueryBoard}
 
 private theorem projected_finite_structure {W : ProjectedQueryBoard}
     (hP : ArithmeticLineRule 5 W.p) (hQ : ArithmeticLineRule 7 W.q) (hp6 : EightPatch.LineRule W.p) (hq6 : EightPatch.LineRule W.q)
-    (hc : (∀ i, ∃ x y, W.p i x ≠ W.p i y) ∧ (∀ i, ∃ x y, W.q i x ≠ W.q i y)) (k l : ℕ) :
+    (hc : EightPatch.Seeds W.p ∧ EightPatch.Seeds W.q) (k l : ℕ) :
     ∃ (D E : ℤ) (Bp : ZMod 5) (Bq : ZMod 7), Bp≠0 ∧ Bq≠0 ∧
       (∀ n m, m≠0 → padicValInt 5 m≤k →
         ((shear W D E).p n m).val=Bp*(lastDigit 5 (by decide) m).val) ∧
@@ -79,7 +91,7 @@ theorem projected_query_soundness (T : LeanWang.TileSet) (W : ProjectedQueryBoar
     (hp : ArithmeticLineRule 5 W.p)
     (hq : ArithmeticLineRule 7 W.q)
     (hp6 : EightPatch.LineRule W.p) (hq6 : EightPatch.LineRule W.q)
-    (hc : (∀ i, ∃ x y, W.p i x ≠ W.p i y) ∧ (∀ i, ∃ x y, W.q i x ≠ W.q i y)) :
+    (hc : EightPatch.Seeds W.p ∧ EightPatch.Seeds W.q) :
     LeanWang.TilesPlane T := by
   classical
   apply LeanWang.tilesPlane_of_cofinal_tileableSquares
@@ -143,7 +155,12 @@ def canonicalBoard {T : LeanWang.TileSet} (τ : ℕ × ℕ → LeanWang.TileIn T
     fun m => incoming ((Sudoku.canonical τ (τ (0,0)) 0 m).2.2).val⟩
 
 def fullColumn (r : ℕ) (i : Column r) : Sudoku.Column :=
-  ⟨position r i, (by decide +kernel : ∀ j : Fin 7, position 0 j < Width) i⟩
+  ⟨position r i, by
+    by_cases h : r=5
+    · subst r
+      exact (by decide +kernel : ∀ j : Fin 6, position 5 j < Width) i
+    · simpa only [position,EightPatch.position,if_neg h,if_neg (by decide : ¬0=5)] using
+        (by decide +kernel : ∀ j : Fin 6, position 0 j < Width) i⟩
 
 /-- The mixed guard can read the two endpoints from any allowed full Sudoku word. -/
 theorem allowed_query {T : LeanWang.TileSet} {w : Sudoku.Column → Sudoku.Symbol T}

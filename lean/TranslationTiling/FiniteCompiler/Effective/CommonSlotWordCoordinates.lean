@@ -10,10 +10,10 @@ noncomputable section
 
 local instance slotWordCoordinatesFrame : SeedFrame := compactSeedFrame
 
-private def columnEquiv : Fin 14 ⊕ Bool ≃ Fin 16 :=
-  ((Equiv.refl (Fin 14)).sumCongr finTwoEquiv.symm).trans finSumFinEquiv
+private def columnEquiv : Fin 12 ⊕ Bool ≃ Fin 14 :=
+  ((Equiv.refl (Fin 12)).sumCongr finTwoEquiv.symm).trans finSumFinEquiv
 
-def columnIndex : Fin 14 ⊕ Bool → Fin 16 :=
+def columnIndex : Fin 12 ⊕ Bool → Fin 14 :=
   Sum.elim arithmeticColumn wangColumn
 
 theorem columnIndex_bijective : Function.Bijective columnIndex := by
@@ -28,7 +28,7 @@ theorem columnIndex_bijective : Function.Bijective columnIndex := by
 variable {k m w : ℕ} {T : LeanWang.TileSet} (c : Code T ((slotRadix m w)^k))
 local instance slotWordCoordinatesAlphabet : AlphabetFamily (system c) := EightSmall.family c
 
-def arithmeticLetterEquiv (i : Fin 14) :
+def arithmeticLetterEquiv (i : Fin 12) :
     Letter (system c) (arithmeticColumn i) ≃ ArithmeticMarkers.CommonEight.CycleLabel (arithmeticRow i) :=
   finCongr (arithmetic_arity _ i).symm
 
@@ -40,7 +40,7 @@ def wangLetterEquiv (g : Bool) :
     Letter (system c) (wangColumn g) ≃ (Fin k → SlotWords.Word m w 3) :=
   (finCongr (wangArity (k := k) (m := m) (w := w) g)).trans (slotWordEquiv k m w)
 
-theorem arithmeticLine (i : Fin 14) (x : Plane) :
+theorem arithmeticLine (i : Fin 12) (x : Plane) :
     ArithmeticMarkers.CommonEight.line i x = lineValue (system c) (arithmeticColumn i) x := by
   simp only [ArithmeticMarkers.CommonEight.line,lineValue,arithmetic_slope]
 
@@ -51,7 +51,7 @@ theorem wangLine (g : Bool) (x : Plane) :
 variable (s : SlotParameters k m)
 
 theorem arithmetic_active_on_line (o : SharedCoordinates.Outputs s.layout)
-    (hd : s.cycleDependencies o) (i : Fin 14) (x : Plane) (a : ArithmeticMarkers.CommonEight.CycleLabel (arithmeticRow i)) :
+    (hd : s.cycleDependencies o) (i : Fin 12) (x : Plane) (a : ArithmeticMarkers.CommonEight.CycleLabel (arithmeticRow i)) :
     s.labelActive o x (.inl (arithmeticRow i)) a ↔
       s.labelActive o (0,lineValue (system c) (arithmeticColumn i) x) (.inl (arithmeticRow i)) a := by
   have he : s.rowFunction o x (.inl (arithmeticRow i)) a =
@@ -73,7 +73,7 @@ theorem seedLabel_active (o : SharedCoordinates.Outputs s.layout) (t : Fin 2) (x
 /-- Reading a letter means that each of its selected rows is active. -/
 def letterActiveOn (o : SharedCoordinates.Outputs s.layout) (x : Plane)
     (u : ∀ i, SharedCoordinates.Low s.layout i) :
-    (i : Fin 14 ⊕ Bool) → Letter (system c) (columnIndex i) → Prop
+    (i : Fin 12 ⊕ Bool) → Letter (system c) (columnIndex i) → Prop
   | .inl i, a => s.labelActiveOn o x u (.inl (arithmeticRow i)) (arithmeticLetterEquiv c i a)
   | .inr g, a => ∀ d, SlotWords.Reads (s.Active o g d (slotLine g x)) (wangLetterEquiv c g a d)
 

@@ -30,6 +30,7 @@ def slotRadius (Q m : ℕ) := max (fourValueRadius 0) (Q^(11*m))
 def slotOffsetFactorCap (k m : ℕ) : ℕ :=
   if k = 1 ∧ m = 1 then 473028263936385713 else
   if k = 2 ∧ m = 1 then 916725135413524889 else
+  if k = 3 ∧ m = 1 then 2^60 else
     lowCap k m * markerCap k m^3 * fallbackCap m^2
 
 theorem slotOffsetFactorCap_le (k m : ℕ) :
@@ -43,10 +44,14 @@ theorem slotOffsetFactorCap_le (k m : ℕ) :
   · exact (by decide : 473028263936385713 ≤ slotBasePrimeCap*slotBasePrimeCap^3*slotBasePrimeCap^2).trans hprod
   split
   · exact (by decide : 916725135413524889 ≤ slotBasePrimeCap*slotBasePrimeCap^3*slotBasePrimeCap^2).trans hprod
+  split
+  · exact (by decide : 2^60 ≤ slotBasePrimeCap*slotBasePrimeCap^3*slotBasePrimeCap^2).trans hprod
   · exact le_rfl
 
 theorem slotOffsetFactorCap_pos (k m : ℕ) : 0 < slotOffsetFactorCap k m := by
   unfold slotOffsetFactorCap
+  split
+  · decide
   split
   · decide
   split

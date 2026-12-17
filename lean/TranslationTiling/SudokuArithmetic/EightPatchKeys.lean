@@ -10,10 +10,10 @@ private theorem pack_inj {q a b c d : Nat} (hb : b < q) (hd : d < q)
   have he : a*q=c*q := by omega
   exact ⟨Nat.eq_of_mul_eq_mul_right (by omega) he, hm⟩
 
-theorem cell_inj {p n y z n' y' z' : Nat} (hy : y<9) (hy' : y'<9)
+theorem cell_inj {p n y z n' y' z' : Nat} (hy : y<19) (hy' : y'<19)
     (hz : z<p) (hz' : z'<p) (h : cell p n y z=cell p n' y' z') :
     n=n' ∧ y=y' ∧ z=z' := by
-  have he : (n*9+y)*p+z=(n'*9+y')*p+z' := by
+  have he : (n*19+y)*p+z=(n'*19+y')*p+z' := by
     simpa only [cell, Nat.add_mul, Nat.add_assoc] using h
   obtain ⟨ha,hz⟩ := pack_inj hz hz' he
   obtain ⟨hn,hy⟩ := pack_inj hy hy' ha
@@ -47,13 +47,13 @@ theorem coeff_inj {p i a b i' a' b' : Nat}
   obtain ⟨ha,hb⟩ := pack_inj (mem_forms.mp h).2.1 (mem_forms.mp h').2.1 heab
   exact ⟨hi,ha,hb⟩
 
-theorem cell_lt {p n y z : Nat} (hn : n<7) (hy : y<9) (hz : z<p) :
-    cell p n y z<7*9*p := by
-  have : n*9+y<7*9 := by omega
+theorem cell_lt {p n y z : Nat} (hn : n<6) (hy : y<19) (hz : z<p) :
+    cell p n y z<6*19*p := by
+  have : n*19+y<6*19 := by omega
   unfold cell
   nlinarith
 
-theorem coeff_ge (p i a b : Nat) : 7*9*p≤coeff p i a b := by
+theorem coeff_ge (p i a b : Nat) : 6*19*p≤coeff p i a b := by
   unfold coeff
   omega
 

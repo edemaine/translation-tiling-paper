@@ -1,68 +1,78 @@
-import TranslationTiling.SudokuArithmetic.EightPatchField
+import TranslationTiling.SudokuArithmetic.EightPatchLocal
 
 namespace TranslationTiling.Sudoku.EightPatch
 noncomputable section
-set_option Elab.async false
 set_option maxHeartbeats 4000000
-
-def LineRule {p : Nat} (W : Fin 7 → Int → (ZMod p)ˣ) : Prop :=
-  ∀ d e : Int, ∃ a b : ZMod p, (a≠0 ∨ b≠0) ∧ ∀ n (y : Int), 6*y=d*(position p n.val:Int)+e →
-    a*(position p n.val:ZMod p)+b≠0 →
-      (W n y).val=a*(position p n.val:ZMod p)+b
 
 theorem prefix_injective {p : Nat} (hp : p=5 ∨ p=7) :
     Function.Injective (fun i : Fin 4 => (position p i.val:ZMod p)) := by
   rcases hp with rfl|rfl <;> unfold Function.Injective <;> decide +kernel
 
-theorem global_affine {p : Nat} [Fact p.Prime] (hp : p=5 ∨ p=7)
-    (W : Fin 7 → Int → (ZMod p)ˣ) (hW : LineRule W) :
-    ∃ A B C : ZMod p, (A≠0 ∨ B≠0 ∨ C≠0) ∧ ∀ n (m : Int),
-      A*(position p n.val:ZMod p)+B*(m:ZMod p)+C≠0 →
-        (W n m).val=A*(position p n.val:ZMod p)+B*(m:ZMod p)+C := by
-  have hlarge : 4≤p := by rcases hp with rfl|rfl <;> decide
-  have hx : Function.Injective (fun i : Fin 4 => (position p i.val:ZMod p)) := by
-    exact prefix_injective hp
-  obtain ⟨abc,hn,h⟩ := NinePatch.glue_patches_of_width (by decide) (by decide : 5 ≤ 5)
-    (fun n : Fin 7 => (position p n.val:ZMod p)) (fun m : Int => (m:ZMod p)) hx
-    (fun t => ArithmeticRule.four_residues_injective hlarge t) (fun n m => (W n m).val) (by
-      intro t
-      let V : Nat → Nat → ZMod p := fun n y => if hn : n<7 then (W ⟨n,hn⟩ (t-2+y)).val else 1
-      have hV : ∀ n<7, ∀ y<9, V n y≠0 := by
-        intro n hn y _
-        simpa only [V,dif_pos hn] using Units.ne_zero (W ⟨n,hn⟩ (t-2+y))
-      have hl : PatchLines V := by
-        intro i _
-        let l := lineAt p i
-        obtain ⟨a,b,hab,hm⟩ := hW l.1 (6*(t-2)+l.2)
-        refine ⟨a,b,hab,?_⟩
-        intro n y hny hv
-        have he := entries_spec hny
-        have htime : 6*(t-2+y:Int)=l.1*(position p n:Int)+(6*(t-2)+l.2) := by
-          have hyy := he.2.2
-          change 6*(y:Int)=l.1*(position p n:Int)+l.2 at hyy
-          omega
-        simpa only [V,dif_pos he.1] using hm ⟨n,he.1⟩ _ htime hv
-      obtain ⟨A,B,C,hn,ha⟩ := field_patch hp V hV hl
-      refine ⟨(A,B,C-B*((t-2:Int):ZMod p)),?_,?_⟩
-      · by_contra hz
-        push Not at hz
-        change A=0 ∧ B=0 ∧ C-B*((t-2:Int):ZMod p)=0 at hz
-        rcases hn with ha|hb|hc
-        · exact ha hz.1
-        · exact hb hz.2.1
-        · exact hc (by simpa [hz.2.1] using hz.2.2)
-      · intro n m htm hmt hv
-        let y := (m-t+2).toNat
-        have hy : y<7 := by dsimp [y]; omega
-        have he : (t-2+y:Int)=m := by dsimp [y]; omega
-        have hform : A*(position p n.val:ZMod p)+B*(y:ZMod p)+C=
-            A*(position p n.val:ZMod p)+B*(m:ZMod p)+(C-B*((t-2:Int):ZMod p)) := by
-          have hcast := congrArg (fun z : Int => (z:ZMod p)) he
-          push_cast at hcast ⊢
-          linear_combination B*hcast
-        have hh := ha n.val n.isLt y (by dsimp [y]; omega) hy (by rwa [hform])
-        simpa only [V,dif_pos n.isLt,he,hform] using hh)
-  exact ⟨abc.1,abc.2.1,abc.2.2,hn,h⟩
+theorem pair_positions {p : Nat} (hp : p=5 ∨ p=7) (k : Fin 2) :
+    position p (right k).val = position p (left p k).val+p := by
+  rcases hp with rfl|rfl <;> fin_cases k <;> rfl
+
+variable {p : Nat} [Fact p.Prime]
+
+private theorem extend (hp : p=5 ∨ p=7) (W : Board p) (hW : LineRule W)
+    {A B C : ZMod p} (hb : B≠0) (t : Int)
+    (hw : ∀ m, t≤m → m<t+4 → Agrees W A B C m) : Agrees W A B C (t+4) := by
+  have hpair : Pairs W B t := by
+    intro k i j _
+    let z := A*(position p (left p k).val:ZMod p)+B*((t+i.val:Int):ZMod p)+C
+    refine ⟨z,hw _ (by omega) (by omega) _,?_⟩
+    have eq : A*(position p (right k).val:ZMod p)+B*((t+j.val:Int):ZMod p)+C =
+        z+B*(j.val-i.val:ZMod p) := by
+      dsimp [z]
+      rw [pair_positions hp,Nat.cast_add,ZMod.natCast_self]
+      push_cast; ring
+    intro hn
+    rw [← eq] at hn ⊢
+    exact hw _ (by omega) (by omega) _ hn
+  obtain ⟨a,b,c,hb',h⟩ := paired hp W hW t B hb hpair
+  have hy := ArithmeticRule.four_residues_injective (p:=p) (by omega : 4≤p) t
+  obtain ⟨rfl,rfl,rfl⟩ := NinePatch.overlap_unique _ _ (prefix_injective hp) hy A B C a b c
+    (Or.inr (Or.inl hb)) (Or.inr (Or.inl hb')) (by
+      intro i j hi hj
+      let n : Fin 6 := ⟨i.val,by omega⟩
+      exact (hw (t+j.val) (by omega) (by omega) n hi).symm.trans
+        (h (t+j.val) (by omega) (by omega) n hj))
+  exact h _ (by omega) (by omega)
+
+private theorem forward (hp : p=5 ∨ p=7) (W : Board p) (hW : LineRule W)
+    {A B C : ZMod p} (hb : B≠0) (hw : ∀ m, -2≤m → m<3 → Agrees W A B C m)
+    (m : Int) (hm : 0≤m) : Agrees W A B C m := by
+  have grow (k : Nat) : ∀ y : Int, -2≤y → y<3+k → Agrees W A B C y := by
+    induction k with
+    | zero => simpa using hw
+    | succ k ih =>
+      intro y hy hk
+      by_cases ht : y<3+k
+      · exact ih _ hy ht
+      · rw [show y=(k:Int)-1+4 by omega]
+        exact extend hp W hW hb _ (fun z hz hz' => ih _ (by omega) (by omega))
+  exact grow m.toNat m (by omega) (by omega)
+
+/-- A patch at the two seeds, or at the origin of the next rescaled board,
+determines a single global affine approximation. -/
+theorem global_affine (hp : p=5 ∨ p=7) (W : Board p) (hW : LineRule W)
+    (h : ∃ A B C : ZMod p, B≠0 ∧ ∀ m, -2≤m → m<3 → Agrees W A B C m) :
+    ∃ A B C : ZMod p, B≠0 ∧ ∀ m, Agrees W A B C m := by
+  obtain ⟨A,B,C,hb,hw⟩ := h
+  refine ⟨A,B,C,hb,?_⟩
+  intro m
+  by_cases hm : 0≤m
+  · exact forward hp W hW hb hw m hm
+  let V : Board p := fun i y => W i (-y)
+  have hv : LineRule V := by
+    intro d e
+    obtain ⟨a,b,hab,hv⟩ := hW (-d) (-e)
+    exact ⟨a,b,hab,fun n y hy => hv n (-y) (by linear_combination -hy)⟩
+  have back (y : Int) : Agrees V A (-B) C y ↔ Agrees W A B C (-y) := by
+    simp only [Agrees,V,Int.cast_neg,neg_mul,mul_neg]
+  have h' := forward hp V hv (neg_ne_zero.mpr hb)
+    (fun y hy hy' => (back y).mpr (hw _ (by omega) (by omega))) (-m) (by omega)
+  simpa only [neg_neg] using (back _).mp h'
 
 end
 end TranslationTiling.Sudoku.EightPatch

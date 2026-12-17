@@ -13,10 +13,10 @@ noncomputable section
 set_option maxRecDepth 10000
 set_option maxHeartbeats 2500000
 
-theorem ordinary_toOrdinary (i : Row) (hi : i.val < 14) : ordinaryRow ⟨i.val,hi⟩ = i := Fin.ext rfl
+theorem ordinary_toOrdinary (i : Row) (hi : i.val < 12) : ordinaryRow ⟨i.val,hi⟩ = i := Fin.ext rfl
 
 def cycleArity (i : Row) : ℕ :=
-  if i.val<7 then 4 else if i.val<14 then 6 else if i.val=14 then 2 else 1
+  if i.val<6 then 4 else if i.val<12 then 6 else if i.val=12 then 2 else 1
 
 abbrev CycleLabel (i : Row) := Fin (cycleArity i)
 
@@ -36,11 +36,11 @@ variable (F : Frame L)
 namespace Frame
 
 def cycleModuli (_frame : Frame L) (i : Row) (a : CycleLabel i) : ℕ × ℕ :=
-  if h : i.val < 14 then
+  if h : i.val < 12 then
     let j : Ordinary := ⟨i.val,h⟩
     let b : Label j := ordinaryLabel j ((ordinary_toOrdinary i h).symm ▸ a)
     (1,marker j b)
-  else if i.val = 14 then
+  else if i.val = 12 then
     (CommonVerticalSeed.a ⟨a.val%2, Nat.mod_lt _ (by decide)⟩, 1)
   else (1,1)
 
@@ -68,20 +68,20 @@ instance cycleFinite (i : Row) (a : CycleLabel i) : Fintype (F.CycleObserved i a
 
 theorem cycleModuli_first_dvd (i : Row) (a : CycleLabel i) :
     (F.cycleModuli i a).1 ∣ L.firstSize (F.row (storage i)) := by
-  by_cases hi : i.val < 14
+  by_cases hi : i.val < 12
   · simp [cycleModuli,hi]
   · rw [show storage i=i by simp [storage,hi],F.first_eq]
     simp only [cycleModuli,dite_eq_right hi]
     split
     · rename_i he
-      have hi' : i = (14 : Row) := Fin.ext he
+      have hi' : i = (12 : Row) := Fin.ext he
       subst i
       fin_cases a <;> decide
     · exact one_dvd _
 
 theorem cycleModuli_second_dvd (i : Row) (a : CycleLabel i) :
     (F.cycleModuli i a).2 ∣ L.secondSize (F.row (storage i)) := by
-  by_cases hi : i.val < 14
+  by_cases hi : i.val < 12
   · let k : Ordinary := ⟨i.val,hi⟩
     let b := ordinaryLabel k ((ordinary_toOrdinary i hi).symm ▸ a)
     have h := F.moduli_dvd_second k (labelIndex k b) (labelIndex_ne_zero k b)
@@ -92,7 +92,7 @@ theorem cycleModuli_second_dvd (i : Row) (a : CycleLabel i) :
     simp only [cycleModuli,dite_eq_right hi]
     split
     · rename_i he
-      have hi' : i = (14 : Row) := Fin.ext he
+      have hi' : i = (12 : Row) := Fin.ext he
       subst i
       fin_cases a <;> decide
     · exact one_dvd _
@@ -152,7 +152,7 @@ theorem cycle_ordinary (i : Ordinary) (a : CycleLabel (ordinaryRow i)) (v w : Fa
     simp [cycleModuli,ordinaryRow,i.isLt]
   have h₂ : (F.cycleModuli (ordinaryRow i) a).2 = marker i k := by
     unfold cycleModuli
-    rw [dite_eq_left (show (ordinaryRow i).val < 14 from i.isLt)]
+    rw [dite_eq_left (show (ordinaryRow i).val < 12 from i.isLt)]
     rfl
   have ht (v : Factor L) : ZMod.ringEquivCongr h₂ (F.cycleRead (ordinaryRow i) a v).2 =
       F.markerProjection i k v := by
@@ -207,7 +207,7 @@ theorem readData_get (i : Row) :
   rw [readData_get]
   rw [List.getD_eq_getElem _ _ (by rw [List.length_ofFn]; exact a.isLt),List.getElem_ofFn]
 
-theorem numberedRead_dvd (i a : ℕ) (hi : i < 16) :
+theorem numberedRead_dvd (i a : ℕ) (hi : i < 14) :
     (numberedRead i a).1 ∣ (numberedRow (storage ⟨i,hi⟩).val).2.1 ∧
       (numberedRead i a).2 ∣ (numberedRow (storage ⟨i,hi⟩).val).2.2 := by
   let r : Row := ⟨i,hi⟩

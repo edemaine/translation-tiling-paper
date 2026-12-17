@@ -17,12 +17,12 @@ set_option maxRecDepth 10000
 set_option maxHeartbeats 1500000
 
 def extraLows (k m : ℕ) : List ℕ :=
-  (List.range (2*k*m+4*m)).map fun i => (numericalSlotRow k m (16+i)).1
+  (List.range (2*k*m+4*m)).map fun i => (numericalSlotRow k m (14+i)).1
 
 private theorem extraLows_primrec : Primrec (fun z : ℕ × ℕ => extraLows z.1 z.2) := by
   unfold extraLows
   apply mapList (by fun_prop)
-  let args (z : (ℕ × ℕ) × ℕ) : ℕ × ℕ × ℕ := (z.1.1,z.1.2,16+z.2)
+  let args (z : (ℕ × ℕ) × ℕ) : ℕ × ℕ × ℕ := (z.1.1,z.1.2,14+z.2)
   have ha : Primrec args := by unfold args; fun_prop
   exact (Primrec.fst.comp (numericalSlotRow_primrec.comp ha)).of_eq (by intro z; rfl)
 
@@ -48,9 +48,9 @@ local instance numericalDeckDecEq : DecidableEq (SharedCoordinates.Ambient s.lay
   fun a b => Classical.propDecidable (a = b)
 
 private theorem addedRow_iff (i : SlotRow k m) :
-    16 ≤ slotRowNumber i ↔ ∃ j : AddedRow k m, Sum.inr j = i := by
+    14 ≤ slotRowNumber i ↔ ∃ j : AddedRow k m, Sum.inr j = i := by
   rcases i with i | ⟨g,d,i⟩ | ⟨g,i,b⟩
-  · have h : i.val < 16 := by exact i.isLt
+  · have h : i.val < 14 := by exact i.isLt
     simp [slotRowNumber,h.not_ge]
   · simp [slotRowNumber]
   · simp [slotRowNumber]
@@ -61,8 +61,8 @@ theorem extraLows_mem (hs : s.prime = rankedSlotPrime k m) (r : ℕ) :
   simp only [extraLows,List.mem_map,List.mem_range]
   constructor
   · rintro ⟨j,hj,he⟩
-    let i := (slotRowEquiv k m).symm ⟨16+j,by omega⟩
-    have hval : slotRowNumber i = 16+j := by
+    let i := (slotRowEquiv k m).symm ⟨14+j,by omega⟩
+    have hval : slotRowNumber i = 14+j := by
       rw [← slotRowEquiv_val]
       exact congrArg Fin.val ((slotRowEquiv k m).apply_symm_apply _)
     obtain ⟨r₀,hr⟩ := (addedRow_iff i).mp (by omega)
@@ -71,10 +71,10 @@ theorem extraLows_mem (hs : s.prime = rankedSlotPrime k m) (r : ℕ) :
   · rintro ⟨i,rfl⟩
     let a : SlotRow k m := .inr i
     have hlo := (addedRow_iff a).mpr ⟨i,rfl⟩
-    have hhi : slotRowNumber a < 16+2*k*m+4*m := by
+    have hhi : slotRowNumber a < 14+2*k*m+4*m := by
       rw [← slotRowEquiv_val]
       exact (slotRowEquiv k m a).isLt
-    refine ⟨slotRowNumber a-16,by omega,?_⟩
+    refine ⟨slotRowNumber a-14,by omega,?_⟩
     rw [Nat.add_sub_of_le hlo]
     exact congrArg Prod.fst (numericalSlotRow_eq s hs a)
 
@@ -118,7 +118,7 @@ theorem numericalSlotTests_primrec : Primrec (fun z : SlotDeckArgs =>
 private theorem numericalLocalMasks_length_le (N k m p slope : ℕ) (excluded : List ℕ) :
     (numericalLocalMasks N k m p slope excluded).length ≤ 21+2*k*m+4*m := by
   simp only [numericalLocalMasks,List.length_cons,List.length_map]
-  have hf := List.length_filter_le (l := List.range (16+2*k*m+4*m)) (p := fun j => decide (j ∉ excluded))
+  have hf := List.length_filter_le (l := List.range (14+2*k*m+4*m)) (p := fun j => decide (j ∉ excluded))
   rw [List.length_range] at hf
   omega
 
@@ -128,7 +128,7 @@ private theorem length_flatMap_le {α β : Type*} (xs : List α) (f : α → Lis
   exact (listSumMap_le h).trans_eq (by simp)
 
 private theorem numericalSlotTests_length_of_guards (T : LeanWang.TileSet) (N k m w saving : ℕ)
-    (hg : (numericalGuardMasks T N k m w).length + saving ≤ 2509+72*((slotRadix m w)^k)^2) :
+    (hg : (numericalGuardMasks T N k m w).length + saving ≤ 2489+72*((slotRadix m w)^k)^2) :
     (numericalSlotTests T N k m w).length+1+saving ≤ slotDeckCap k m ((slotRadix m w)^k) := by
   let B := 21+2*k*m+4*m
   have ha : (numericalAnchorMasks N k m).length ≤ 20*(2*k*m+4*m) := by
@@ -138,14 +138,14 @@ private theorem numericalSlotTests_length_of_guards (T : LeanWang.TileSet) (N k 
       exact Nat.mul_le_mul_right _ (by decide)
     · intro i _
       simp only [List.length_map]
-      have he : (List.range (16+2*k*m+4*m)).filter (fun j => decide (16 ≤ j)) =
-          List.range' 16 (2*k*m+4*m) := by
+      have he : (List.range (14+2*k*m+4*m)).filter (fun j => decide (14 ≤ j)) =
+          List.range' 14 (2*k*m+4*m) := by
         apply List.Perm.eq_of_sortedLE
         · exact ((List.sortedLT_range _).pairwise.filter _).sortedLT.sortedLE
-        · exact List.sortedLE_range' 16 _ 1
-        · have hsrc : ((List.range (16+2*k*m+4*m)).filter (fun j => decide (16 ≤ j))).Nodup :=
+        · exact List.sortedLE_range' 14 _ 1
+        · have hsrc : ((List.range (14+2*k*m+4*m)).filter (fun j => decide (14 ≤ j))).Nodup :=
             List.nodup_range.filter _
-          have hdst := (List.sortedLT_range' 16 (2*k*m+4*m) (by decide : (1 : ℕ) ≠ 0)).nodup
+          have hdst := (List.sortedLT_range' 14 (2*k*m+4*m) (by decide : (1 : ℕ) ≠ 0)).nodup
           apply (List.perm_ext_iff_of_nodup hsrc hdst).mpr
           intro x
           simp only [List.mem_filter,List.mem_range,decide_eq_true_eq,List.mem_range'_1]
@@ -202,7 +202,7 @@ theorem numericalSlotTests_length_tight (T : LeanWang.TileSet) (N k m w : ℕ) :
   omega
 
 theorem numericalSlotTests_length_emptyWord (T : LeanWang.TileSet) (N : ℕ) :
-    (numericalSlotTests T N 0 0 0).length+1 ≤ 2876 := by
+    (numericalSlotTests T N 0 0 0).length+1 ≤ 2313 := by
   have ha : ArithmeticMarkers.CommonEight.baseline.length ≤ 422 := ArithmeticMarkers.CommonEight.baseline_length
   have hg := (numericalGuardMasks_length_le_raw T N 0 0 0).trans
     (by simpa using rawGuardedMasks_length_singleton T)
@@ -233,7 +233,7 @@ theorem numericalSlotTests_length_four (T : LeanWang.TileSet) (N : ℕ) (hn : T.
   have h₀ := (numericalGuardMasks_length_le_raw T N 2 1 1).trans
     (rawGuardedMasks_length_four T hn)
   have h := numericalSlotTests_length_of_guards T N 2 1 1 6065 (by
-    change (numericalGuardMasks T N 2 1 1).length+6065 ≤ 2509+72*9^2
+    change (numericalGuardMasks T N 2 1 1).length+6065 ≤ 2489+72*9^2
     omega)
   change (numericalSlotTests T N 2 1 1).length+1+6065 ≤ 9358 at h
   omega
@@ -243,7 +243,7 @@ theorem numericalSlotTests_length_ten (T : LeanWang.TileSet) (N : ℕ) (hn : T.l
   have h₀ := (numericalGuardMasks_length_le_raw T N 3 1 1).trans
     (rawGuardedMasks_length_ten T hn)
   have h := numericalSlotTests_length_of_guards T N 3 1 1 46481 (by
-    change (numericalGuardMasks T N 3 1 1).length+46481 ≤ 2509+72*27^2
+    change (numericalGuardMasks T N 3 1 1).length+46481 ≤ 2489+72*27^2
     omega)
   change (numericalSlotTests T N 3 1 1).length+1+46481 ≤ 56272 at h
   omega
@@ -371,7 +371,17 @@ theorem numericalSlotPolycube (hs : s.prime = rankedSlotPrime k m)
         simp only [hs]
         exact rankedTwoDigitOffset_le i
       · rw [slotSlopeFactorCap,ite_eq_right h₂,slotOffsetFactorCap,ite_eq_right h,ite_eq_right h₂]
-        exact s.slotOffsetFactor_le hA hB hC i
+        split
+        next h₃ =>
+          obtain ⟨rfl,rfl⟩ := h₃
+          unfold slotOffsetFactor low marker fallback
+          simp only [hs]
+          exact (by decide +kernel : ∀ i : WangSlot 3 1,
+            rankedSlotPrime 3 1 (.inl (i,none)) *
+              (∏ j : Fin 3, rankedSlotPrime 3 1 (.inl (i,some j))) *
+              rankedSlotPrime 3 1 (.inr (i.1,i.2.2,false)) *
+              rankedSlotPrime 3 1 (.inr (i.1,i.2.2,true)) ≤ 2^60) i
+        next => exact s.slotOffsetFactor_le hA hB hC i
   apply s.slot_polycube_related C hwm hPr hP hD K L hQuotient s.numericalKernel_decodes
   · intro G hG
     have h := (hmem G).mp hG

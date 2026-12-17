@@ -22,10 +22,10 @@ def crt : ZMod (order layout) ≃+* Factor layout :=
     (fun i j h => (by decide +kernel : ∀ i j : Row, i ≠ j →
       (rowModulus layout i).Coprime (rowModulus layout j)) i j h)
     (by
-      rw [Subsingleton.elim Compiler.columnFintype (Fin.fintype 16),← List.prod_ofFn]
+      rw [← List.prod_ofFn]
       decide +kernel)
 
-def lowList : List ℕ := (List.finRange 16).map lowSize
+def lowList : List ℕ := (List.finRange 14).map lowSize
 
 theorem lowList_mem (r : ℕ) : r ∈ lowList ↔ ∃ i : Row, layout.lowSize i = r := by
   simp [lowList,layout]

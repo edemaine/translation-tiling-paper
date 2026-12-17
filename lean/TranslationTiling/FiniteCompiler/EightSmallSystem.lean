@@ -13,27 +13,27 @@ set_option maxHeartbeats 2000000
 open PairSmall (Code pEquiv qEquiv)
 open Sudoku.EightArithmetic (position fullColumn)
 
-abbrev Roles := Fin 7 ⊕ (Fin 7 ⊕ Fin 2)
+abbrev Roles := Fin 6 ⊕ (Fin 6 ⊕ Fin 2)
 
 def wangPosition (i : Fin 2) : ℕ := if i = 0 then 2 else 0
 
 def fullWangColumn (i : Fin 2) : Sudoku.Column :=
   ⟨wangPosition i, (by decide +kernel : ∀ j : Fin 2, wangPosition j < Sudoku.Width) i⟩
 
-def roleEquiv : Roles ≃ Fin 16 :=
-  ((Equiv.refl (Fin 7)).sumCongr finSumFinEquiv).trans finSumFinEquiv
+def roleEquiv : Roles ≃ Fin 14 :=
+  ((Equiv.refl (Fin 6)).sumCongr finSumFinEquiv).trans finSumFinEquiv
 
-def atP (n : Fin 7) : Fin 16 := roleEquiv (.inl n)
-def atQ (n : Fin 7) : Fin 16 := roleEquiv (.inr (.inl n))
-def atC (n : Fin 2) : Fin 16 := roleEquiv (.inr (.inr n))
+def atP (n : Fin 6) : Fin 14 := roleEquiv (.inl n)
+def atQ (n : Fin 6) : Fin 14 := roleEquiv (.inr (.inl n))
+def atC (n : Fin 2) : Fin 14 := roleEquiv (.inr (.inr n))
 
-def arity (d : ℕ) (n : Fin 16) : ℕ :=
+def arity (d : ℕ) (n : Fin 14) : ℕ :=
   match roleEquiv.symm n with
   | .inl _ => 4
   | .inr (.inl _) => 6
   | .inr (.inr _) => d
 
-def slope (n : Fin 16) : ℤ :=
+def slope (n : Fin 14) : ℤ :=
   match roleEquiv.symm n with
   | .inl j => position 5 j
   | .inr (.inl j) => position 7 j
@@ -41,7 +41,7 @@ def slope (n : Fin 16) : ℤ :=
 
 variable {T : LeanWang.TileSet} {d : ℕ} (code : Code T d)
 
-def encodeWord (w : Sudoku.Column → Sudoku.Symbol T) (n : Fin 16) : Fin (arity d n) :=
+def encodeWord (w : Sudoku.Column → Sudoku.Symbol T) (n : Fin 14) : Fin (arity d n) :=
   ⟨match roleEquiv.symm n with
     | .inl j => (pEquiv (w (fullColumn 5 j)).1).val
     | .inr (.inl j) => (qEquiv (w (fullColumn 7 j)).2.1).val
@@ -49,7 +49,7 @@ def encodeWord (w : Sudoku.Column → Sudoku.Symbol T) (n : Fin 16) : Fin (arity
     by unfold arity; split <;> exact Fin.isLt _⟩
 
 abbrev system (_code : Code T d) : System where
-  width := 16
+  width := 14
   width_pos := by decide
   alphabet := 0
   slope := slope
@@ -67,16 +67,16 @@ abbrev system (_code : Code T d) : System where
 
 local instance : AlphabetFamily (system code) := family code
 
-@[simp] theorem arity_p (n : Fin 7) : arity d (atP n)=4 := by
+@[simp] theorem arity_p (n : Fin 6) : arity d (atP n)=4 := by
   simp [arity,atP]
-@[simp] theorem arity_q (n : Fin 7) : arity d (atQ n)=6 := by
+@[simp] theorem arity_q (n : Fin 6) : arity d (atQ n)=6 := by
   simp [arity,atQ]
 @[simp] theorem arity_c (n : Fin 2) : arity d (atC n)=d := by
   simp [arity,atC]
 
-def readP (W : WordArray (system code)) (n : Fin 7) (m : ℤ) : (ZMod 5)ˣ :=
+def readP (W : WordArray (system code)) (n : Fin 6) (m : ℤ) : (ZMod 5)ˣ :=
   pEquiv.symm ⟨(W (atP n) m).val,by have h : (W (atP n) m).val < arity d (atP n) := (W (atP n) m).isLt; simpa using h⟩
-def readQ (W : WordArray (system code)) (n : Fin 7) (m : ℤ) : (ZMod 7)ˣ :=
+def readQ (W : WordArray (system code)) (n : Fin 6) (m : ℤ) : (ZMod 7)ˣ :=
   qEquiv.symm ⟨(W (atQ n) m).val,by have h : (W (atQ n) m).val < arity d (atQ n) := (W (atQ n) m).isLt; simpa using h⟩
 def readC (W : WordArray (system code)) (n : Fin 2) (m : ℤ) : LeanWang.TileIn T :=
   code.decode ⟨(W (atC n) m).val,by have h : (W (atC n) m).val < arity d (atC n) := (W (atC n) m).isLt; simpa using h⟩
@@ -87,7 +87,7 @@ def projectedBoard (W : WordArray (system code)) : Sudoku.EightArithmetic.Projec
     fun m => Sudoku.PairBoard.incoming (readC code W 1 m).val⟩
 
 theorem readP_encoded (W : WordArray (system code)) (w : Sudoku.Column → Sudoku.Symbol T)
-    (n : Fin 7) (m : ℤ)
+    (n : Fin 6) (m : ℤ)
     (h : W (atP n) m=encodeWord code w (atP n)) :
     readP code W n m=(w (fullColumn 5 n)).1 := by
   apply pEquiv.injective
@@ -95,7 +95,7 @@ theorem readP_encoded (W : WordArray (system code)) (w : Sudoku.Column → Sudok
   simpa [readP,encodeWord,atP] using congrArg Fin.val h
 
 theorem readQ_encoded (W : WordArray (system code)) (w : Sudoku.Column → Sudoku.Symbol T)
-    (n : Fin 7) (m : ℤ)
+    (n : Fin 6) (m : ℤ)
     (h : W (atQ n) m=encodeWord code w (atQ n)) :
     readQ code W n m=(w (fullColumn 7 n)).2.1 := by
   apply qEquiv.injective

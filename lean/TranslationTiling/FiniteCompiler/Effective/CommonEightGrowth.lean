@@ -7,7 +7,7 @@ noncomputable section
 def eightGrowth (n : ℕ) : ℝ :=
   let u := Real.logb 2 ((n:ℝ)+2)
   let g := Real.logb 2 u
-  (2.303623*(g+Real.logb 2 g)+88)*u+636
+  (2.303623*(g+Real.logb 2 g)+88)*u+581
 
 private theorem lower_two_log {n : ℕ} (hn : 2≤n) :
     2≤Real.logb 2 ((n:ℝ)+2) := by
@@ -34,14 +34,14 @@ theorem eightGrowth_mono {m n : ℕ} (hm : 2≤m) (h : m≤n) : eightGrowth m≤
   have hc : 0≤2.303623*(g+Real.logb 2 g)+88 := by linarith
   have hcoef : 2.303623*(g+Real.logb 2 g)+88 ≤ 2.303623*(f+Real.logb 2 f)+88 := by
     linarith
-  change (2.303623*(g+Real.logb 2 g)+88)*u+636 ≤ (2.303623*(f+Real.logb 2 f)+88)*v+636
+  change (2.303623*(g+Real.logb 2 g)+88)*u+581 ≤ (2.303623*(f+Real.logb 2 f)+88)*v+581
   exact add_le_add_left (mul_le_mul hcoef huv (by linarith) (hc.trans hcoef)) _
 
 /-- Dyadic lower bounds for three nested logarithms certify a cube exponent. -/
 theorem eightGrowth_ge_of_scaled_dyadic {n e d b u g l : ℕ} (hn : 2≤n) (hd : 0<d)
     (hu : (2:ℕ)^u≤(n+2)^(2^b)) (hg : (2:ℕ)^(g+b*2^b)≤u^(2^b))
     (hl : (2:ℕ)^(l+b*2^b)≤g^(2^b)) (hu0 : 0<u) (hg0 : 0<g)
-    (he : 1000000*(2^b)^2*e≤d*(1000000*(2^b)^2*636+u*(88000000*2^b+2303623*(g+l)))) :
+    (he : 1000000*(2^b)^2*e≤d*(1000000*(2^b)^2*581+u*(88000000*2^b+2303623*(g+l)))) :
     (e:ℝ)/d≤eightGrowth n := by
   let s : ℝ := 2^b
   let U := Real.logb 2 ((n:ℝ)+2)
@@ -81,10 +81,10 @@ theorem eightGrowth_ge_of_scaled_dyadic {n e d b u g l : ℕ} (hn : 2≤n) (hd :
     rw [heq] at hl₁
     linarith
   have hd' : (0:ℝ)<d := by exact_mod_cast hd
-  have hcast : 1000000*s^2*(e:ℝ)≤(d:ℝ)*(1000000*s^2*636+(u:ℝ)*(88000000*s+2303623*((g:ℝ)+l))) := by
+  have hcast : 1000000*s^2*(e:ℝ)≤(d:ℝ)*(1000000*s^2*581+(u:ℝ)*(88000000*s+2303623*((g:ℝ)+l))) := by
     dsimp only [s]
     exact_mod_cast he
-  have hnum : (e:ℝ)/d≤(2.303623*((g:ℝ)/s+l/s)+88)*(u/s)+636 := by
+  have hnum : (e:ℝ)/d≤(2.303623*((g:ℝ)/s+l/s)+88)*(u/s)+581 := by
     clear_value s
     apply (mul_le_mul_iff_left₀ (show 0<(d:ℝ)*(1000000*s^2) by positivity)).mp
     convert hcast using 1 <;> field_simp [hs.ne',hd'.ne'] <;> ring
@@ -96,7 +96,7 @@ theorem eightGrowth_ge_of_scaled_dyadic {n e d b u g l : ℕ} (hn : 2≤n) (hd :
 theorem eightGrowth_ge_of_dyadic {n e u g l : ℕ} (hn : 2≤n)
     (hu : (2:ℕ)^u≤(n+2)^64) (hg : (2:ℕ)^(g+384)≤u^64)
     (hl : (2:ℕ)^(l+384)≤g^64) (hu0 : 0<u) (hg0 : 0<g)
-    (he : 4096000000*e≤4096000000*636+u*(5632000000+2303623*(g+l))) :
+    (he : 4096000000*e≤4096000000*581+u*(5632000000+2303623*(g+l))) :
     (e:ℝ)≤eightGrowth n := by
   simpa using eightGrowth_ge_of_scaled_dyadic (b:=6) (d:=1) hn (by decide) hu hg hl hu0 hg0
     (by simpa using he)

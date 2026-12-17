@@ -52,7 +52,7 @@ def lowVector (j : Option Row) : ∀ i, SharedCoordinates.Low layout i :=
   fun i => if j = some i then 1 else 0
 
 def lowCodes (j : Option Row) : CongruenceList :=
-  (List.finRange 16).map fun i => (layout.lowSize i,(lowVector j i).val)
+  (List.finRange 14).map fun i => (layout.lowSize i,(lowVector j i).val)
 
 theorem lowCodes_spec (j : Option Row) (c : ℕ × ℕ) :
     c ∈ lowCodes j ↔ ∃ i, (layout.lowSize i,(lowVector j i).val) = c := by
@@ -109,22 +109,22 @@ def center (i : Ordinary) : Plane :=
 
 
 def lowMasks : List CyclicTile :=
-  (List.finRange 16).flatMap fun i => ((List.finRange 16).filter (fun j => storage j != storage i)).map
+  (List.finRange 14).flatMap fun i => ((List.finRange 14).filter (fun j => storage j != storage i)).map
     fun j => ownCode i 0 (some j)
 
 def seedMasks : List CyclicTile :=
   (List.finRange 2).flatMap fun t =>
     [ownCode (seedRow t) (1,0) none,ownCode (seedRow t) (0,35) none]
 
-def dependenceMasks := lowMasks ++ (List.finRange 14).map lineCode ++ seedMasks
+def dependenceMasks := lowMasks ++ (List.finRange 12).map lineCode ++ seedMasks
 
 /-- The two seed activation masks are supplied by the seed frame. -/
 def baselineWith (seed : Fin 2 → CyclicTile) :=
-  dependenceMasks ++ (List.finRange 14).map (fun i => shiftCyclicMask (center i) (rowActivation i)) ++
+  dependenceMasks ++ (List.finRange 12).map (fun i => shiftCyclicMask (center i) (rowActivation i)) ++
     (List.finRange 2).map seed
 
 theorem baselineWith_length (seed : Fin 2 → CyclicTile) : (baselineWith seed).length ≤ 422 := by
-  have hl : lowMasks.length = 226 := by decide +kernel
+  have hl : lowMasks.length = 172 := by decide +kernel
   simp only [baselineWith,dependenceMasks,List.length_append,List.length_map,List.length_finRange,hl]
   decide
 

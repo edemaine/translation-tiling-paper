@@ -46,15 +46,33 @@ theorem slot_sound (hwm : w ≤ m) (o : SharedCoordinates.Outputs s.layout)
     apply (s.guardMask_spec c p hpat o hd).mp (hp p hpat) x 0
     intro i hi
     simpa only [hm ⟨columnIndex i,hi⟩] using hW x i)
+  choose y hy using s.arithmetic_seed_active o hd.1
+  let u := y 0
+  let w := y 1 - u
+  have he (t : Fin 2) : w*t.val+u = y t := by fin_cases t <;> simp [w,u]
+  have hr {r : ℕ} (V : Sudoku.EightArithmetic.Column r → ℤ → (ZMod r)ˣ) :
+      Sudoku.EightArithmetic.arithmeticReparametrize V w 0 u = fun i m => V i (w*m+u) := by
+    funext i m
+    simp [Sudoku.EightArithmetic.arithmeticReparametrize]
   have hp6 := Sudoku.EightArithmetic.sixth_lines hh.1
   have hq6 := Sudoku.EightArithmetic.sixth_lines hh.2.1
-  apply Sudoku.EightArithmetic.projected_query_soundness T _ (Sudoku.EightArithmetic.sixth_rule hh.2.2)
-    (Sudoku.EightArithmetic.sixth_arithmetic hh.1) (Sudoku.EightArithmetic.sixth_arithmetic hh.2.1) hp6 hq6
-  apply nonconstant_of_templates c W hp6 hq6
-  intro t
-  obtain ⟨y,hx⟩ := s.arithmetic_seed_active o hd.1 t
-  let x : Plane := (6*y.1,6*y.2)
-  refine ⟨y,fun g ht hm => ?_⟩
+  have hp' := Sudoku.EightArithmetic.sixth_arithmetic hh.1
+  have hq' := Sudoku.EightArithmetic.sixth_arithmetic hh.2.1
+  apply Sudoku.EightArithmetic.projected_query_soundness T _
+    (Sudoku.EightArithmetic.restrict_rule (Sudoku.EightArithmetic.sixth_rule hh.2.2) u w)
+  · simpa only [hr,Sudoku.EightArithmetic.restrictRows,Sudoku.EightArithmetic.sixth] using
+      Sudoku.EightArithmetic.arithmeticReparametrize_lineRule hp' w 0 u
+  · simpa only [hr,Sudoku.EightArithmetic.restrictRows,Sudoku.EightArithmetic.sixth] using
+      Sudoku.EightArithmetic.arithmeticReparametrize_lineRule hq' w 0 u
+  · simpa only [hr,Sudoku.EightArithmetic.restrictRows,Sudoku.EightArithmetic.sixth] using
+      Sudoku.EightArithmetic.reparametrize_sixth_lines hp6 w 0 u
+  · simpa only [hr,Sudoku.EightArithmetic.restrictRows,Sudoku.EightArithmetic.sixth] using
+      Sudoku.EightArithmetic.reparametrize_sixth_lines hq6 w 0 u
+  apply seeds_of_templates c W u w
+  intro t g ht hm
+  rw [he] at hm
+  let x : Plane := (0,6*y t)
+  have hx := hy t
   obtain ⟨j,hj⟩ := (s.seedMask_spec c g o hd).mp (hs g) x 0
   cases j with
   | none =>

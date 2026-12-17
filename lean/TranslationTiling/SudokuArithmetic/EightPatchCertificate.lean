@@ -16,6 +16,6 @@ elab "eight_patch_certificate " p:num ppSpace cnf:term:max ppSpace lrat:term:max
     let lrat ← unsafe Term.evalTerm String (mkConst ``String) lrat
     let pf ← NinePatch.namedFromLRAT cnf lrat (ns ++ Name.mkSimple s!"patch{p}")
     let type := mkApp2 (mkConst ``Sat.Fmla.proof)
-      (mkApp (mkConst ``formula) (mkNatLit p)) (Sat.buildClause #[])
+      (mkApp2 (mkConst ``formula) (mkNatLit p) (mkApp (mkConst ``pairTests) (mkNatLit p))) (Sat.buildClause #[])
     addDecl <| Declaration.thmDecl {
       name := ns ++ Name.mkSimple s!"patch{p}_unsat", levelParams := [], type, value := pf }

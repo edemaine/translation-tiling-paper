@@ -29,7 +29,7 @@ theorem prime_bound : Effective.PrimeBound (order layout) 2048 := by
   · exact Or.inl hp
 
 theorem period_eq : (∏ i : Row, layout.lowSize i) = period := by
-  rw [Subsingleton.elim Compiler.columnFintype (Fin.fintype 16),← List.prod_ofFn]
+  rw [← List.prod_ofFn]
   rfl
 
 def rowData : List (ℕ × ℕ × ℕ) :=
