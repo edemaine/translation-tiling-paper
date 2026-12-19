@@ -1,3 +1,0 @@
-theorem real_tiling_undecidable (d : ℕ) (hd : 3 ≤ d)
-  (motions : Set (Motion d)) (hm : translations ⊆ motions) :
-  ¬ ComputablePred fun P : Prototile d => Connected P ∧ RealTiles P motions := ...

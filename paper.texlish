@@ -39,36 +39,23 @@
   subcaption
   xcolor: table
   tikz
-  listings
   tcolorbox
+  leanquote
   aliascnt
   xurl
   natbib: numbers,sort&compress
   hyperref
   cleveref: capitalise,nameinlink,noabbrev
 \usetikzlibrary{arrows.meta,positioning,calc}
-\lstdefinelanguage{lean}{
-  morekeywords={import,abbrev,def,theorem,fun,by},
-  morekeywords=[2]{Prop,Type,Set,List,Fin,Nat,Bool},
-  sensitive=true, morecomment=[l]{--}, morestring=[b]"}
-\lstdefinestyle{lean}{language=lean, basicstyle=\ttfamily\small, columns=fullflexible,
-  keepspaces=true, showstringspaces=false, extendedchars=false,
-  breaklines=true, breakatwhitespace=true,
-  keywordstyle=\bfseries\color{figblue}, keywordstyle=[2]\color{figgreen},
-  literate={ℕ}{{$\mathbb{N}$}}1 {ℤ}{{$\mathbb{Z}$}}1 {ℝ}{{$\mathbb{R}$}}1 {×}{{$\times$}}1 {→}{{$\to$}}1
-    {∀}{{$\forall$}}1 {∃}{{$\exists$}}1 {∈}{{$\in$}}1
-    {⊆}{{$\subseteq$}}1 {∧}{{$\wedge$}}1 {∨}{{$\vee$}}1 {≤}{{$\le$}}1 {≠}{{$\ne$}}1 {↔}{{$\leftrightarrow$}}1
-    {≃ᵃⁱ}{{$\simeq^{\mathrm{ai}}$}}3
-    {¬}{{$\neg$}}1 {∂}{{$\partial$}}1 {∑}{{$\sum$}}1 {ᵐ}{{$^{\mathrm m}$}}1}
-\tcbuselibrary{skins}
-\newtcolorbox{leanbox}{colback=black!3,colframe=black!45,boxrule=0.5pt,arc=2pt,
-  left=6pt,right=6pt,top=3pt,bottom=3pt,enhanced,
-  overlay={\node[anchor=north east,inner sep=3pt,draw=black!45,fill=white,line width=0.5pt,
-    rounded corners=2pt] at (frame.north east)
-    {\includegraphics[height=1.6ex]{figures/lean-logo.pdf}};}}
+\newcommand{\leanrev}{main}
+\leanquotesetup{
+  project=lean/,
+  file=TranslationTiling/Abstract.lean,
+  sourceurl=https://github.com/edemaine/translation-tiling-paper/blob/\leanrev/lean/,
+  logo=figures/lean-logo.pdf,
+  proof=false
+}
 \newcommand{\leanlogo}{\raisebox{-0.15ex}{\includegraphics[height=1.5ex]{figures/lean-logo.pdf}}}
-\newcommand{\leanitem}[1]{\leansep\lstinputlisting[style=lean]{lean-snippets/#1.lean}\def\leansep{\vspace{2pt}}}
-\newcommand{\leansnippet}[1]{\begin{leanbox}\def\leansep{}\let\do\leanitem\docsvlist{#1}\end{leanbox}}
 \definecolor{figblue}{RGB}{41,110,166}
 \definecolor{figorange}{RGB}{217,107,38}
 \definecolor{figgreen}{RGB}{38,128,89}
@@ -534,7 +521,7 @@ together with a short file [`AbstractBridge.lean`](https://github.com/edemaine/t
 these statements to the definitions used in the rest of the formalization
 (but which need not be checked by a human).
 
-\leansnippet{Imports}
+\leanquote[imports]{}
 
 ## Prototiles
 
@@ -542,7 +529,7 @@ Fix a dimension $d\geq3$. A ***prototile*** is a finite list $P$ of points in $\
 It is a list (not a set) so that it can be given as input to an algorithm;
 repetitions are immaterial.
 
-\leansnippet{Point,Prototile}
+\leanquote{Point, Prototile}
 
 ## Connectivity
 
@@ -553,7 +540,7 @@ they are related by the reflexive transitive closure of
 the relation "both points are in $P$ and adjacent".
 
 \phantomsection\label{sec:lean-connected}
-\leansnippet{Adjacent,Connected}
+\leanquote{Adjacent, Connected}
 
 ## Tiling \texorpdfstring{$\Z^d$}{Zd}
 
@@ -562,7 +549,7 @@ such that every $x\in\Z^d$ lies in exactly one translate $t+P$ with $t\in T$,
 i.e., there is exactly one $t\in T$ with $x-t\in P$.
 (No periodicity or finiteness assumption is placed on $T$.)
 
-\leansnippet{Tiles}
+\leanquote{Tiles}
 
 ## Main Theorem for \texorpdfstring{$\Z^d$}{Zd}
 
@@ -576,7 +563,7 @@ In both statements, the proof is a single call to a theorem in
 [`AbstractBridge.lean`](https://github.com/edemaine/translation-tiling-paper/blob/main/lean/TranslationTiling/AbstractBridge.lean).
 
 \phantomsection\label{sec:lean-z3}
-\leansnippet{tiling_coRE_complete,tiling_undecidable}
+\leanquote{tiling_coRE_complete, tiling_undecidable}
 
 A computable reduction converts a list of $n$ Wang tiles into an
 equivalent nonempty connected prototile $P\subset\Z^d$ using
@@ -589,7 +576,7 @@ and `Real.logb 2` denotes the base-2 logarithm $\lg$.
 The Lean bound `cubeBound` uses $2^{558}$
 for inputs with at most one tile.
 
-\leansnippet{cubeBound,tiling_reduction}
+\leanquote{cubeBound, tiling_reduction}
 
 ## Tiling \texorpdfstring{$\R^d$}{Rd}
 
@@ -599,14 +586,14 @@ A coordinate is written `x i` for `i : Fin d`,
 just like our `Point` definition for $\Z^d$.
 The ***solid body*** of $P$ is the union of the closed unit cubes $p+[0,1]^d$ for $p\in P$.
 
-\leansnippet{RealPoint,Solid}
+\leanquote{RealPoint, Solid}
 
 A ***Euclidean motion*** is an affine bijection preserving distances.
 Mathlib's `AffineIsometryEquiv` represents such a motion. In the notation below,
 $\simeq$ denotes a bijection, the superscripts mean affine and isometric,
 and $[\R]$ specifies real scalars.
 
-\leansnippet{Motion}
+\leanquote{Motion}
 
 We define four sets of motions: all Euclidean motions; translations alone;
 translations and rotations; and translations and at most one arbitrary hyperplane reflection.
@@ -621,14 +608,14 @@ The product applies the reflection first, then the translation.
 When `p = q`, the bisector is the whole space and its reflection is the identity,
 so translations alone are included too.
 
-\leansnippet{allMotions,translations,translationsAndRotations,translationsAndReflections}
+\leanquote{allMotions, translations, translationsAndRotations, translationsAndReflections}
 
 The predicate `RealTiles P motions` requires a set of permitted motions whose
 placed copies cover Lebesgue-almost every point exactly once.
 The notation `f '' S` means the image $\{f(x):x\in S\}$.
 ("Almost every" so that cubes may share boundaries.)
 
-\leansnippet{RealTiles}
+\leanquote{RealTiles}
 
 ## Main Theorem for \texorpdfstring{$\R^d$}{Rd}
 
@@ -637,13 +624,13 @@ Deciding whether a connected polycube tiles $\R^d$ is co-RE-hard
 for any set of Euclidean motions containing all translations.
 
 \phantomsection\label{sec:lean-rigid}
-\leansnippet{real_tiling_coRE_hard,real_tiling_undecidable}
+\leanquote{real_tiling_coRE_hard, real_tiling_undecidable}
 
 For each of the four motion sets defined above, tiling $\R^d$
 with a single finite connected polycube is co-RE-complete.
 
 \phantomsection\label{sec:lean-r3}
-\leansnippet{real_tiling_coRE_complete}
+\leanquote{real_tiling_coRE_complete}
 
 Together, these Lean theorems establish @thm:undecidability.
 
@@ -652,7 +639,7 @@ The following are equivalent: the input Wang tiles tile the plane;
 the output prototile tiles $\Z^d$ by lattice translations; and
 its solid body tiles $\R^d$ by arbitrary real translations.
 
-\leansnippet{real_tiling_reduction}
+\leanquote{real_tiling_reduction}
 
 A computable reduction produces a nonempty connected polycube that tiles
 $\Z^d$ by lattice translations if and only if the input Wang tiles tile the plane.
@@ -660,11 +647,11 @@ For any set of Euclidean motions containing all translations, this is also
 equivalent to its solid body tiling $\R^d$ using those motions.
 Its cube bound is $2^{10(d+1)^2}B(n)$.
 
-\leansnippet{rigid_tiling_reduction}
+\leanquote{rigid_tiling_reduction}
 
 In 3D, the bound improves to $64{,}000B(n)$:
 
-\leansnippet{rigid_tiling_reduction_three}
+\leanquote{rigid_tiling_reduction_three}
 
 # Our Approach to the Proof @=sec:approach
 
@@ -694,6 +681,9 @@ This paper was typeset with [Texlish](https://texlish.org/) [[Texlish]].
 We used the following LLM models:
 GPT 6.1 Sol, GPT 6 Astra,
 Claude Sonnet 5.5, Claude Opus 5.5, and Claude Fable 5.1.
+The Lean code excerpts are typeset with the
+[leanquote](https://github.com/slef/leanquote) package.
+\leanquotetrademark
 
 \AddToHook:
   - cmd/thebibliography/after
