@@ -127,12 +127,14 @@
   decidable in $\Z^2$ and for a single (possibly disconnected) polyomino in $\R^2$.
 
 : tcolorbox[colback=figblue!6!white,colframe=figblue!65!black,boxrule=0.6pt,arc=2pt,left=10pt,right=10pt,top=8pt,bottom=8pt]
-  This paper gives a human-readable overview of the
-  results, proof ideas, and formal theorem statements. The proof is verified
-  in Lean. See @sec:approach for details of our approach, and
+  This paper ([`paper.texlish`](https://github.com/edemaine/translation-tiling-paper/blob/main/paper.texlish))
+  is the *human half* of a ***hybrid human/AI paper***:
+  it gives a human-readable overview of the results, proof ideas, and formal theorem statements.
+  The proof is verified in Lean~4. See @sec:approach for details of our approach, and
   [the repository](https://github.com/edemaine/translation-tiling-paper)
   [[TilingRepo]]
-  for the complete Lean code and a longer LLM-written technical article.
+  for the [complete Lean code](https://github.com/edemaine/translation-tiling-paper/tree/main/lean)
+  and the [companion AI half (`slop.pdf`)](https://edemaine.github.io/translation-tiling-paper/slop.pdf).
 
 # Introduction @=sec:intro
 
@@ -272,9 +274,9 @@ can be recognized in finite time by an algorithm (Turing machine).
 A problem is ***co-RE-hard*** if every co-RE problem can be reduced to it
 via a computable many-one reduction,
 and ***co-RE-complete*** if it is also in co-RE.
-It is known that some co-RE-complete problems
+Because some co-RE problems
 (such as "does a given algorithm run forever?")\ are undecidable,
-so co-RE-completeness implies undecidability.
+every co-RE-hard problem is undecidable.
 
 Our results also improve the state-of-the-art for tiling with translations
 and rotations (and optionally reflections), as summarized in @tab:rotations.
@@ -326,8 +328,8 @@ The 2D case with one prototile remains open.
 We prove co-RE-hardness by reducing from the problem of Wang tiling,
 introduced by [[Wang]] and proved co-RE-hard by [[Berger]].
 A ***Wang tile*** is a unit square with a color on each of its four edges.
-Given a set $W$ of Wang tiles,
-a ***Wang tiling*** assigns a tile from $W$ to each grid point in $\Z^2$
+Given a set $\calT$ of Wang tiles,
+a ***Wang tiling*** assigns a tile from $\calT$ to each grid point in $\Z^2$
 such that, when placing those tiles by translation,
 touching edges have the same color.
 Deciding whether a given finite set of Wang tiles admits such a tiling
@@ -467,11 +469,11 @@ as summarized in @fig:reduction:
    %the horizontal displacements to narrow strips, each sized for its own slope.
 
 For $d\geq3$, appending $d-3$ zero coordinates to each lattice point
-preserves tilability, by slicing $\Z^d$ into parallel copies of $\Z^3$.
+preserves tileability, by slicing $\Z^d$ into parallel copies of $\Z^3$.
 Replacing each lattice point $p$ by the unit cube $p+[0,1]^d$ then gives a polycube
-in $\R^d$ with the same translational tilability; the reverse implication rounds
+in $\R^d$ with the same translational tileability; the reverse implication rounds
 real translations to a generically shifted lattice.
-To preserve tilability under arbitrary Euclidean motions,
+To preserve tileability under arbitrary Euclidean motions,
 we replace each unit cube by a constant-size polycube
 with distinct matching keys and recesses on its opposite facets,
 which force a common orientation and lattice in every Euclidean tiling.
@@ -489,7 +491,7 @@ in every fixed dimension $d\geq3$, where $\lg=\log_2$.
 A logarithmic number of encoding channels and sparse tests give the
 quasipolynomial dependence, and further optimizations improve the constants
 in the bound (see “Quantitative Size Bounds” in the
-[technical overview](https://edemaine.github.io/translation-tiling-paper/slop.pdf)).
+[companion AI half, `slop.pdf`](https://edemaine.github.io/translation-tiling-paper/slop.pdf)).
 For $n=1$, the same construction uses at most $B(1)=2^{558}$ unit cubes.
 Allowing rotations and/or reflections gives bounds of $64{,}000B(n)$ in 3D
 and $2^{10(d+1)^2}B(n)$ in $d$D.
@@ -653,23 +655,29 @@ In 3D, the bound improves to $64{,}000B(n)$:
 
 \leanquote{rigid_tiling_reduction_three}
 
-# Our Approach to the Proof @=sec:approach
+# Hybrid Human/AI Paper @=sec:approach
 
 We made heavy use of AI to find, write, and formalize the proof,
 and we do not claim that this paper is a complete human-readable account of it.
-Instead, this paper contains only the part intended for humans:
+Instead, this paper
+([`paper.texlish`](https://github.com/edemaine/translation-tiling-paper/blob/main/paper.texlish))
+is the *human half* of a hybrid human/AI paper, containing only the part intended for humans:
 an explanation of the problem (@sec:intro),
 the main intuition behind the proof (@sec:overview),
-and the precise formalization of the statement (@sec:lean).
-The rigor of the proof comes from the Lean formalization rather than from the text.
+and the precise formalization of the theorem statements (@sec:lean).
+The rigor of the proof comes from the Lean~4 formalization rather than from the text.
 
-A much longer LLM-generated technical article, which is not meant for
-human consumption, gives the full details of the construction and its proofs.
-It and the complete Lean code are available in
+The [companion *AI half*](https://edemaine.github.io/translation-tiling-paper/slop.pdf)
+is a much longer LLM-generated technical overview
+([`slop.pdf`](https://edemaine.github.io/translation-tiling-paper/slop.pdf),
+source [`slop.texlish`](https://github.com/edemaine/translation-tiling-paper/blob/main/slop.texlish)),
+not meant for human consumption,
+which gives the full details of the construction and its proofs.
+Both halves are available in
 [the repository](https://github.com/edemaine/translation-tiling-paper)
-[[TilingRepo]]
-(files [`slop.texlish`](https://github.com/edemaine/translation-tiling-paper/blob/main/slop.texlish)
-and [`lean/`](https://github.com/edemaine/translation-tiling-paper/tree/main/lean), respectively).
+[[TilingRepo]],
+together with the complete Lean code
+([`lean/`](https://github.com/edemaine/translation-tiling-paper/tree/main/lean)).
 We intend to expand this paper with further human-readable explanations
 of the proof.
 

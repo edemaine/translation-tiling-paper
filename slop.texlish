@@ -101,12 +101,14 @@
 \setcounter{totalnumber}{20}
 
 : tcolorbox[colback=figorange!6!white,colframe=figorange!65!black,boxrule=0.6pt,arc=2pt,left=10pt,right=10pt,top=8pt,bottom=8pt]
-  **Warning:** This technical article was written by a large language model
-  (LLM) and is not intended for consumption by humans.
+  **Warning:** This technical article ([`slop.texlish`](https://github.com/edemaine/translation-tiling-paper/blob/main/slop.texlish))
+  is the *AI half* of a ***hybrid human/AI paper***: it was written by large language models (LLMs)
+  and is intended for AI consumption rather than human reading.
   See [the repository](https://github.com/edemaine/translation-tiling-paper)
   [[TilingRepo]]
-  for the human-readable overview and the complete Lean code that verifies
-  the proof.
+  for the [human half (`paper.pdf`)](https://edemaine.github.io/translation-tiling-paper/paper.pdf)
+  and the [complete Lean~4 code](https://github.com/edemaine/translation-tiling-paper/tree/main/lean)
+  that formally verifies the proof.
 
 # Definitions and Main Theorem @=sec:definitions
 Lean references below give declaration names and link their source files

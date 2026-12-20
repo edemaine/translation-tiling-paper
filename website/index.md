@@ -15,11 +15,14 @@ the corresponding problem in two dimensions is decidable.
 
 ## Read the paper
 
-- **[Paper (PDF)](paper.pdf)** — Human-readable overview of the results,
-  proof ideas, and Lean formalization.
+This project is presented as a **hybrid human/AI paper**:
+
+- **[Paper (PDF)](paper.pdf)** — The **human half**: a human-readable overview
+  of the results, proof ideas, and Lean formalization.
   Also [arXiv:2610.12392](https://arxiv.org/abs/2610.12392).
-- **[Technical overview (PDF)](slop.pdf)** — LLM-written definitions,
-  constructions, and proofs, not intended to be read by humans.
+- **[Technical overview (PDF)](slop.pdf)** — The **AI half**: LLM-written
+  definitions, constructions, and proofs, intended for AI consumption rather
+  than human reading.
 
 ## Source and formalization
 
