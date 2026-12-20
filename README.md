@@ -46,7 +46,7 @@ formalization:
 - [figures/](figures/): checked-in PDF figures needed to build the paper.
 
 Build with [Texlish](https://texlish.org/) 0.3.2 or later,
-LaTeX (including TikZ, subcaption, and tcolorbox), BibTeX, latexmk,
+LaTeX (including TikZ, subcaption, and tcolorbox), BibTeX,
 Python 3, and Make installed:
 
 ```sh
@@ -54,7 +54,7 @@ make
 ```
 
 Alternatively, compile directly using the checked-in figures,
-without Python, Make, or latexmk:
+without Python or Make:
 
 ```sh
 texlish --pdf paper.texlish

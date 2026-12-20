@@ -18,11 +18,8 @@ figures:
 	$(INKSCAPE) figures/translation-tiling-prototile.svg -o figures/translation-tiling-prototile.pdf
 	$(INKSCAPE) figures/translation-tiling-patch.svg -o figures/translation-tiling-patch.pdf
 
-paper.tex slop.tex: %.tex: %.texlish
-	texlish $<
-
-paper.pdf slop.pdf: %.pdf: %.tex paper.bib alpha-key.bst $(FIGURE_PDFS)
-	latexmk -pdf -interaction=nonstopmode -halt-on-error $<
+paper.pdf slop.pdf: %.pdf: %.texlish paper.bib alpha-key.bst $(FIGURE_PDFS)
+	texlish --pdf -interaction=nonstopmode -halt-on-error $<
 
 # Lean excerpts are quoted by name from Abstract.lean with leanquote.sty.
 paper.pdf: lean/TranslationTiling/Abstract.lean leanquote.sty figures/lean-logo.pdf
