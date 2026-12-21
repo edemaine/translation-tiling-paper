@@ -685,13 +685,13 @@ of the proof.
 
 We thank the MIT CompGeom Group for helpful discussions
 and for providing an inspiring atmosphere.
-This paper was typeset with [Texlish](https://texlish.org/) [[Texlish]].
+We used [Texlish](https://texlish.org/) [[Texlish]] to typeset this paper
+and [leanquote](https://github.com/slef/leanquote) [[leanquote]] to include
+the Lean statements directly from the source files.
+\leanquotetrademark
 We used the following LLM models:
 GPT 6.1 Sol, GPT 6 Astra,
 Claude Sonnet 5.5, Claude Opus 5.5, and Claude Fable 5.1.
-The Lean code excerpts are typeset with the
-[leanquote](https://github.com/slef/leanquote) package.
-\leanquotetrademark
 
 \AddToHook:
   - cmd/thebibliography/after
